@@ -63,6 +63,11 @@ export default function Home() {
             Documentation
           </a>
         </div>
+
+        <div className="bg-olive-50 text-grey-10 rounded-8 p-4 text-14 font-700 leading-24">
+          소담 토큰 테스트
+        </div>
+
       </main>
     </div>
   );

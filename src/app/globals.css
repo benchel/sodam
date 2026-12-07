@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "sodam-tokens/tailwind";
 
 :root {
   --background: #ffffff;
