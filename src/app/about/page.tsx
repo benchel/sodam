@@ -167,7 +167,6 @@ export default function AboutPage() {
           <p className="text-16 font-700">
             지금 바로 궁금한 제품의 전성분을 확인해 보세요.
           </p>
-          {/* Link는 App Router의 클라이언트 내 경로 이동을 담당합니다. */}
           <Link
             href="/analysis"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-4 bg-chartreuse-green-37 px-5 text-15 font-700 text-white-solid hover:bg-chartreuse-green-31 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-olive-24"
