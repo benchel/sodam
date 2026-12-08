@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="140" viewBox="0 0 520 140" role="img" aria-labelledby="logo-title logo-desc">
+<title id="logo-title">SODAM — 소담</title>
+<desc id="logo-desc">올리브색 SODAM 글자, 오른쪽 위 노란 잎, 글자 아래의 세이지색 곡선으로 구성된 로고</desc>
+<defs>
+  <linearGradient id="leaf-fill" x1="15%" y1="95%" x2="85%" y2="5%">
+    <stop offset="0" stop-color="#F8D877"/>
+    <stop offset="1" stop-color="#F8C445"/>
+  </linearGradient>
+  <linearGradient id="swash-fill" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#B0C08B"/>
+    <stop offset=".66" stop-color="#A5B975"/>
+    <stop offset="1" stop-color="#738B49"/>
+  </linearGradient>
+</defs>
+<g fill="#4E5E26">
+<!-- S -->
+<path d="M 88,30 L 80,36 C 65,24 49,23 36,27 C 21,30 15,36 16,44 C 17,54 28,57 51,63 C 78,69 90,77 90,91 C 90,107 72,110 51,109 C 29,109 14,101 5,88 L 14,83 C 23,96 38,102 55,102 C 70,102 80,97 80,88 C 80,80 69,74 47,70 C 20,64 5,57 6,43 C 7,28 25,20 49,20 C 65,20 78,23 88,30 Z"/>
+<!-- O -->
+<path fill-rule="evenodd" d="M 143,21 C 169,21 188,39 188,63 C 188,88 169,106 143,106 C 116,106 97,88 97,63 C 97,39 116,21 143,21 Z M 143,31 C 123,31 110,45 110,63 C 110,82 123,96 143,96 C 164,96 176,82 176,63 C 176,45 164,31 143,31 Z"/>
+<!-- D -->
+<path fill-rule="evenodd" d="M 199,23 L 230,23 C 260,23 279,40 279,64 C 279,88 261,105 230,105 L 199,105 Z M 210,33 L 210,95 L 228,95 C 253,95 267,82 267,64 C 267,44 253,33 228,33 Z"/>
+<!-- A -->
+<path fill-rule="evenodd" d="M 274,105 L 313,22 L 319,22 L 359,105 L 347,105 L 335,79 L 296,79 L 284,105 Z M 301,69 L 330,69 L 315,37 Z"/>
+<!-- M -->
+<path d="M 369,23 L 381,23 L 420,88 L 451,23 L 466,23 L 466,106 L 454,106 L 454,34 L 422,101 L 418,101 L 381,41 L 381,106 L 369,106 Z"/>
+</g>
+<!-- Curved swash under wordmark -->
+<path d="M 80,135 C 129,111 182,112 229,113 C 289,114 342,127 382,114 C 402,108 416,98 423,89 C 410,113 392,126 352,127 C 297,131 255,118 207,118 C 157,116 109,126 80,135 Z" fill="url(#swash-fill)"/>
+<!-- Leaf on the final M stroke -->
+<path d="M 465,43 C 465,20 482,8 515,5 C 513,27 500,44 465,44 Z" fill="url(#leaf-fill)"/>
+<path d="M 466,43 C 480,28 495,17 511,10" fill="none" stroke="#FFF8DA" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
