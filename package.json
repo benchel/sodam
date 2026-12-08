@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "proto": "tailwindcss -i ./src/prototype/input.css -o ./src/prototype/output.css --watch",
+    "proto:build": "tailwindcss -i ./src/prototype/input.css -o ./src/prototype/output.css --minify"
   },
   "dependencies": {
     "next": "16.5.0",
@@ -15,6 +17,7 @@
     "sodam-tokens": "^1.0.1"
   },
   "devDependencies": {
+    "@tailwindcss/cli": "^4.3.3",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

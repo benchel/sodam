@@ -1,0 +1,22 @@
+/*
+ * HTML 프로토타입 전용 Tailwind 입력 파일
+ * - npm run proto       : 저장할 때마다 output.css 자동 생성 (개발용)
+ * - npm run proto:build : 압축된 output.css 한 번 생성
+ * - Next.js 페이지로 옮길 때는 @theme 블록을 src/app/globals.css 로 복사하면 됩니다.
+ */
+
+/* source(none): 프로젝트 전체를 훑지 않고 아래 @source 로 지정한 파일만 검사 → 빌드가 빠르고 결과 CSS가 작음 */
+@import "tailwindcss" source(none);
+@import "sodam-tokens/tailwind";
+
+/* src/ 바로 아래의 HTML 파일들 (register.html, 이후 login.html 등) */
+@source "../*.html";
+
+@theme {
+  --color-sodam: #5c6b4a;       /* 메인 올리브 (버튼, 로고) */
+  --color-sodam-dark: #4a5739;  /* hover */
+  --color-sodam-light: #f5f5ee; /* 좌측 패널 배경 */
+  --color-sodam-leaf: #c9b84a;  /* 로고 잎사귀 포인트 */
+
+  --font-sans: "Pretendard", "Noto Sans KR", sans-serif;
+}
