@@ -5,8 +5,8 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { FiUpload, FiRefreshCw, FiLogOut, FiFileText, FiLock } from "react-icons/fi";
 import { FaHeart, FaLeaf } from "react-icons/fa";
-import Header from "../layout/Header";
-import Footer from "../layout/Footer";
+// import Header from "../layout/Header";
+// import Footer from "../layout/Footer";
 import styles from "./page.module.css";
 
 
@@ -99,7 +99,7 @@ export default function MyPage() {
 
   return (
     <>
-      <Header />
+      {/* <Header /> */}
 
       <main className={styles.main}>
         <div className={styles.container}>
@@ -246,7 +246,7 @@ export default function MyPage() {
         </div>
       </main>
 
-      <Footer />
+      {/* <Footer /> */}
     </>
   );
 }
