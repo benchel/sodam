@@ -1,0 +1,30 @@
+import Image from "next/image";
+import Link from "next/link";
+import HeaderNav from "./HeaderNav";
+import HeaderAuth from "./HeaderAuth";
+
+function Header() {
+  return (
+    <header className="border-b border-chartreuse-green-85 bg-white">
+      <div className="mx-auto flex h-16 max-w-300 items-center justify-between gap-6 px-6">
+        <div className="flex items-center gap-12">
+          <Link href="/">
+            <Image
+              src="/images/sodam-logo.svg"
+              width={150}
+              height={50}
+              alt="소담 홈"
+              priority
+            />
+          </Link>
+
+          <HeaderNav/>
+        </div>
+
+        <HeaderAuth/>
+      </div>
+    </header>
+  );
+}
+
+export default Header;

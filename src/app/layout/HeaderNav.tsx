@@ -1,0 +1,45 @@
+import Link from "next/link";
+import { LuLock } from "react-icons/lu";
+
+
+function HeaderNav() {
+
+  return(
+    <nav
+      className="hidden items-center gap-8 text-sm font-medium text-grey-17 md:flex"
+      aria-label="주 메뉴"
+    >
+      <Link
+        className="hover:text-chartreuse-green-37"
+        href="/analysis"
+      >
+        성분 분석
+      </Link>
+
+      <Link
+        className="flex items-center gap-1 hover:text-chartreuse-green-37"
+        href="/mypage"
+      >
+        관심 제품
+        <LuLock size={14} aria-hidden="true" />
+      </Link>
+
+      <Link
+        className="flex items-center gap-1 hover:text-chartreuse-green-37"
+        href="/compare"
+      >
+        제품 비교
+        <LuLock size={14} aria-hidden="true" />
+      </Link>
+
+      <Link
+        className="hover:text-chartreuse-green-37"
+        href="/about"
+      >
+        서비스 소개
+      </Link>
+    </nav>
+  );
+}
+
+export default HeaderNav;
