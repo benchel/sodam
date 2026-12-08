@@ -1,0 +1,357 @@
+
+/* ===== 색상 변수 (팀 공통 변수가 있으면 그걸로 교체) ===== */
+.main {
+  --color-text: #222;
+  --color-sub: #777;
+  --color-border: #e4e4e0;
+  --color-line: #eeeeea;
+  --color-point: #4f5d36;
+  --color-badge-bg: #f4f4ef;
+  --color-avatar-bg: #f8f3e3;
+
+  background: #fbfbf9;
+  color: var(--color-text);
+  padding: 40px 20px 60px;
+  min-height: 60vh;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+/* ===== 페이지 타이틀 ===== */
+.pageHead {
+  margin-bottom: 24px;
+}
+
+.pageTitle {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.pageDesc {
+  font-size: 13px;
+  color: var(--color-sub);
+  margin: 0;
+}
+
+/* ===== 레이아웃 ===== */
+.layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+/* ===== 프로필 카드 ===== */
+.profileCard {
+  padding: 20px;
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-avatar-bg);
+  border: 1px solid #ece4c8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.leafIcon {
+  color: #8a9a5b;
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatarButtons {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.smallButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid #cfcfca;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.smallButton:hover {
+  background: #f6f6f2;
+}
+
+.helpText {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--color-sub);
+  margin: 0 0 16px;
+}
+
+.errorText {
+  font-size: 11px;
+  color: #c0392b;
+  margin: -10px 0 14px;
+}
+
+.nickname {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.email {
+  font-size: 12px;
+  color: var(--color-sub);
+  margin: 0 0 12px;
+}
+
+.summaryList {
+  margin: 0 0 16px;
+  border-top: 1px solid var(--color-line);
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  font-size: 12px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.summaryRow dt {
+  color: #555;
+}
+
+.summaryRow dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.logoutButton {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 0;
+  font-size: 12px;
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid #cfcfca;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.logoutButton:hover {
+  background: #f6f6f2;
+}
+
+/* ===== 통계 카드 ===== */
+.statGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.statCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 18px;
+}
+
+.statLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #444;
+}
+
+.statLabel svg {
+  color: var(--color-point);
+}
+
+.statValue {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* ===== 섹션 공통 ===== */
+.section {
+  padding: 18px 18px 8px;
+}
+
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.sectionTitle {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.moreLink {
+  font-size: 12px;
+  color: var(--color-point);
+  text-decoration: none;
+}
+
+.moreLink:hover {
+  text-decoration: underline;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.listItem {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.listItem:last-child {
+  border-bottom: none;
+}
+
+.itemTitle {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+  margin: 0 0 8px;
+}
+
+a.itemTitle:hover {
+  text-decoration: underline;
+}
+
+.itemMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--color-sub);
+}
+
+.badge {
+  padding: 3px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #444;
+  background: var(--color-badge-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+}
+
+.empty {
+  font-size: 13px;
+  color: var(--color-sub);
+  padding: 20px 0;
+  margin: 0;
+  text-align: center;
+}
+
+/* ===== 성분 메모 ===== */
+.memoItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.memoItem .itemTitle {
+  margin-bottom: 6px;
+}
+
+.memoContent {
+  font-size: 11px;
+  color: #666;
+  margin: 0;
+}
+
+.memoDate {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--color-sub);
+}
+
+/* ===== 회원정보 변경 ===== */
+.editSection {
+  padding: 22px 24px 24px;
+}
+
+.editDesc {
+  font-size: 11px;
+  color: #666;
+  margin: 10px 0 14px;
+}
+
+.editButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  font-size: 12px;
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid #bdbdb6;
+  border-radius: 3px;
+  text-decoration: none;
+}
+
+.editButton:hover {
+  background: #f6f6f2;
+}
+
+/* ===== 반응형 ===== */
+@media (max-width: 768px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .statGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .memoItem {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}
