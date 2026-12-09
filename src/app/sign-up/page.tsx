@@ -11,13 +11,13 @@ export const metadata: Metadata = {
 function Page() {
   return (
     <>
-      <main className="flex flex-1 items-center justify-center py-14 bg-white">
+      <main className="flex flex-1 items-center justify-center py-4 md:py-14 bg-white">
         <section
           className="grid w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-[0_8px_30px_rgba(0,0,0,0.06)] grid-cols-1 md:grid-cols-[5fr_6fr] border border-chartreuse-green-85"
           aria-label="회원가입"
         >
-          <aside className="flex flex-col gap-6 bg-chartreuse-green-86 p-6 sm:p-10">
-            <div className="flex h-10 w-32 items-center justify-start text-3xl text-muted">
+          <aside className="flex flex-col gap-2 bg-chartreuse-green-86 px-6 py-4 md:gap-6 md:p-10">
+            <div className="hidden h-10 w-32 items-center justify-start text-3xl text-muted md:flex">
               <Image
                 width={150}
                 height={70}
@@ -26,13 +26,13 @@ function Page() {
               />
             </div>
 
-            <h2 className="text-xl font-bold leading-snug text-grey-17">
+            <h2 className="text-base font-bold leading-snug text-grey-17 md:text-xl">
               소중한 성분과 경험,
               <br />
               이제 소담에 담아 두세요.
             </h2>
 
-            <ul className="space-y-3 text-sm text-grey-17">
+            <ul className="space-y-1 text-xs text-grey-17 md:space-y-3 md:text-sm">
               <li className="flex items-center gap-2.5">
                 <LuCheck
                   size={20}
@@ -61,7 +61,7 @@ function Page() {
               </li>
             </ul>
 
-            <div className="mt-auto flex items-center justify-end rounded-lg">
+            <div className="mt-auto hidden items-center justify-end rounded-lg md:flex">
               <Image
                 width={100}
                 height={100}

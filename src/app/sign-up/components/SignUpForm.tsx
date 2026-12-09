@@ -22,8 +22,9 @@ function validate(values: Record<Field, string>, consents: Record<Consent, boole
   const nickname = values.nickname.trim();
   if (nickname.length < 2 || nickname.length > 12) errors.nickname = "닉네임은 2~12자로 입력해 주세요.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errors.email = "올바른 이메일 주소를 입력해 주세요.";
-  if (!passwordChecks(values.password).every((condition) => condition.met)) errors.password = "영문과 숫자를 포함해 8자 이상 입력해 주세요.";
-  if (!values.confirmPassword || values.password !== values.confirmPassword) errors.confirmPassword = "비밀번호가 일치하지 않습니다.";
+  if (!passwordChecks(values.password).every((condition) => condition.met)) errors.password = "비밀번호 조건을 확인해 주세요.";
+  if (!values.confirmPassword) errors.confirmPassword = "비밀번호를 한 번 더 입력해 주세요.";
+  else if (values.password !== values.confirmPassword) errors.confirmPassword = "비밀번호가 일치하지 않아요.";
   if (!consents.terms || !consents.privacy) errors.consent = "필수 약관에 모두 동의해 주세요.";
   return errors;
 }
@@ -42,6 +43,7 @@ export default function SignUpForm() {
   const [visible, setVisible] = useState({ password: false, confirmPassword: false });
   const [errors, setErrors] = useState<Errors>({});
   const [validated, setValidated] = useState(false);
+  const [confirmMismatchShown, setConfirmMismatchShown] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "confirmation" | "success">("idle");
   const [errorMessage, setErrorMessage] = useState("");
   const submitting = useRef(false);
@@ -75,6 +77,7 @@ export default function SignUpForm() {
   function updateValues(name: Field, value: string) {
     const nextValues = { ...values, [name]: value };
     setValues(nextValues);
+    if ((name === "password" || name === "confirmPassword") && nextValues.confirmPassword && nextValues.password !== nextValues.confirmPassword && nextValues.confirmPassword.length >= nextValues.password.length) setConfirmMismatchShown(true);
     setErrors((current) => {
       const nextErrors = validate(nextValues, consents);
       const updated = { ...current };
@@ -147,6 +150,12 @@ export default function SignUpForm() {
   }
 
   const allChecked = consents.terms && consents.privacy && consents.marketing;
+  const confirmationMatches = !!values.confirmPassword && values.password === values.confirmPassword;
+  const confirmationError = !values.confirmPassword
+    ? (validated ? errors.confirmPassword : undefined)
+    : !confirmationMatches && (validated || confirmMismatchShown)
+      ? "비밀번호가 일치하지 않아요."
+      : undefined;
   if (status === "success" || status === "confirmation") {
     const signedIn = status === "success";
     return (
@@ -175,26 +184,29 @@ export default function SignUpForm() {
       {fields.map(({ name, label, placeholder, icon: Icon }) => {
         const passwordField = name === "password" || name === "confirmPassword";
         const shown = passwordField && visible[name];
-        const description = [name === "password" ? "password-help" : "", errors[name] ? `${name}-error` : ""].filter(Boolean).join(" ") || undefined;
+        const fieldError = name === "confirmPassword" ? confirmationError : errors[name];
+        const description = [name === "nickname" ? "nickname-help" : "", name === "password" ? "password-help" : "", fieldError ? `${name}-error` : ""].filter(Boolean).join(" ") || undefined;
         return (
           <div className="space-y-2" key={name}>
             <label htmlFor={name} className="block text-sm font-semibold text-chartreuse-green-19">
               {label}<span className="ml-0.5 text-red-51" aria-hidden="true">*</span>
             </label>
-            <div className="flex items-center gap-2 rounded-md border border-grey-53 px-3 focus-within:border-chartreuse-green-37">
+            <div className={`flex items-center gap-2 rounded-md border px-3 focus-within:ring-2 focus-within:ring-chartreuse-green-37 ${fieldError ? "border-red-51" : "border-grey-53 focus-within:border-chartreuse-green-37"}`}>
               <Icon className="text-grey-40" size={20} aria-hidden="true" />
-              <input className="w-full bg-transparent py-2.5 text-sm outline-none text-grey-17 placeholder:text-grey-54"
+              <input className="min-w-0 w-full bg-transparent py-2.5 text-sm outline-none text-grey-17 placeholder:text-grey-54"
                 id={name} name={name} type={passwordField ? (shown ? "text" : "password") : name === "email" ? "email" : "text"}
                 placeholder={placeholder} autoComplete={passwordField ? "new-password" : name} required
                 maxLength={name === "nickname" ? 12 : undefined} value={values[name]}
-                aria-invalid={!!errors[name]} aria-describedby={description}
-                onChange={(event) => updateValues(name, event.target.value)} />
-              {passwordField && <button type="button" className="text-sm text-grey-40 hover:text-grey-17"
+                aria-invalid={!!fieldError} aria-describedby={description}
+                onChange={(event) => updateValues(name, event.target.value)}
+                onBlur={name === "confirmPassword" ? () => { if (values.confirmPassword && values.password !== values.confirmPassword) setConfirmMismatchShown(true); } : undefined} />
+              {passwordField && <button type="button" className="flex size-11 shrink-0 items-center justify-center -mr-3 text-sm text-grey-40 hover:text-grey-17 focus-visible:outline-2 focus-visible:outline-chartreuse-green-37"
                 aria-label={`${label} ${shown ? "숨기기" : "보기"}`} aria-pressed={shown}
                 onClick={() => setVisible({ ...visible, [name]: !shown })}>
                 {shown ? <IoEyeOutline size={20} aria-hidden="true" /> : <IoEyeOffOutline size={20} aria-hidden="true" />}
               </button>}
             </div>
+            {name === "nickname" && <p id="nickname-help" className="text-xs text-grey-39">2~12자</p>}
             {name === "password" && <ul id="password-help" className="space-y-1 text-xs" aria-label="비밀번호 조건">
               {passwordConditions.map((condition) => <li key={condition.label} className={`flex items-center gap-1.5 ${condition.met ? "text-[#397b36] font-semibold" : "text-grey-39"}`}>
                 {condition.met ? <LuCheck size={16} aria-hidden="true" /> : <LuCircle size={14} aria-hidden="true" />}
@@ -202,7 +214,9 @@ export default function SignUpForm() {
               </li>)}
             </ul>}
             {name === "password" && <span className="sr-only" aria-live="polite" aria-atomic="true">{passwordAnnouncement}</span>}
-            {errors[name] && <p id={`${name}-error`} className="text-xs text-red-51">{errors[name]}</p>}
+            {name === "confirmPassword" ? <div aria-live="polite" aria-atomic="true">
+              {fieldError ? <p id="confirmPassword-error" className="text-xs text-red-51">{fieldError}</p> : confirmationMatches ? <p className="flex items-center gap-1.5 text-xs font-semibold text-[#397b36]"><LuCheck size={16} aria-hidden="true" />비밀번호가 일치해요.</p> : null}
+            </div> : fieldError && <p id={`${name}-error`} className="text-xs text-red-51">{fieldError}</p>}
           </div>
         );
       })}
