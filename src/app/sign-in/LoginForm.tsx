@@ -1,0 +1,180 @@
+"use client";
+
+import { createClient } from "@/utils/supabase/client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
+import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
+import { LuCircleAlert, LuLoaderCircle, LuLock, LuMail } from "react-icons/lu";
+
+
+function LoginForm() {
+  const router = useRouter();
+
+  const userId = useId();
+  const pwId = useId();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    setIsLoading(true);
+
+    try {
+      const supabase = createClient();
+
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        console.log(error);
+        setError("이메일 또는 비밀번호가 일치하지 않습니다. 다시 확인해 주세요.");
+      } else {
+        alert("로그인에 성공했습니다!🐰\n소담에 오신 것을 환영합니다!❤️");
+        router.replace('/');
+      }
+
+    } catch (error) {
+      console.error(error);
+      setError("로그인 중 문제가 발생했습니다. 다시 시도해 주세요.");
+
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <form className="mt-8 space-y-5" onSubmit={handleLogin}>
+      <div className="space-y-2">
+        <label
+          className=" text-sm font-semibold  text-chartreuse-green-19"
+          htmlFor={userId}
+        >
+          이메일
+          <span className="ml-0.5 text-brand">
+            *<span className="sr-only">(필수)</span>
+          </span>
+        </label>
+        <div
+          className={`flex items-center gap-2 rounded-md border px-3 transition-colors focus-within:border-brand ${error ? "border-red-400 bg-red-50/40" : "border-grey-53"}`}
+        >
+          <LuMail className="text-grey-40" size={20} />
+          <input
+            className="w-full bg-transparent py-2.5 text-sm outline-none text-grey-17 placeholder:text-grey-54"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setError(null);
+            }}
+            id={userId}
+            type="email"
+            placeholder="sodam@example.com"
+            autoComplete="email"
+            required
+          />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <label
+          className="block text-sm font-semibold text-chartreuse-green-19"
+          htmlFor={pwId}
+        >
+          비밀번호
+          <span className="ml-0.5 text-brand">
+            *<span className="sr-only">(필수)</span>
+          </span>
+        </label>
+        <div
+          className={`flex items-center gap-2 rounded-md border px-3 text-grey-17 transition-colors focus-within:border-brand ${error ? "border-red-400 bg-red-50/40" : "border-grey-53"}`}
+        >
+          <LuLock className="text-grey-40" size={20} />
+          <input
+            className="w-full bg-transparent py-2.5 text-sm outline-none placeholder:text-grey-54"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setError(null);
+            }}
+            id={pwId}
+            type={showPassword ? "text" : "password"}
+            placeholder="8자 이상 입력"
+            minLength={8}
+            autoComplete="current-password"
+            required
+          />
+          <button
+            className="text-sm text-muted hover:text-ink"
+            type="button"
+            aria-label="비밀번호 보기"
+            onClick={()=>setShowPassword(!showPassword)}
+          >
+            {showPassword ? <IoEyeOutline size={20} /> : <IoEyeOffOutline size={20} />}
+          </button>
+        </div>
+      </div>
+      <div className="flex items-center justify-between text-sm">
+        <label className="flex items-center gap-2 text-chartreuse-green-19">
+          <input
+            className="size-4 accent-chartreuse-green-37"
+            type="checkbox"
+          />
+          로그인 상태 유지
+        </label>
+        <Link
+          className="text-sm text-chartreuse-green-37 hover:text-ink"
+          href="#"
+        >
+          비밀번호 찾기
+        </Link>
+      </div>
+      {error && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="flex items-start gap-2.5 rounded-lg border border-red-200 border-l-4 border-l-red-500 bg-red-50 px-4 py-3 shadow-sm"
+        >
+          <LuCircleAlert
+            className="mt-0.5 shrink-0 text-red-500"
+            size={18}
+            aria-hidden="true"
+          />
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold text-red-700">
+              로그인에 실패했어요
+            </p>
+            <p className="text-xs leading-relaxed text-red-600">
+              이메일 또는 비밀번호가 일치하지 않습니다. 다시 확인해 주세요.
+            </p>
+          </div>
+        </div>
+      )}
+      <button
+        className="w-full rounded-md bg-chartreuse-green-37 py-3 text-base font-semibold text-white transition-colors enabled:hover:bg-chartreuse-green-19 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+        type="submit"
+        disabled={isLoading}
+      >
+        {isLoading ? (
+          <span className="inline-flex items-center justify-center gap-2">
+            <LuLoaderCircle
+              className="animate-spin"
+              size={18}
+              aria-hidden="true"
+            />
+            <span>로그인 중</span>
+            <span className="sr-only">입니다. 잠시만 기다려 주세요.</span>
+          </span>
+        ) : (
+          '로그인'
+        )}
+      </button>
+    </form>
+  );
+}
+export default LoginForm;
