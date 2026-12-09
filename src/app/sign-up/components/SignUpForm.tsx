@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
-import { LuCheck, LuCircle, LuLock, LuMail, LuUser } from "react-icons/lu";
+import { LuCheck, LuCircle, LuLock, LuMail, LuUser, LuX } from "react-icons/lu";
 import { createClient } from "../../../utils/supabase/client";
 
 type Field = "nickname" | "email" | "password" | "confirmPassword";
@@ -83,7 +83,7 @@ export default function SignUpForm() {
       const updated = { ...current };
       const affected: Field[] = name === "password" ? ["password", "confirmPassword"] : [name];
       for (const field of affected) {
-        if (validated) updated[field] = nextErrors[field];
+        if (validated || current[field]) updated[field] = nextErrors[field];
       }
       return updated;
     });
@@ -185,7 +185,7 @@ export default function SignUpForm() {
         const passwordField = name === "password" || name === "confirmPassword";
         const shown = passwordField && visible[name];
         const fieldError = name === "confirmPassword" ? confirmationError : errors[name];
-        const description = [name === "nickname" ? "nickname-help" : "", name === "password" ? "password-help" : "", fieldError ? `${name}-error` : ""].filter(Boolean).join(" ") || undefined;
+        const description = [name === "nickname" && !fieldError ? "nickname-help" : "", name === "password" ? "password-help" : "", fieldError ? `${name}-error` : ""].filter(Boolean).join(" ") || undefined;
         return (
           <div className="space-y-2" key={name}>
             <label htmlFor={name} className="block text-sm font-semibold text-chartreuse-green-19">
@@ -200,13 +200,18 @@ export default function SignUpForm() {
                 aria-invalid={!!fieldError} aria-describedby={description}
                 onChange={(event) => updateValues(name, event.target.value)}
                 onBlur={name === "confirmPassword" ? () => { if (values.confirmPassword && values.password !== values.confirmPassword) setConfirmMismatchShown(true); } : undefined} />
-              {passwordField && <button type="button" className="flex size-11 shrink-0 items-center justify-center -mr-3 text-sm text-grey-40 hover:text-grey-17 focus-visible:outline-2 focus-visible:outline-chartreuse-green-37"
+              {passwordField && <button type="button" className="flex size-10 shrink-0 items-center justify-center -mr-3 text-sm text-grey-40 hover:text-grey-17 focus-visible:outline-2 focus-visible:outline-chartreuse-green-37"
                 aria-label={`${label} ${shown ? "숨기기" : "보기"}`} aria-pressed={shown}
                 onClick={() => setVisible({ ...visible, [name]: !shown })}>
                 {shown ? <IoEyeOutline size={20} aria-hidden="true" /> : <IoEyeOffOutline size={20} aria-hidden="true" />}
               </button>}
+              {(name === "nickname" || name === "email") && values[name] && <button type="button" className="-mr-3 flex size-10 shrink-0 items-center justify-center text-grey-40 hover:text-grey-17 focus-visible:outline-2 focus-visible:outline-chartreuse-green-37"
+                aria-label={`${label} 지우기`}
+                onClick={() => { updateValues(name, ""); document.getElementById(name)?.focus(); }}>
+                <LuX size={18} aria-hidden="true" />
+              </button>}
             </div>
-            {name === "nickname" && <p id="nickname-help" className="text-xs text-grey-39">2~12자</p>}
+            {name === "nickname" && <div className="min-h-4 text-xs">{fieldError ? <p id="nickname-error" className="text-red-51">{fieldError}</p> : <p id="nickname-help" className="text-grey-39">2~12자</p>}</div>}
             {name === "password" && <ul id="password-help" className="space-y-1 text-xs" aria-label="비밀번호 조건">
               {passwordConditions.map((condition) => <li key={condition.label} className={`flex items-center gap-1.5 ${condition.met ? "text-[#397b36] font-semibold" : "text-grey-39"}`}>
                 {condition.met ? <LuCheck size={16} aria-hidden="true" /> : <LuCircle size={14} aria-hidden="true" />}
@@ -214,9 +219,9 @@ export default function SignUpForm() {
               </li>)}
             </ul>}
             {name === "password" && <span className="sr-only" aria-live="polite" aria-atomic="true">{passwordAnnouncement}</span>}
-            {name === "confirmPassword" ? <div aria-live="polite" aria-atomic="true">
+            {name === "confirmPassword" ? <div className="min-h-8" aria-live="polite" aria-atomic="true">
               {fieldError ? <p id="confirmPassword-error" className="text-xs text-red-51">{fieldError}</p> : confirmationMatches ? <p className="flex items-center gap-1.5 text-xs font-semibold text-[#397b36]"><LuCheck size={16} aria-hidden="true" />비밀번호가 일치해요.</p> : null}
-            </div> : fieldError && <p id={`${name}-error`} className="text-xs text-red-51">{fieldError}</p>}
+            </div> : name !== "nickname" && <div className="min-h-4 text-xs">{fieldError && <p id={`${name}-error`} className="text-red-51">{fieldError}</p>}</div>}
           </div>
         );
       })}
@@ -240,7 +245,7 @@ export default function SignUpForm() {
           </label>
         ))}
         <p className="text-xs text-grey-39">약관 상세 문서는 준비 중입니다.</p>
-        {errors.consent && <p id="consent-error" className="text-xs text-red-51">{errors.consent}</p>}
+        <div className="min-h-4 text-xs">{errors.consent && <p id="consent-error" className="text-red-51">{errors.consent}</p>}</div>
       </fieldset>
       <button className="w-full rounded-md bg-chartreuse-green-37 py-3 text-base font-semibold text-white hover:bg-chartreuse-green-19 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60" type="submit">{status === "loading" ? "가입 요청 중..." : "회원가입"}</button>
       </fieldset>

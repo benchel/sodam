@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 function Page() {
   return (
     <>
-      <main className="flex flex-1 items-center justify-center py-4 md:py-14 bg-white">
+      <main className="flex flex-1 items-start justify-center py-4 md:py-14 bg-white">
         <section
           className="grid w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-[0_8px_30px_rgba(0,0,0,0.06)] grid-cols-1 md:grid-cols-[5fr_6fr] border border-chartreuse-green-85"
           aria-label="회원가입"
@@ -72,7 +72,7 @@ function Page() {
             </div>
           </aside>
 
-          <article className="flex items-center p-6 sm:p-10">
+          <article className="flex items-start p-6 sm:p-10">
             <div className="w-full">
               <SignUpForm />
             </div>
