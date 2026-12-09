@@ -80,8 +80,7 @@ function Page() {
                   <label className="flex items-center gap-2 text-chartreuse-green-19"><input className="size-4 accent-chartreuse-green-37" type="checkbox" />로그인 상태 유지</label>
                   <Link className="text-sm text-chartreuse-green-37 hover:text-ink" href="#">비밀번호 찾기</Link>
                 </div>
-                {/* PR 안 섞이도록 임시 추가해둔 거 나중에 수정해야 함 */}
-                <button className="w-full rounded-md bg-chartreuse-green-37 py-3 text-base font-semibold text-white hover:bg-chartreuse-green-19 cursor-pointer" type="submit" > 로그인 </button>
+                <button className="w-full rounded-md bg-brand py-3 text-base font-semibold text-white hover:bg-brand-dark" type="submit">로그인</button>
               </form>
               <p className="mt-8 text-center text-xs text-grey-39">
                 아직 회원이 아니신가요? &nbsp;<Link className="font-semibold text-chartreuse-green-37 underline underline-offset-2" href="#">회원가입</Link>

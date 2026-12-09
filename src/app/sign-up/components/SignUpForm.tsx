@@ -120,7 +120,13 @@ export default function SignUpForm() {
             ? "비밀번호가 보안 요구사항을 충족하지 않습니다. 다른 비밀번호를 사용해 주세요."
             : error.name === "AuthRetryableFetchError" || (error.status !== undefined && error.status >= 500)
               ? "연결 또는 서버에 일시적인 문제가 있을 수 있습니다. 잠시 후 다시 시도해 주세요."
-              : "회원가입 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+              : error.code === "email_address_invalid" || error.code === "validation_failed"
+                ? "이메일 주소와 입력 내용을 확인해 주세요. 계속 문제가 발생하면 다른 이메일을 사용해 주세요."
+                : error.code === "email_exists" || error.code === "user_already_exists" || error.code === "email_address_not_authorized"
+                  ? "이 이메일로 가입을 진행할 수 없습니다. 이메일을 확인하거나 로그인을 시도해 주세요."
+                  : error.code === "signup_disabled"
+                    ? "현재 회원가입을 이용할 수 없습니다. 서비스 관리자에게 문의해 주세요."
+                    : "회원가입 요청을 처리하지 못했습니다. 입력 내용을 확인하거나 서비스 관리자에게 문의해 주세요.");
         setStatus("error");
       } else if (data.session && data.user) {
         setValues((current) => ({ ...current, password: "", confirmPassword: "" }));
@@ -190,8 +196,8 @@ export default function SignUpForm() {
               </button>}
             </div>
             {name === "password" && <ul id="password-help" className="space-y-1 text-xs" aria-label="비밀번호 조건">
-              {passwordConditions.map((condition) => <li key={condition.label} className={`flex items-center gap-1.5 ${condition.met ? "text-chartreuse-green-37" : "text-grey-39"}`}>
-                {condition.met ? <LuCheck size={14} aria-hidden="true" /> : <LuCircle size={14} aria-hidden="true" />}
+              {passwordConditions.map((condition) => <li key={condition.label} className={`flex items-center gap-1.5 ${condition.met ? "text-[#397b36] font-semibold" : "text-grey-39"}`}>
+                {condition.met ? <LuCheck size={16} aria-hidden="true" /> : <LuCircle size={14} aria-hidden="true" />}
                 <span>{condition.label} <span className="sr-only">{condition.met ? "충족" : "미충족"}</span></span>
               </li>)}
             </ul>}
