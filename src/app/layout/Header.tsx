@@ -15,7 +15,7 @@ function Header() {
               width={150}
               height={50}
               alt="소담 홈"
-              priority
+              loading="eager"
             />
           </Link>
 

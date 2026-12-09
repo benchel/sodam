@@ -39,6 +39,7 @@ function LoginForm() {
       } else {
         alert("로그인에 성공했습니다!🐰\n소담에 오신 것을 환영합니다!❤️");
         router.replace('/');
+        router.refresh();
       }
 
     } catch (error) {
