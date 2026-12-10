@@ -2,7 +2,7 @@
 
 import { createClient } from "@/utils/supabase/client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
 import { LuCircleAlert, LuLoaderCircle, LuLock, LuMail } from "react-icons/lu";
@@ -10,6 +10,25 @@ import { LuCircleAlert, LuLoaderCircle, LuLock, LuMail } from "react-icons/lu";
 
 function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
+
+  // 기본 이동 경로
+  let redirectPath = "/";
+
+  // 이동을 허용할 페이지 목록
+  const allowedPaths = [
+    "/",
+    "/about",
+    "/analysis",
+    "/mypage",
+    "/compare",
+  ];
+  
+  // 허용된 경로라면 이동 경로 변경
+  if (nextPath && allowedPaths.includes(nextPath)) {
+    redirectPath = nextPath;
+  }
 
   const userId = useId();
   const pwId = useId();
@@ -38,7 +57,7 @@ function LoginForm() {
         setError("이메일 또는 비밀번호가 일치하지 않습니다. 다시 확인해 주세요.");
       } else {
         alert("로그인에 성공했습니다!🐰\n소담에 오신 것을 환영합니다!❤️");
-        router.replace('/');
+        router.replace(redirectPath);
         router.refresh();
       }
 

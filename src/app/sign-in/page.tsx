@@ -3,6 +3,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { LuFileText, LuGitCompare, LuHeart } from "react-icons/lu"
 import LoginForm from "./LoginForm"
+import { Suspense } from "react"
 
 
 export const metadata: Metadata = {
@@ -38,7 +39,9 @@ function Page() {
               <p className="mt-2 text-xs text-muted  text-grey-39">
                 이메일로 로그인하고 나만의 성분 기록을 이어가세요.
               </p>
-              <LoginForm></LoginForm>
+              <Suspense fallback={null}>
+                <LoginForm></LoginForm>
+              </Suspense>
               <p className="mt-8 text-center text-xs text-grey-39">
                 아직 회원이 아니신가요? &nbsp;<Link className="font-semibold text-chartreuse-green-37 underline underline-offset-2" href="#">회원가입</Link>
               </p>
