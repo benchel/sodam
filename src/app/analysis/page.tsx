@@ -1,9 +1,9 @@
 "use client";
 
-import { Chemical } from "@/utils/db/postgre-sql";
-import { InputEvent, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Summary from "./components/Summary";
+import { ConsumerChemicalIngr, CosmeticsChemicalIngr } from "@/types/chemical";
 
 export default function Page() {
 
@@ -13,20 +13,33 @@ export default function Page() {
         , prdIngredient : '정제수, 글리세린, 부틸렌글라이콜, 나이아신아마이드, 판테놀, \'1,2-헥산다이올\', 소듐하이알루로네이트, 병풀추출물, 카멜리아시넨시스잎추출물, 알란토인, 에틸헥실글리세린, 향료'
     };
 
-    const [q, setQ] = useState(10);
-    const [results, setResults] = useState<Chemical[]>([]);
+    const [results, setResults] = useState<ConsumerChemicalIngr[]>([]);
+    const [cosmetic, setCosmetic] = useState<CosmeticsChemicalIngr>();
 
     // category
     const [cat, setCat] = useState('화장품');
 
-    async function handleSearch() {
-        // 한글이나 특수문자가 깨지지 않게 encodeURIComponent로 감싸기
-        const res = await fetch(`/api/chemicals?q=${encodeURIComponent(q)}`);
-        //const res = await fetch(`/api/chemicals`);
-        console.log(res);
-        const data: Chemical[] = await res.json();
+    function handleSearch() {
+        consumer();
+        cosmetics();
+    }
+
+    async function consumer() {
+        const res = await fetch("/api/chemicals/consumer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" }, // 없으면 req.body가 문자열로 옴
+        body: JSON.stringify({ keyword: "리모넨" }),
+        });
+        const data = await res.json();
         setResults(data);
-        console.log(data);
+        console.log(data);      
+    }
+
+    async function cosmetics() {
+        const res = await fetch(`/api/chemicals/cosmetics?keyword=${encodeURIComponent("리모넨")}`);
+        const obj = await res.json();
+        console.log(obj.data);
+        setCosmetic(obj.data);
     }
     
     function handleCategory(e:React.ChangeEvent<HTMLInputElement>) {
@@ -36,7 +49,6 @@ export default function Page() {
         // 체크하면 해당 값, 같은 걸 다시 눌러 해제하면 빈 값
         setCat(checked ? value : '');
     }
-    
 
     return (
         <main className="bg-white flex flex-row items-center justify-center font-1">
@@ -94,23 +106,29 @@ export default function Page() {
                             className="text-chartreuse-green-37 py-[6] text-14 font-bold">입력 지우기</button>
                         </div>
                         <div className="flex flex-col">
-                            <button type="button"
+                            <button type="button" onClick={handleSearch}
                             className="flex flex-row gap-[2] justify-center text-white-solid bg-chartreuse-green-37 border rounded-4 px-[18] py-[12]">
                             <Image src="/images/magnifier.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="돋보기 그림"/>    
                              성분 분석하기</button>
                         </div>
                     </div>
-                    <div className="md:flex-2 flex flex-col gap-[20] p-[28] border-r border-chartreuse-green-86">
+                    <div className="md:flex-2 flex flex-col gap-[20] p-[28] border-r border-chartreuse-green-86 text-grey-17">
                         <div className="flex flex-row">
-                            <span className="text-grey-17 font-bold text-14 py-[5]">성분 분석 결과</span>
+                            <span className="font-bold text-14 py-[5]">성분 분석 결과</span>
                         </div>
-                        <button onClick={handleSearch}>성분 분석하기</button>
                         <ul>
                             {results.map((c, i) => (
                             <li key={`${c.cas_num}-${i}`}>
-                                {c.cas_num} · {c.kr_name || c.en_name}
+                                {c.cas_num} · {c.kr_name || c.en_name} · {c.hazardous_entries || c.hazardous_codes}
                             </li>
                             ))}
+                        </ul>
+                        <ul>
+                            {cosmetic?.CAS_NO}
+                            {cosmetic?.INGR_KOR_NAME}
+                            {cosmetic?.INGR_ENG_NAME}
+                            {cosmetic?.INGR_SYNONYM}
+                            {cosmetic?.ORIGIN_MAJOR_KOR_NAME}
                         </ul>
                     </div>
                 </section>
