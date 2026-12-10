@@ -30,7 +30,9 @@ async function HeaderAuth() {
 
   const { data, error } = await supabase.auth.getUser();
 
-  console.log(error);
+  if (error && error.name !== "AuthSessionMissingError") {
+    console.error(error);
+  }
 
   const user = data.user;
   const nickname = data.user?.user_metadata.nickname
