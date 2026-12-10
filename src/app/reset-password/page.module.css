@@ -1,0 +1,24 @@
+/* 비밀번호 재설정 화면 스타일 */
+@reference "../globals.css";
+
+/* ===== 페이지 / 카드 ===== */
+.main {
+  @apply flex flex-1 items-start justify-center bg-white px-4 py-10 sm:px-6 md:items-center md:py-16;
+}
+
+.card {
+  @apply w-full max-w-md rounded-2xl border border-chartreuse-green-85 bg-white px-6 py-8 shadow-[0_8px_30px_rgba(0,0,0,0.06)] sm:p-10;
+}
+
+/* ===== 상단 아이콘 / 제목 ===== */
+.iconBox {
+  @apply flex size-11 items-center justify-center rounded-full bg-chartreuse-green-86 text-chartreuse-green-37;
+}
+
+.title {
+  @apply mt-5 text-lg font-bold text-grey-17 md:text-xl;
+}
+
+.description {
+  @apply mt-2 text-xs leading-relaxed text-grey-39 break-keep;
+}
