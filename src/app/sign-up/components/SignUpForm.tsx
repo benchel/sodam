@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import Link from "next/link";
 import type { AuthError } from "@supabase/supabase-js";
 import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
@@ -11,6 +11,10 @@ type Field = "nickname" | "email" | "password" | "confirmPassword";
 type Consent = "terms" | "privacy" | "marketing";
 type Values = Record<Field, string>;
 type Errors = Partial<Record<Field | "consent", string>>;
+
+const INITIAL_VALUES: Values = { nickname: "", email: "", password: "", confirmPassword: "" };
+const INITIAL_CONSENTS: Record<Consent, boolean> = { terms: false, privacy: false, marketing: false };
+const INITIAL_VISIBLE = { password: false, confirmPassword: false };
 
 const fields: { name: Field; label: string; placeholder: string; icon: typeof LuUser }[] = [
   { name: "nickname", label: "닉네임", placeholder: "닉네임 (2~12자)", icon: LuUser },
@@ -136,15 +140,16 @@ function SignUpComplete({ signedIn, nickname, headingRef }: SignUpCompleteProps)
 }
 
 export default function SignUpForm() {
-  const [values, setValues] = useState<Values>({ nickname: "", email: "", password: "", confirmPassword: "" });
-  const [consents, setConsents] = useState<Record<Consent, boolean>>({ terms: false, privacy: false, marketing: false });
-  const [visible, setVisible] = useState({ password: false, confirmPassword: false });
+  const [values, setValues] = useState<Values>(INITIAL_VALUES);
+  const [consents, setConsents] = useState<Record<Consent, boolean>>(INITIAL_CONSENTS);
+  const [visible, setVisible] = useState(INITIAL_VISIBLE);
   const [errors, setErrors] = useState<Errors>({});
   const [validated, setValidated] = useState(false);
   const [confirmMismatchShown, setConfirmMismatchShown] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "confirmation" | "success">("idle");
   const [errorMessage, setErrorMessage] = useState("");
   const submitting = useRef(false);
+  const completed = useRef(false);
   const completionHeading = useRef<HTMLHeadingElement>(null);
   const requestError = useRef<HTMLParagraphElement>(null);
   // sequence는 같은 필드로 다시 포커스해야 할 때도 Effect가 재실행되도록 매번 증가시키는 값이다.
@@ -154,6 +159,26 @@ export default function SignUpForm() {
   // 조건 충족 여부를 "101" 같은 문자열로 만든다. 충족 상태가 바뀔 때만 스크린리더 안내를 다시 예약하기 위한 비교 값이다.
   const passwordSignature = passwordConditions.map((condition) => Number(condition.met)).join("");
   const previousSignature = useRef(passwordSignature);
+
+  // Cache Components가 Activity로 페이지를 숨길 때 cleanup이 실행된다.
+  // 가입 완료 또는 이메일 확인 안내 후에만 폼을 초기화한다.
+  useLayoutEffect(() => {
+    return () => {
+      if (!completed.current) return;
+      completed.current = false;
+      setValues(INITIAL_VALUES);
+      setConsents(INITIAL_CONSENTS);
+      setVisible(INITIAL_VISIBLE);
+      setErrors({});
+      setValidated(false);
+      setConfirmMismatchShown(false);
+      setErrorMessage("");
+      setFocusRequest(null);
+      setPasswordAnnouncement("");
+      previousSignature.current = passwordChecks(INITIAL_VALUES.password).map((condition) => Number(condition.met)).join("");
+      setStatus("idle");
+    };
+  }, []);
 
   useEffect(() => {
     if (status === "success" || status === "confirmation") completionHeading.current?.focus();
@@ -225,9 +250,11 @@ export default function SignUpForm() {
         setErrorMessage(getSignUpErrorMessage(error));
         setStatus("error");
       } else if (data.session && data.user) {
+        completed.current = true;
         setValues((current) => ({ ...current, password: "", confirmPassword: "" }));
         setStatus("success");
       } else if (data.user) {
+        completed.current = true;
         setValues((current) => ({ ...current, password: "", confirmPassword: "" }));
         setStatus("confirmation");
       } else {
