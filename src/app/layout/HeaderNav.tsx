@@ -1,8 +1,11 @@
+import { getUser } from "@/utils/supabase/getUser";
 import Link from "next/link";
 import { LuLock } from "react-icons/lu";
 
 
-function HeaderNav() {
+async function HeaderNav() {
+
+  const user = await getUser();
 
   return(
     <nav
@@ -21,7 +24,8 @@ function HeaderNav() {
         href="/mypage"
       >
         관심 제품
-        <LuLock size={14} aria-hidden="true" />
+        {!user && <LuLock size={14} aria-hidden="true" />}
+        
       </Link>
 
       <Link
@@ -29,7 +33,8 @@ function HeaderNav() {
         href="/compare"
       >
         제품 비교
-        <LuLock size={14} aria-hidden="true" />
+        {!user && <LuLock size={14} aria-hidden="true" />}
+        
       </Link>
 
       <Link

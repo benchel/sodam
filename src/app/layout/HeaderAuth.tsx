@@ -1,10 +1,9 @@
-import { createClient } from "@/utils/supabase/server";
+import { getUser } from "@/utils/supabase/getUser";
 import Image from "next/image";
 import Link from "next/link";
-import { connection } from "next/server";
 import { LuUserRound } from "react-icons/lu";
-import LogoutButton from "./LogoutButton";
 import LoginButton from "./LoginButton";
+import LogoutButton from "./LogoutButton";
 
 const DEFAULT_AVATARS = [
   "/images/avatars/avatar-1.svg",
@@ -24,18 +23,8 @@ function getDefaultAvatar(userId: string) {
 
 async function HeaderAuth() {
 
-  await connection();
-
-  const supabase = await createClient();
-
-  const { data, error } = await supabase.auth.getUser();
-
-  if (error && error.name !== "AuthSessionMissingError") {
-    console.error(error);
-  }
-
-  const user = data.user;
-  const nickname = data.user?.user_metadata.nickname
+  const user = await getUser();
+  const nickname = user?.user_metadata.nickname
 
   // TODO: 마이페이지 담당자와 프로필 이미지 저장 위치 및 데이터 키 협의 후 연동
   // const profileImage: string | undefined = data.user?.user_metadata.profile_image
