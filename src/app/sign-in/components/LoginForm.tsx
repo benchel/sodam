@@ -2,26 +2,72 @@
 
 import { createClient } from "@/utils/supabase/client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
 import { LuCircleAlert, LuLoaderCircle, LuLock, LuMail } from "react-icons/lu";
 
 
+// 오류 종류: 입력값 검사(email/password), 계정 정보 불일치(credentials), 그 외(form)
+type LoginError = {
+  field: "email" | "password" | "credentials" | "form";
+  message: string;
+};
+
 function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
+
+  // 기본 이동 경로
+  let redirectPath = "/";
+
+  // 이동을 허용할 페이지 목록
+  const allowedPaths = [
+    "/",
+    "/about",
+    "/analysis",
+    "/mypage",
+    "/compare",
+  ];
+  
+  // 허용된 경로라면 이동 경로 변경
+  if (nextPath && allowedPaths.includes(nextPath)) {
+    redirectPath = nextPath;
+  }
 
   const userId = useId();
   const pwId = useId();
+  const errorId = useId();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LoginError | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (isLoading) return;
+
+    setError(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setError({ field: "email", message: "이메일을 입력해 주세요." });
+      return;
+    }
+    // 추가: 이메일 형식 검사
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError({ field: "email", message: "올바른 이메일 형식을 입력해 주세요." });
+      return;
+    }
+
+    if (!password) {
+      setError({ field: "password", message: "비밀번호를 입력해 주세요." });
+      return;
+    }
 
     setIsLoading(true);
 
@@ -29,30 +75,50 @@ function LoginForm() {
       const supabase = createClient();
 
       const { error } = await supabase.auth.signInWithPassword({
-        email,
+        email: trimmedEmail,
         password,
       });
 
       if (error) {
-        console.log(error);
-        setError("이메일 또는 비밀번호가 일치하지 않습니다. 다시 확인해 주세요.");
+        if (error.status === 429 || error.code === "over_request_rate_limit") {
+          setError({ field: "form", message: "로그인 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요." });
+          return;
+        }
+
+        if (error.code === "email_not_confirmed") {
+          setError({ field: "form", message: "이메일 인증을 완료한 후 로그인해 주세요." });
+          return;
+        }
+
+        if (error.code === "invalid_credentials") {
+          setError({ field: "form", message: "이메일 또는 비밀번호를 다시 확인해 주세요." });
+          return;
+        }
+
+        setError({ field: "credentials", message: "로그인 중 문제가 발생했습니다. 다시 시도해 주세요." });
       } else {
         alert("로그인에 성공했습니다!🐰\n소담에 오신 것을 환영합니다!❤️");
-        router.replace('/');
+        router.replace(redirectPath);
         router.refresh();
       }
 
     } catch (error) {
       console.error(error);
-      setError("로그인 중 문제가 발생했습니다. 다시 시도해 주세요.");
+      setError({ field: "form", message: "로그인 중 문제가 발생했습니다. 다시 시도해 주세요." });
 
     } finally {
       setIsLoading(false);
     }
   };
 
+  const isEmailInvalid = error?.field === "email" || error?.field === "credentials";
+  const isPasswordInvalid = error?.field === "password" || error?.field === "credentials";
+
+  const errorTitle =
+    error?.field === "email" || error?.field === "password" ? "입력 내용을 확인해 주세요" : "로그인에 실패했어요";
+
   return (
-    <form className="mt-8 space-y-5" onSubmit={handleLogin}>
+    <form className="mt-8 space-y-5" onSubmit={handleLogin} noValidate>
       <div className="space-y-2">
         <label
           className=" text-sm font-semibold  text-chartreuse-green-19"
@@ -64,7 +130,7 @@ function LoginForm() {
           </span>
         </label>
         <div
-          className={`flex items-center gap-2 rounded-md border px-3 transition-colors focus-within:border-brand ${error ? "border-red-400 bg-red-50/40" : "border-grey-53"}`}
+          className={`flex items-center gap-2 rounded-md border px-3 transition-colors focus-within:border-brand ${isEmailInvalid ? "border-red-400 bg-red-50/40" : "border-grey-53"}`}
         >
           <LuMail className="text-grey-40" size={20} />
           <input
@@ -79,6 +145,8 @@ function LoginForm() {
             placeholder="sodam@example.com"
             autoComplete="email"
             required
+            aria-invalid={isEmailInvalid}
+            aria-describedby={isEmailInvalid ? errorId : undefined}
           />
         </div>
       </div>
@@ -93,7 +161,7 @@ function LoginForm() {
           </span>
         </label>
         <div
-          className={`flex items-center gap-2 rounded-md border px-3 text-grey-17 transition-colors focus-within:border-brand ${error ? "border-red-400 bg-red-50/40" : "border-grey-53"}`}
+          className={`flex items-center gap-2 rounded-md border px-3 text-grey-17 transition-colors focus-within:border-brand ${isPasswordInvalid ? "border-red-400 bg-red-50/40" : "border-grey-53"}`}
         >
           <LuLock className="text-grey-40" size={20} />
           <input
@@ -105,18 +173,19 @@ function LoginForm() {
             }}
             id={pwId}
             type={showPassword ? "text" : "password"}
-            placeholder="8자 이상 입력"
-            minLength={8}
+            placeholder="비밀번호를 입력해 주세요."
             autoComplete="current-password"
             required
+            aria-invalid={isPasswordInvalid}
+            aria-describedby={isPasswordInvalid ? errorId : undefined}
           />
           <button
-            className="text-sm text-muted hover:text-ink"
+            className="text-sm text-muted hover:text-ink cursor-pointer"
             type="button"
-            aria-label="비밀번호 보기"
+            aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}
             onClick={()=>setShowPassword(!showPassword)}
           >
-            {showPassword ? <IoEyeOutline size={20} /> : <IoEyeOffOutline size={20} />}
+            {showPassword ? <IoEyeOutline size={20} aria-hidden="true" /> : <IoEyeOffOutline size={20} aria-hidden="true" />}
           </button>
         </div>
       </div>
@@ -148,10 +217,10 @@ function LoginForm() {
           />
           <div className="space-y-0.5">
             <p className="text-sm font-semibold text-red-700">
-              로그인에 실패했어요
+              {errorTitle}
             </p>
-            <p className="text-xs leading-relaxed text-red-600">
-              {error}
+            <p id={errorId} className="text-xs leading-relaxed text-red-600">
+              {error.message}
             </p>
           </div>
         </div>

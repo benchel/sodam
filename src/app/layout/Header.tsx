@@ -18,8 +18,9 @@ function Header() {
               loading="eager"
             />
           </Link>
-
-          <HeaderNav/>
+          <Suspense fallback={null}>
+            <HeaderNav/>
+          </Suspense>
         </div>
 
         <Suspense fallback={null}>

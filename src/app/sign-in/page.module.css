@@ -1,0 +1,62 @@
+/* 로그인 화면 스타일 */
+@reference "../globals.css";
+
+/* ===== 페이지 / 카드 ===== */
+.main {
+  @apply flex flex-1 items-start justify-center bg-white px-4 py-10 sm:px-6 md:items-center md:py-16;
+}
+
+.card {
+  @apply grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-2xl border border-chartreuse-green-85 bg-white shadow-[0_8px_30px_rgba(0,0,0,0.06)] md:grid-cols-[5fr_6fr];
+}
+
+/* ===== 왼쪽 안내 영역 ===== */
+.aside {
+  @apply relative flex flex-col gap-3 bg-chartreuse-green-86 px-6 py-8 md:gap-6 md:p-10;
+}
+
+.logo {
+  @apply hidden h-10 w-32 items-center justify-start md:flex;
+}
+
+.asideTitle {
+  @apply text-base font-bold leading-snug text-grey-17 md:text-xl;
+}
+
+.featureList {
+  @apply space-y-2 text-xs text-grey-17 md:space-y-3 md:text-sm;
+}
+
+.featureItem {
+  @apply flex items-center gap-2.5;
+}
+
+.featureIcon {
+  @apply flex size-6 shrink-0 items-center justify-center rounded-full bg-white/70 text-chartreuse-green-37 md:size-7;
+}
+
+/* 모바일: 오른쪽 아래 작은 마스코트 / 데스크톱: 하단 오른쪽 정렬 */
+.mascot {
+  @apply absolute bottom-5 right-5 h-auto w-20 md:static md:mt-auto md:ml-auto md:w-30;
+}
+
+/* ===== 오른쪽 폼 영역 ===== */
+.content {
+  @apply flex items-center px-6 py-8 sm:p-10;
+}
+
+.title {
+  @apply text-lg font-bold text-grey-17 md:text-xl;
+}
+
+.description {
+  @apply mt-2 text-xs text-grey-39;
+}
+
+.bottomText {
+  @apply mt-8 text-center text-xs text-grey-39;
+}
+
+.textLink {
+  @apply font-semibold text-chartreuse-green-37 underline underline-offset-2;
+}
