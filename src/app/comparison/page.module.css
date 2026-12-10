@@ -1,0 +1,477 @@
+
+/* ===== 색상 변수 ===== */
+.main {
+  --color-text: #222;
+  --color-sub: #777;
+  --color-border: #e4e4e0;
+  --color-line: #eeeeea;
+  --color-point: #4f5d36;
+  --color-point-light: #a8b38c;
+  --color-chip-bg: #f4f4ef;
+  --color-badge: #e8c547;
+
+  background: #fbfbf9;
+  color: var(--color-text);
+  word-break: keep-all; /* 한글이 글자 중간에서 줄바꿈되지 않도록 */
+  padding: 40px 20px 60px;
+  min-height: 60vh;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+/* ===== 타이틀 ===== */
+.pageHead {
+  margin-bottom: 24px;
+}
+
+.pageTitle {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.pageDesc {
+  font-size: 13px;
+  color: var(--color-sub);
+  margin: 0;
+}
+
+/* ===== 비교할 제품 ===== */
+.productGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.productCard {
+  padding: 16px 16px 18px;
+  min-height: 120px;
+}
+
+.productLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #555;
+  margin: 0 0 10px;
+}
+
+.productName {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.letterBadge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 3px;
+}
+
+.letterBadgeA {
+  color: #fff;
+  background: var(--color-point);
+}
+
+.letterBadgeB {
+  color: #444;
+  background: #fff;
+  border: 1px solid #999;
+}
+
+.selectBox {
+  position: relative;
+}
+
+.select {
+  width: 100%;
+  height: 40px;
+  padding: 0 36px 0 12px;
+  font-size: 13px;
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid #bdbdb6;
+  border-radius: 4px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.select:focus {
+  outline: none;
+  border-color: var(--color-point);
+}
+
+.selectIcon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #555;
+  pointer-events: none;
+}
+
+.textInput,
+.textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--color-text);
+  border: 1px solid #bdbdb6;
+  border-radius: 4px;
+}
+
+.textInput {
+  margin-bottom: 8px;
+}
+
+.textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.textInput:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--color-point);
+}
+
+.textButton {
+  margin-top: 12px;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-point);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.textButton:hover {
+  text-decoration: underline;
+}
+
+/* ===== 비교 결과 ===== */
+.sectionHeading {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+
+.emptyResult {
+  padding: 40px 20px;
+  font-size: 13px;
+  color: var(--color-sub);
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.summaryCard {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 10px 16px;
+  margin-bottom: 10px;
+}
+
+.summaryText {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 14px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 11px;
+  color: #666;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legendDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+}
+
+/* 차트 */
+.donut {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  flex-shrink: 0;
+}
+
+.donutCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.3;
+}
+
+.donutCenter strong {
+  font-size: 14px;
+}
+
+.donutCenter span {
+  font-size: 10px;
+  color: #666;
+}
+
+/* ===== 성분 비교 ===== */
+.resultGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  align-items: start;
+  margin-bottom: 12px;
+}
+
+.resultCard {
+  padding: 16px;
+}
+
+.resultCardCommon {
+  border-color: var(--color-point-light);
+  box-shadow: 0 1px 4px rgba(79, 93, 54, 0.12);
+}
+
+.resultHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.resultHeadCommon {
+  align-items: center;
+  border-bottom: 2px solid var(--color-point);
+}
+
+.checkBox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--color-point);
+  background: #e3e7d6;
+  border: 1px solid var(--color-point-light);
+  border-radius: 3px;
+}
+
+.resultTitle {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.resultCountInline {
+  margin-left: 4px;
+  font-weight: 600;
+  color: #555;
+}
+
+.resultCount {
+  font-size: 13px;
+  font-weight: 600;
+  color: #555;
+}
+
+.resultDesc {
+  font-size: 11px;
+  color: var(--color-sub);
+  margin: 8px 0 12px;
+}
+
+.emptyText {
+  font-size: 12px;
+  color: var(--color-sub);
+  margin: 0;
+}
+
+/* ===== 성분 칩 ===== */
+.chipList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: stretch;
+  font-size: 12px;
+  background: #fff;
+  border: 1px solid #c9c9c2;
+  border-radius: 3px;
+}
+
+.chipCommon {
+  background: var(--color-chip-bg);
+}
+
+.chipUnverified {
+  border-style: dashed;
+}
+
+.chipActive {
+  border-color: var(--color-point);
+}
+
+.chipName {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+}
+
+.helpIcon {
+  display: inline-flex;
+  color: #888;
+  cursor: help;
+}
+
+.memoButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  color: #555;
+  background: none;
+  border: none;
+  border-left: 1px solid #c9c9c2;
+  cursor: pointer;
+}
+
+.memoButton:hover {
+  background: var(--color-chip-bg);
+}
+
+.memoBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #333;
+  background: var(--color-badge);
+  border-radius: 999px;
+}
+
+.moreButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid #c9c9c2;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.moreButton:hover {
+  background: var(--color-chip-bg);
+}
+
+/* ===== 메모 펼침 ===== */
+.memoPanel {
+  margin-top: 10px;
+  padding: 12px;
+  background: #fafaf6;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+}
+
+.memoPanelTitle {
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.memoList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.memoItem {
+  padding: 8px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.memoContent {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0 0 4px;
+}
+
+.memoMeta {
+  font-size: 11px;
+  color: var(--color-sub);
+  margin: 0;
+}
+
+/* ===== 안내 문구 ===== */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #555;
+  margin: 0 0 8px;
+}
+
+.noticeIcon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #666;
+}
+
+/* ===== 반응형 ===== */
+@media (max-width: 768px) {
+  .productGrid,
+  .resultGrid {
+    grid-template-columns: 1fr;
+  }
+}

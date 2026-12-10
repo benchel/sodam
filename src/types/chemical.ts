@@ -1,3 +1,10 @@
+  export const example = {
+      category : '화장품'
+    , prdName : '데일리 수분 토너(리뉴얼)'
+    , prdFullIngredient : '정제수, 글리세린, 부틸렌글라이콜, 나이아신아마이드, 판테놀, \'1,2-헥산다이올\', 소듐하이알루로네이트, 병풀추출물, 카멜리아시넨시스잎추출물, 알란토인, 에틸헥실글리세린, 향료'
+  };
+
+
 export type Chemical = {
   cas_num: string | null;
   en_name: string | null;
@@ -15,9 +22,22 @@ export type ConsumerChemicalIngr = {
 
 // 화장품 성분(Cosmetics Chemical Ingredient)
 export type CosmeticsChemicalIngr = {
+  MFDS : { // 식품의약품안전처_화장품 원료성분정보
     CAS_NO: string,
     INGR_KOR_NAME: string | null;
     INGR_ENG_NAME: string | null;
     ORIGIN_MAJOR_KOR_NAME: string | null;
     INGR_SYNONYM: string | null;
+  } | null,
+  KCIA : { // 대한화장품협회_성분 사전
+    '성분코드' : string,
+    '성분명' : string,
+    '구명칭' : string,
+    'CAS No' : string,
+    'EC No' : string,
+    '기원 및 정의' : string,
+    '분자구조식' : string,
+    '시성식' : string,
+    '배합목적' : string
+  } | null
 };

@@ -1,25 +1,32 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import { useRef, useState } from "react";
 import Summary from "./components/Summary";
 import { ConsumerChemicalIngr, CosmeticsChemicalIngr } from "@/types/chemical";
+import SearchForm from "./components/SearchForm";
 
 export default function Page() {
 
-    const example = {
-        category : '화장품'
-        , prdName : '데일리 수분 토너(리뉴얼)'
-        , prdIngredient : '정제수, 글리세린, 부틸렌글라이콜, 나이아신아마이드, 판테놀, \'1,2-헥산다이올\', 소듐하이알루로네이트, 병풀추출물, 카멜리아시넨시스잎추출물, 알란토인, 에틸헥실글리세린, 향료'
-    };
 
+    // 생활화학제품
     const [results, setResults] = useState<ConsumerChemicalIngr[]>([]);
-    const [cosmetic, setCosmetic] = useState<CosmeticsChemicalIngr>();
+    // 화장품(MFDS : 식품의약품안전처, KCIA : 대한화장품협회_성분)
+    const [MFDS, setMFDS] = useState<CosmeticsChemicalIngr['MFDS']>();
+    const [KCIA, setKCIA] = useState<CosmeticsChemicalIngr['KCIA']>();
 
+    // 검색 폼 데이터는 비제어 컴포넌트로 처리 
+    const prdNameRef = useRef<HTMLInputElement>(null);
+    const prdFullIngrRef = useRef<HTMLTextAreaElement>(null);
     // category
-    const [cat, setCat] = useState('화장품');
+    const [prdCat, setPrdCat] = useState('화장품');
 
-    function handleSearch() {
+    // 성분 목록
+    const [ingrList, setIngrList] = useState<string[]>([]);
+
+    function handleSearch(e:React.SubmitEvent) {
+        e.preventDefault();
+
+        parsingFullIngr();
         consumer();
         cosmetics();
     }
@@ -35,19 +42,33 @@ export default function Page() {
         console.log(data);      
     }
 
+
+    // 전성분 파싱
+    function parsingFullIngr() {
+        
+        if(!prdFullIngrRef.current) return;
+
+        const prdFullIngr =prdFullIngrRef.current.textContent;
+        console.log(prdFullIngr);
+        
+        const array = prdFullIngr.split(', ');
+        console.log(array);
+        setIngrList(array);
+    }
+
     async function cosmetics() {
         const res = await fetch(`/api/chemicals/cosmetics?keyword=${encodeURIComponent("리모넨")}`);
         const obj = await res.json();
         console.log(obj.data);
-        setCosmetic(obj.data);
+        setMFDS(obj.data.mfds);
+        setKCIA(obj.data.kcia);
     }
-    
+
     function handleCategory(e:React.ChangeEvent<HTMLInputElement>) {
 
         const { checked, value } = e.target;
         console.log('제품분류 선택 : ', value, checked);
-        // 체크하면 해당 값, 같은 걸 다시 눌러 해제하면 빈 값
-        setCat(checked ? value : '');
+        setPrdCat(checked ? value : '');
     }
 
     return (
@@ -55,66 +76,24 @@ export default function Page() {
             <div className="w-6xl pt-9 flex flex-col gap-[36]">
                 <Summary/>
                 <section className="flex flex-col md:flex-row border border-chartreuse-green-86 rounded-8">
-                    <div className="md:flex-1 flex flex-col gap-[20] p-[28] border-r border-chartreuse-green-86">
-                        <div className="flex flex-row justify-between text-14">
-                            <span className="text-grey-17 font-bold py-[5]">제품 성분 분석</span>
-                            <button className="text-chartreuse-green-37 border flex flex-row gap-[8] px-[12] py-[5] rounded-4">
-                                <Image src="/images/eye.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="눈모양"/>
-                                예시로 체험하기
-                            </button>
-                        </div>
-                        <div className="flex flex-col">
-                            <span className="font-bold text-chartreuse-green-19 text-15">제품 분류</span>
-                            <div className="flex flex-row text-grey-17 text-15 gap-[8]">
-                                <label htmlFor="category1" 
-                                className={`flex-1 border rounded-4 flex flex-row gap-[8] py-[10] justify-center cursor-pointer 
-                                ${cat === '화장품' ? 'border-chartreuse-green-37 bg-chartreuse-green-86 border-2 font-bold' 
-                                    : 'border-grey-17 bg-white'}`}>
-                                    {cat === '화장품' && <Image src="/images/check.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="체크 표시"/>}
-                                    <Image src="/images/water-drop.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="물방울그림"/>
-                                    화장품
-                                </label>
-                                <input type="checkbox" id="category1" name="category" onChange={handleCategory} value="화장품" checked={cat === '화장품'} hidden/>
+                    <SearchForm 
+                        prdNameRef={prdNameRef} prdFullIngrRef={prdFullIngrRef} prdCat={prdCat}
+                        handleSearch={handleSearch} handleCategory={handleCategory}
+                    />
 
-                                <label htmlFor="category2" 
-                                className={`flex-1 border rounded-4 flex flex-row gap-[8] py-[10] justify-center cursor-pointer 
-                                ${cat === '생활화학제품' ? 'border-chartreuse-green-37 bg-chartreuse-green-86 border-2 font-bold' 
-                                : 'border-grey-17 bg-white'}`}>
-                                    {cat === '생활화학제품' && <Image src="/images/check.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="체크 표시"/>}
-                                    <Image src="/images/empty-home.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="단순한 집모양"/>
-                                    생활화학제품
-                                </label>
-                                <input type="checkbox" id="category2" name="category" onChange={handleCategory} value="생활화학제품"  checked={cat === '생활화학제품'}  hidden/>
-                            </div>
-                        </div>
-                        <div className="flex flex-col">
-                            <label htmlFor="product-name" className="font-bold text-chartreuse-green-19 text-15">제품명<span className="text-red-42">*</span></label>
-                            <input type="text" id="product-name" name="prdName"
-                            className="border border-grey-53 text-chartreuse-green-37 rounded-4 px-[14] py-[12]"
-                             defaultValue={example.prdName}
-                            />
-                        </div>
-                        <div className="flex flex-col">
-                            <label htmlFor="" className="font-bold text-chartreuse-green-19 text-15">전성분<span className="text-red-42">*</span></label>
-                            <textarea name="product-ingredient" id="prdIngredient"
-                            className="border border-grey-53 text-chartreuse-green-37 rounded-4 px-[14] py-[12] field-sizing-content resize-none" 
-                            defaultValue={example.prdIngredient}/>
-                        </div>
-                        <div className="flex flex-col items-start">
-                            <span className="text-grey-39 text-13">제품 상세 페이지나 제품 포장의 전성분을 입력해 주세요. 성분은 쉼표(,)로 구분하고 성분에 쉼표(,)가 포함되는 경우에는 (&apos;)로 감싸주세요</span>
-                            <button 
-                            className="text-chartreuse-green-37 py-[6] text-14 font-bold">입력 지우기</button>
-                        </div>
-                        <div className="flex flex-col">
-                            <button type="button" onClick={handleSearch}
-                            className="flex flex-row gap-[2] justify-center text-white-solid bg-chartreuse-green-37 border rounded-4 px-[18] py-[12]">
-                            <Image src="/images/magnifier.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="돋보기 그림"/>    
-                             성분 분석하기</button>
-                        </div>
-                    </div>
                     <div className="md:flex-2 flex flex-col gap-[20] p-[28] border-r border-chartreuse-green-86 text-grey-17">
                         <div className="flex flex-row">
                             <span className="font-bold text-14 py-[5]">성분 분석 결과</span>
+                        </div>
+                        <div>
+                            성분 목록
+                            <ul className="flex felx-row">
+                                {ingrList && ingrList.map((val, i) => 
+                                    <li key={val} className="border border-grey-97 rounded-4 px-[10] py-[7] flex flex-row gap-[6]">
+                                        <span className="bg-grey-96">{i}</span><button>{val}</button>
+                                    </li>                                
+                                )}
+                            </ul>
                         </div>
                         <ul>
                             {results.map((c, i) => (
@@ -124,12 +103,16 @@ export default function Page() {
                             ))}
                         </ul>
                         <ul>
-                            {cosmetic?.CAS_NO}
-                            {cosmetic?.INGR_KOR_NAME}
-                            {cosmetic?.INGR_ENG_NAME}
-                            {cosmetic?.INGR_SYNONYM}
-                            {cosmetic?.ORIGIN_MAJOR_KOR_NAME}
+                            {MFDS?.CAS_NO}
+                            {MFDS?.INGR_KOR_NAME}
+                            {MFDS?.INGR_ENG_NAME}
+                            {MFDS?.INGR_SYNONYM}
+                            {MFDS?.ORIGIN_MAJOR_KOR_NAME}
                         </ul>
+                        <ul> 
+                            { KCIA && KCIA["EC No"] } 
+                            { KCIA && KCIA.배합목적 }                            
+                        </ul>                   
                     </div>
                 </section>
             </div>
