@@ -5,13 +5,21 @@ import { LuFileText, LuGitCompare, LuHeart } from "react-icons/lu"
 import LoginForm from "./components/LoginForm"
 import { Suspense } from "react"
 import styles from "./page.module.css"
+import { getUser } from "@/utils/supabase/getUser"
+import { redirect } from "next/navigation"
 
 
 export const metadata: Metadata = {
   title: 'SODAM | LOGIN'
 }
 
-function Page() {
+async function Page() {
+
+  const user = await getUser();
+  if(user){
+    redirect("/")
+  }
+
   return (
     <>
       <main className={styles.main}>
