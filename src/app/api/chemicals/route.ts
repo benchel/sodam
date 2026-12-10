@@ -1,4 +1,5 @@
-import { pool, Chemical } from "@/utils/db/postgre-sql";
+import { Chemical } from "@/types/chemical";
+import { pool } from "@/utils/db/postgre-sql";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {

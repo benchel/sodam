@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import HeaderNav from "./HeaderNav";
 import HeaderAuth from "./HeaderAuth";
+import { Suspense } from "react";
 
 function Header() {
   return (
@@ -14,14 +15,16 @@ function Header() {
               width={150}
               height={50}
               alt="소담 홈"
-              priority
+              loading="eager"
             />
           </Link>
 
           <HeaderNav/>
         </div>
 
-        <HeaderAuth/>
+        <Suspense fallback={null}>
+          <HeaderAuth/>
+        </Suspense>
       </div>
     </header>
   );

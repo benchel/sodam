@@ -1,0 +1,42 @@
+"use client"
+
+import { createClient } from "@/utils/supabase/client";
+import { useRouter } from "next/navigation";
+import { LuLogOut } from "react-icons/lu"
+
+
+
+function LogoutButton() {
+  const router = useRouter();
+  const supabase = createClient();
+
+  const handleLogout = async(e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+
+    try {
+      const { error } = await supabase.auth.signOut();
+
+      if(error){
+        console.log(error);
+      }else{
+        alert('로그아웃 성공');
+        router.refresh();
+      }
+    } catch (error) {
+      console.error(error);
+      alert("로그아웃 중 문제가 발생했습니다. 다시 시도해 주세요.");
+    }
+  }
+
+  return (
+    <button
+      onClick={handleLogout}
+      className="inline-flex items-center gap-2 rounded-md bg-chartreuse-green-37 px-3 py-1.5 text-xs font-medium text-white hover:bg-chartreuse-green-19 cursor-pointer"
+      type="button"
+    >
+      <LuLogOut size={14} aria-hidden="true" />
+      로그아웃
+    </button>
+  )
+}
+export default LogoutButton

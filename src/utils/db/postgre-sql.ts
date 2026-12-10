@@ -12,9 +12,3 @@ export const pool =
   });
 
 if (process.env.NODE_ENV !== "production") globalForDb.pool = pool;
-
-export type Chemical = {
-  cas_num: string | null;
-  en_name: string | null;
-  kr_name: string | null;
-};
