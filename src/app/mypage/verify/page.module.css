@@ -1,0 +1,189 @@
+
+/* 색상 (마이페이지와 동일) */
+.main {
+  --color-text: #222;
+  --color-sub: #777;
+  --color-border: #e4e4e0;
+  --color-point: #4f5d36;
+  --color-button: #5b6b45;
+  --color-error: #d0392b;
+
+  background: #fbfbf9;
+  color: var(--color-text);
+  padding: 40px 20px 80px;
+  min-height: 60vh;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+/* 뒤로가기 */
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-point);
+  text-decoration: none;
+  margin-bottom: 24px;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+/* 카드 */
+.card {
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 32px 28px 28px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.iconCircle {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #f1f1ec;
+  color: #555;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+
+.desc {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--color-sub);
+  margin: 0 0 24px;
+}
+
+/* 입력 칸 */
+.form {
+  text-align: left;
+}
+
+.label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.required {
+  color: var(--color-error);
+}
+
+.inputBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  height: 40px;
+  border: 1px solid #cfcfca;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.inputBox:focus-within {
+  border-color: var(--color-point);
+}
+
+.inputBoxError,
+.inputBoxError:focus-within {
+  border-color: var(--color-error);
+}
+
+.inputIcon {
+  flex-shrink: 0;
+  color: #888;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: var(--color-text);
+  background: transparent;
+}
+
+.input::placeholder {
+  color: #aaa;
+}
+
+.eyeButton {
+  display: flex;
+  padding: 4px;
+  border: none;
+  background: none;
+  color: #666;
+  cursor: pointer;
+}
+
+.errorText {
+  font-size: 11px;
+  color: var(--color-error);
+  margin: 8px 0 0;
+}
+
+/* 버튼 */
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.cancelButton,
+.confirmButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.cancelButton {
+  font-weight: 500;
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid #bdbdb6;
+}
+
+.cancelButton:hover {
+  background: #f6f6f2;
+}
+
+.confirmButton {
+  color: #fff;
+  background: var(--color-button);
+  border: 1px solid var(--color-button);
+}
+
+.confirmButton:hover {
+  background: #4a5938;
+}
+
+.confirmButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
