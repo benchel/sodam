@@ -339,7 +339,7 @@ export default function MyPage() {
                   닉네임, 이메일, 비밀번호를 바로 수정할 수 있어요. 프로필
                   이미지는 위에서 바로 바꿀 수 있어요.
                 </p>
-                <Link href="/mypage/edit" className={styles.editButton}>
+                <Link href="/mypage/verify" className={styles.editButton}>
                   <FiLock size={14} aria-hidden /> 회원정보 변경하기
                 </Link>
               </section>
