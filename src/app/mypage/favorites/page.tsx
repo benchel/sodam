@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { LuHeart } from "react-icons/lu";
+import { LuSearch, LuTrash2 } from "react-icons/lu";
 import type { InterestProduct } from "@/types/interest";
 import { createClient } from "@/utils/supabase/client";
 
@@ -17,21 +18,34 @@ export default function FavoritesPage() {
   const [attempt, setAttempt] = useState(0);
   const [authReady, setAuthReady] = useState(false);
   const userId = useRef<string | null | undefined>(undefined);
+  const lastUserId = useRef<string | null | undefined>(undefined);
   const activeRequest = useRef<AbortController | null>(null);
+  const deleteRequest = useRef<AbortController | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [filter, setFilter] = useState<"전체" | "화장품" | "생활화학제품">("전체");
 
   useEffect(() => {
     const supabase = createClient();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const nextUserId = session?.user.id ?? null;
       if (event !== "INITIAL_SESSION" && nextUserId === userId.current) return;
+      if (lastUserId.current !== undefined && lastUserId.current !== nextUserId) setFilter("전체");
+      lastUserId.current = nextUserId;
       userId.current = nextUserId;
       activeRequest.current?.abort();
+      deleteRequest.current?.abort();
+      deleteRequest.current = null;
+      setDeleting(null);
+      setDeleteError("");
       setState(nextUserId ? { status: "loading" } : { status: "unauthorized" });
       setAuthReady(true);
       if (nextUserId) setAttempt((value) => value + 1);
     });
     return () => {
       activeRequest.current?.abort();
+      deleteRequest.current?.abort();
+      deleteRequest.current = null;
       userId.current = undefined;
       subscription.unsubscribe();
     };
@@ -64,17 +78,77 @@ export default function FavoritesPage() {
     return () => { controller.abort(); if (activeRequest.current === controller) activeRequest.current = null; };
   }, [attempt, authReady]);
 
+  async function removeProduct(product: InterestProduct) {
+    if (deleteRequest.current || !userId.current || !window.confirm(`“${product.product_name}”을(를) 관심 제품에서 삭제할까요?`)) return;
+    const controller = new AbortController();
+    const owner = userId.current;
+    deleteRequest.current = controller;
+    setDeleting(product.id);
+    setDeleteError("");
+    try {
+      const response = await fetch("/api/interest/delete", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: product.id }), signal: controller.signal,
+      });
+      if (controller.signal.aborted || userId.current !== owner) return;
+      if (response.status === 401) {
+        activeRequest.current?.abort();
+        setState({ status: "unauthorized" });
+      } else if (response.status === 404) {
+        setDeleteError("제품을 찾을 수 없어요. 목록을 다시 확인해 주세요.");
+        setState({ status: "loading" });
+        setAttempt((value) => value + 1);
+      } else if (!response.ok) {
+        setDeleteError("삭제하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      } else {
+        setState((current) => current.status === "ready" ? { ...current, products: current.products.filter((item) => item.id !== product.id) } : current);
+      }
+    } catch {
+      if (!controller.signal.aborted && userId.current === owner) setDeleteError("연결을 확인하고 다시 시도해 주세요.");
+    } finally {
+      if (deleteRequest.current === controller) { deleteRequest.current = null; setDeleting(null); }
+    }
+  }
+
+  const products = state.status === "ready" ? state.products : [];
+  const categories = ["전체", "화장품", "생활화학제품"] as const;
+  const filtered = filter === "전체" ? products : products.filter((product) => product.category === filter);
+  const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded border border-chartreuse-green-37 bg-chartreuse-green-37 px-4 text-sm font-semibold text-white hover:bg-chartreuse-green-19 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37";
+
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:px-8 sm:py-14">
-      <div className="mb-8">
-        <Link href="/mypage" className="text-sm text-chartreuse-green-37 underline underline-offset-4">마이페이지</Link>
-        <h1 className="mt-4 flex items-center gap-2 text-2xl font-bold text-grey-17"><LuHeart aria-hidden="true" className="text-chartreuse-green-37" />관심 제품</h1>
-        <p className="mt-2 text-sm text-grey-39">관심 있게 저장한 제품을 모아 볼 수 있어요.</p>
+    <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-10 sm:px-8 sm:pb-16">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-grey-17">관심 제품</h1>
+          <p className="mt-2 text-base text-grey-39">즐겨찾기를 눌러 저장한 제품을 모아 보고, 다른 제품과 비교할 수 있어요.</p>
+        </div>
+        <Link href="/analysis" className={buttonClass}><LuSearch size={18} aria-hidden="true" />새 제품 분석하기</Link>
       </div>
       {state.status === "loading" && <p role="status" className="py-10 text-center text-grey-39">관심 제품을 불러오고 있어요.</p>}
-      {state.status === "unauthorized" && <div className="rounded-xl border border-chartreuse-green-85 p-8 text-center"><p className="text-grey-17">관심 제품을 보려면 로그인이 필요해요.</p><Link href="/sign-in?next=%2Fmypage%2Ffavorites" className="mt-4 inline-block font-semibold text-chartreuse-green-37 underline underline-offset-4">로그인하기</Link></div>}
-      {state.status === "error" && <div role="alert" className="rounded-xl border border-chartreuse-green-85 p-8 text-center"><p className="text-grey-17">관심 제품을 불러오지 못했어요.</p><button type="button" className="mt-4 font-semibold text-chartreuse-green-37 underline underline-offset-4" onClick={() => { setState({ status: "loading" }); setAttempt((value) => value + 1); }}>다시 시도하기</button></div>}
-      {state.status === "ready" && (state.products.length === 0 ? <p className="rounded-xl border border-chartreuse-green-85 p-10 text-center text-grey-39">아직 저장한 관심 제품이 없어요.</p> : <ul className="grid gap-4 sm:grid-cols-2">{state.products.map((product) => <li key={product.id} className="min-w-0 rounded-xl border border-chartreuse-green-85 bg-white p-5"><p className="text-xs font-semibold text-chartreuse-green-37">{product.category}</p><h2 className="mt-2 break-words text-lg font-bold text-grey-17">{product.product_name}</h2>{product.ingredient_list && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-grey-39">{product.ingredient_list}</p>}</li>)}</ul>)}
+      {state.status === "unauthorized" && <div className="rounded-lg border border-chartreuse-green-86 p-8 text-center"><p className="text-grey-17">관심 제품을 보려면 로그인이 필요해요.</p><Link href="/sign-in?next=%2Fmypage%2Ffavorites" className="mt-4 inline-block font-semibold text-chartreuse-green-37 underline underline-offset-4">로그인하기</Link></div>}
+      {state.status === "error" && <div role="alert" className="rounded-lg border border-chartreuse-green-86 p-8 text-center"><p className="text-grey-17">관심 제품을 불러오지 못했어요.</p><button type="button" className="mt-4 font-semibold text-chartreuse-green-37 underline underline-offset-4" onClick={() => { setState({ status: "loading" }); setAttempt((value) => value + 1); }}>다시 시도하기</button></div>}
+      {deleteError && <p role="alert" className="mb-4 text-sm text-red-51">{deleteError}</p>}
+      {state.status === "ready" && (products.length === 0 ? (
+        <div className="flex min-h-96 flex-col items-center justify-center rounded-lg border border-chartreuse-green-86 px-5 py-14 text-center">
+          <Image src="/images/char_main_hero.png" alt="" aria-hidden="true" width={128} height={170} className="mb-5 h-auto w-24 sm:w-28" />
+          <h2 className="text-xl font-bold text-grey-17">아직 관심 제품이 없어요.</h2>
+          <p className="mt-2 text-grey-39">궁금한 제품의 성분을 분석하고<br />나만의 기록을 시작해 보세요.</p>
+          <Link href="/analysis" className={`${buttonClass} mt-5`}><LuSearch size={18} aria-hidden="true" />성분 분석하러 가기</Link>
+        </div>
+      ) : <>
+        <div role="group" aria-label="제품 분류 필터" className="mb-5 flex flex-wrap gap-2">
+          {categories.map((category) => <button type="button" key={category} aria-pressed={filter === category} onClick={() => setFilter(category)} className={`min-h-11 rounded border px-4 text-sm font-semibold ${filter === category ? "border-chartreuse-green-37 bg-grey-94-2 text-chartreuse-green-37" : "border-grey-53 bg-white text-grey-17"}`}>{category} <span className="ml-1 text-xs">{category === "전체" ? products.length : products.filter((product) => product.category === category).length}</span></button>)}
+        </div>
+        {filtered.length === 0 ? <p className="rounded-lg border border-chartreuse-green-86 p-10 text-center text-grey-39">선택한 분류에 저장된 제품이 없어요.</p> : <ul className="divide-y divide-chartreuse-green-86 rounded-lg border border-chartreuse-green-86 bg-white">{filtered.map((product) => {
+          const date = new Date(product.created_at);
+          const dateParts = Number.isNaN(date.getTime()) ? null : new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+          const datePart = (type: string) => dateParts?.find((part) => part.type === type)?.value;
+          return <li key={product.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
+            <div className="min-w-0"><h2 className="break-words text-lg font-bold text-chartreuse-green-19">{product.product_name}</h2><div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-grey-39"><span className="inline-flex items-center gap-1 rounded border border-chartreuse-green-86 px-2 py-1 text-xs font-semibold text-grey-17">{(product.category === "화장품" || product.category === "생활화학제품") && <Image src={product.category === "화장품" ? "/images/water-drop.svg" : "/images/empty-home.svg"} width={18} height={18} alt="" aria-hidden="true" />}{product.category}</span><span>{product.ingredient_list?.trim() ? "성분 정보 있음" : "성분 정보 없음"}</span><span>{Number.isNaN(date.getTime()) ? "등록일 정보 없음" : `${datePart("year")}.${datePart("month")}.${datePart("day")} 등록`}</span></div></div>
+            <div className="flex flex-wrap gap-2 text-sm font-semibold"><button type="button" disabled className="min-h-10 rounded border border-grey-53 px-4 text-grey-39 opacity-60" title="상세 보기 준비 중">상세 보기 (준비 중)</button><button type="button" disabled className="min-h-10 rounded border border-grey-53 px-4 text-grey-39 opacity-60" title="비교하기 준비 중">비교하기 (준비 중)</button><button type="button" disabled={deleting !== null} onClick={() => void removeProduct(product)} aria-label={`${product.product_name} 관심 제품에서 ${deleting === product.id ? "삭제 중" : "삭제"}`} className="inline-flex min-h-10 items-center gap-2 rounded border border-red-51 px-4 text-red-51 disabled:opacity-50"><LuTrash2 size={16} aria-hidden="true" />{deleting === product.id ? "삭제 중..." : "삭제"}</button></div>
+          </li>;
+        })}</ul>}
+      </>)}
     </main>
   );
 }
