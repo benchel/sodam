@@ -30,7 +30,7 @@ async function HeaderNav() {
 
       <Link
         className="flex items-center gap-1 hover:text-chartreuse-green-37"
-        href="/comparison"
+        href="/compare"
       >
         제품 비교
         {!user && <LuLock size={14} aria-hidden="true" />}
