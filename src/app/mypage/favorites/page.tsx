@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LuHeart } from "react-icons/lu";
 import type { InterestProduct } from "@/types/interest";
+import { createClient } from "@/utils/supabase/client";
 
 type ListState =
   | { status: "loading" }
@@ -14,12 +15,35 @@ type ListState =
 export default function FavoritesPage() {
   const [state, setState] = useState<ListState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [authReady, setAuthReady] = useState(false);
+  const userId = useRef<string | null | undefined>(undefined);
+  const activeRequest = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      const nextUserId = session?.user.id ?? null;
+      if (event !== "INITIAL_SESSION" && nextUserId === userId.current) return;
+      userId.current = nextUserId;
+      activeRequest.current?.abort();
+      setState(nextUserId ? { status: "loading" } : { status: "unauthorized" });
+      setAuthReady(true);
+      if (nextUserId) setAttempt((value) => value + 1);
+    });
+    return () => {
+      activeRequest.current?.abort();
+      userId.current = undefined;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   // Activity가 페이지를 숨길 때 이전 사용자의 목록을 지운다.
   useLayoutEffect(() => () => setState({ status: "loading" }), []);
 
   useEffect(() => {
+    if (!authReady || !userId.current) return;
     const controller = new AbortController();
+    activeRequest.current = controller;
     async function load() {
       try {
         const response = await fetch("/api/interest/list", { cache: "no-store", signal: controller.signal });
@@ -37,8 +61,8 @@ export default function FavoritesPage() {
       }
     }
     void load();
-    return () => controller.abort();
-  }, [attempt]);
+    return () => { controller.abort(); if (activeRequest.current === controller) activeRequest.current = null; };
+  }, [attempt, authReady]);
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:px-8 sm:py-14">
