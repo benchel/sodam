@@ -21,7 +21,7 @@ async function HeaderNav() {
 
       <Link
         className="flex items-center gap-1 hover:text-chartreuse-green-37"
-        href="/mypage"
+        href="/mypage/favorites"
       >
         관심 제품
         {!user && <LuLock size={14} aria-hidden="true" />}

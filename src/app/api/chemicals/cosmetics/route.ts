@@ -61,7 +61,6 @@ async function searchCosmeticsPurpose(keyword:string) {
     $(".table_list tbody tr").each((_, tr) => {
         const th = $(tr).find("th");
         const td = $(tr).find("td");
-        console.log(th.length);
 
         let key, val;
 

@@ -27,6 +27,7 @@ function LoginForm() {
     "/analysis",
     "/mypage",
     "/compare",
+    "/mypage/favorites"
   ];
   
   if (nextPath && allowedPaths.includes(nextPath)) {
@@ -259,7 +260,7 @@ function LoginForm() {
         </label>
         <Link
           className="text-sm text-chartreuse-green-37 hover:text-chartreuse-green-19"
-          href="#"
+          href="/forgot-password"
         >
           비밀번호 찾기
         </Link>

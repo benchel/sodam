@@ -1,0 +1,57 @@
+/* 로그인 필요 화면 스타일 */
+@reference "../../globals.css";
+
+/* ===== 페이지 / 카드 ===== */
+.main {
+  @apply flex flex-1 items-center justify-center bg-white px-5 py-16 sm:py-24;
+}
+
+.card {
+  @apply w-full max-w-md rounded-2xl border border-chartreuse-green-85 bg-white px-6 py-10 text-center sm:px-10;
+}
+
+/* ===== 마스코트 / 제목 ===== */
+.mascotBox {
+  @apply relative mx-auto w-fit;
+}
+
+.mascot {
+  @apply h-auto w-20 sm:w-24;
+}
+
+.badge {
+  @apply absolute -right-1 bottom-0 flex size-8 items-center justify-center rounded-full border-2 border-white bg-chartreuse-green-86;
+}
+
+.badgeIcon {
+  @apply text-chartreuse-green-37;
+}
+
+.title {
+  @apply mt-5 text-xl font-bold text-grey-17;
+}
+
+.description {
+  @apply mt-2 text-sm leading-relaxed text-grey-39;
+}
+
+.mobileBreak {
+  @apply sm:hidden;
+}
+
+/* ===== 버튼 ===== */
+.buttonGroup {
+  @apply mt-8 flex flex-col gap-2.5 sm:flex-row;
+}
+
+.primaryButton {
+  @apply flex-1 rounded-md bg-chartreuse-green-37 py-3 text-base font-semibold text-white transition-colors hover:bg-chartreuse-green-19 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37;
+}
+
+.secondaryButton {
+  @apply flex-1 rounded-md border border-chartreuse-green-37 py-3 text-base font-semibold text-chartreuse-green-37 transition-colors hover:bg-chartreuse-green-86 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37;
+}
+
+.homeLink {
+  @apply mt-6 inline-block text-xs text-grey-39 underline underline-offset-2 hover:text-grey-17;
+}
