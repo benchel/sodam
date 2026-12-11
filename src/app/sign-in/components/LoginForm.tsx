@@ -27,6 +27,7 @@ function LoginForm() {
     "/analysis",
     "/mypage",
     "/compare",
+    "/mypage/favorites"
   ];
   
   if (nextPath && allowedPaths.includes(nextPath)) {
