@@ -4,13 +4,14 @@ import { RefObject } from "react";
 
 interface Props {
     prdNameRef : RefObject<HTMLInputElement | null>
-    , prdFullIngrRef : RefObject<HTMLTextAreaElement | null>
-    , prdCat : string,
+    prdFullIngrRef : RefObject<HTMLTextAreaElement | null>
+    prdCat : string
     handleSearch : (e:React.SubmitEvent) => void
     handleCategory : (e:React.ChangeEvent<HTMLInputElement>) => void;
+    handleReset : () => void;
 }
 
-export default function SearchForm({prdNameRef, prdFullIngrRef, prdCat, handleSearch, handleCategory}:Props) {
+export default function SearchForm({prdNameRef, prdFullIngrRef, prdCat, handleSearch, handleCategory, handleReset}:Props) {
 
     return (
                 <form className="md:flex-1 flex flex-col gap-[20] p-[28] border-r border-chartreuse-green-86" onSubmit={handleSearch}>
@@ -60,7 +61,7 @@ export default function SearchForm({prdNameRef, prdFullIngrRef, prdCat, handleSe
                     </div>
                     <div className="flex flex-col items-start">
                         <span className="text-grey-39 text-13">제품 상세 페이지나 제품 포장의 전성분을 입력해 주세요. 성분은 쉼표(,)로 구분하고 성분에 쉼표(,)가 포함되는 경우에는 (&apos;)로 감싸주세요</span>
-                        <button 
+                        <button type="button" onClick={handleReset}
                         className="text-chartreuse-green-37 py-[6] text-14 font-bold">입력 지우기</button>
                     </div>
                     <div className="flex flex-col">

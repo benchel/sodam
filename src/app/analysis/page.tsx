@@ -1,9 +1,10 @@
 "use client";
 
+import { ConsumerChemicalIngr, CosmeticsChemicalIngr } from "@/types/chemical";
 import { useRef, useState } from "react";
 import Summary from "./components/Summary";
-import { ConsumerChemicalIngr, CosmeticsChemicalIngr } from "@/types/chemical";
 import SearchForm from "./components/SearchForm";
+import Image from "next/image";
 
 export default function Page() {
 
@@ -17,25 +18,46 @@ export default function Page() {
     // 검색 폼 데이터는 비제어 컴포넌트로 처리 
     const prdNameRef = useRef<HTMLInputElement>(null);
     const prdFullIngrRef = useRef<HTMLTextAreaElement>(null);
-    // category
+    // 제품 분류
     const [prdCat, setPrdCat] = useState('화장품');
-
+    // 제품 이름
+    const [prdName, setPrdName] = useState('');
     // 성분 목록
     const [ingrList, setIngrList] = useState<string[]>([]);
+    // 선택된 성분
+    const [selectedIngr, setSelectedIngr] = useState<string | null>(null);
+    // 분석 결과 on/off  
+    const [analysed, setAnalysed] = useState(false);
 
-    function handleSearch(e:React.SubmitEvent) {
-        e.preventDefault();
+    // 성분 검색
+    function handleIngredient(val:string) {
+        const keyword = val;
 
-        parsingFullIngr();
-        consumer();
-        cosmetics();
+        setSelectedIngr(keyword);   
+        consumer(keyword);
+        cosmetics(keyword);
     }
 
-    async function consumer() {
+    // 분석하기
+    function handleAnalyze(e:React.SubmitEvent) {
+        e.preventDefault();
+
+        if(!prdNameRef.current)  return;
+
+        const prdName = prdNameRef.current.value;
+        setPrdName(prdName);
+
+        parsingFullIngr();
+        setAnalysed(true);
+
+        // 각 성분 api status를 list로 받는다. status 200만 정보확인, 그 외는 미확인으로 표기 
+    }
+
+    async function consumer(keyword:string) {
         const res = await fetch("/api/chemicals/consumer", {
         method: "POST",
-        headers: { "Content-Type": "application/json" }, // 없으면 req.body가 문자열로 옴
-        body: JSON.stringify({ keyword: "리모넨" }),
+        headers: { "Content-Type": "application/json" }, 
+        body: JSON.stringify({ keyword }),
         });
         const data = await res.json();
         setResults(data);
@@ -48,16 +70,16 @@ export default function Page() {
         
         if(!prdFullIngrRef.current) return;
 
-        const prdFullIngr =prdFullIngrRef.current.textContent;
+        const prdFullIngr = prdFullIngrRef.current.value;
         console.log(prdFullIngr);
         
-        const array = prdFullIngr.split(', ');
-        console.log(array);
+        let array = prdFullIngr.split(', ');
+        array = array.map((val) => val.replaceAll('\'', ''));
         setIngrList(array);
     }
 
-    async function cosmetics() {
-        const res = await fetch(`/api/chemicals/cosmetics?keyword=${encodeURIComponent("리모넨")}`);
+    async function cosmetics(keyword:string) {
+        const res = await fetch(`/api/chemicals/cosmetics?keyword=${encodeURIComponent(keyword)}`);
         const obj = await res.json();
         console.log(obj.data);
         setMFDS(obj.data.mfds);
@@ -67,8 +89,19 @@ export default function Page() {
     function handleCategory(e:React.ChangeEvent<HTMLInputElement>) {
 
         const { checked, value } = e.target;
-        console.log('제품분류 선택 : ', value, checked);
         setPrdCat(checked ? value : '');
+    }
+
+    // 입력지우기
+    function handleReset() {
+        if (prdNameRef.current) prdNameRef.current.value = '';
+        if (prdFullIngrRef.current) prdFullIngrRef.current.value = '';
+        // state도 함께 초기화
+        setPrdCat('화장품');
+        setPrdName('');
+        setIngrList([]);
+        setSelectedIngr(null);
+        setAnalysed(false)
     }
 
     return (
@@ -78,25 +111,60 @@ export default function Page() {
                 <section className="flex flex-col md:flex-row border border-chartreuse-green-86 rounded-8">
                     <SearchForm 
                         prdNameRef={prdNameRef} prdFullIngrRef={prdFullIngrRef} prdCat={prdCat}
-                        handleSearch={handleSearch} handleCategory={handleCategory}
+                        handleSearch={handleAnalyze} handleCategory={handleCategory}
+                        handleReset={handleReset}
                     />
-
+                    {analysed && 
                     <div className="md:flex-2 flex flex-col gap-[20] p-[28] border-r border-chartreuse-green-86 text-grey-17">
-                        <div className="flex flex-row">
-                            <span className="font-bold text-14 py-[5]">성분 분석 결과</span>
-                        </div>
+                        <header className="flex flex-col gap-[7]">
+                            <div className="flex flex-row py-[16]">
+                                <span className="font-bold text-19 py-[5]">성분 분석 결과</span>
+                            </div>
+                            <div className="flex flex-row">
+                                <span className="flex flex-row border rounded-4 gap-[5] px-[10] py-[3]">
+                                    {prdCat === '화장품' ? 
+                                    <>
+                                    <Image src="/images/water-drop.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="물방울그림"/>
+                                    <span>화장품</span>
+                                    </>
+                                    :                                     <>
+                                    <Image src="/images/empty-home.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="단순한 집모양"/>
+                                    <span>생활화학제품</span>
+                                    </>}
+                                </span>
+                            </div>
+                            <div className="flex flex-row">
+                                <span className="text-24 font-bold">{prdName}</span>
+                            </div>
+                            <div className="flex flex-row gap-[8]">
+                                <button className="flex flex-row px-[16] py-[9] gap-[8] border border-grey-53 rounded-4">
+                                    <Image src="/images/empty-heart.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="단순한 집모양"/>
+                                    <span className="font-bold">관심 제품 등록</span>
+                                </button>
+                                <button className="flex flex-row px-[16] py-[9] gap-[8] border border-grey-53 rounded-4">
+                                    <Image src="/images/compare-link.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="단순한 집모양"/>
+                                    <span>저장한 제품과 비교</span>
+                                </button>
+                            </div>                                                 
+                        </header>
                         <div>
-                            성분 목록
-                            <ul className="flex felx-row">
+                            <ul className="flex flex-row flex-wrap">
                                 {ingrList && ingrList.map((val, i) => 
-                                    <li key={val} className="border border-grey-97 rounded-4 px-[10] py-[7] flex flex-row gap-[6]">
-                                        <span className="bg-grey-96">{i}</span><button>{val}</button>
-                                    </li>                                
+                                    <li key={val} 
+                                    className={`border border-grey-97 rounded-4 px-[10] py-[7] flex flex-row gap-[6]
+                                    ${selectedIngr === val ? 'bg-chartreuse-green-85' : ''}`}
+                                    >
+                                        <span 
+                                        className={`${selectedIngr === val ? '': 'bg-grey-96'}`}>{i}</span>
+                                        <button type="button" 
+                                        className="cursor-pointer" 
+                                        onClick={()=> handleIngredient(val)}>{val}</button>
+                                    </li>
                                 )}
                             </ul>
                         </div>
                         <ul>
-                            {results.map((c, i) => (
+                            {results && results.map((c, i) => (
                             <li key={`${c.cas_num}-${i}`}>
                                 {c.cas_num} · {c.kr_name || c.en_name} · {c.hazardous_entries || c.hazardous_codes}
                             </li>
@@ -114,6 +182,8 @@ export default function Page() {
                             { KCIA && KCIA.배합목적 }                            
                         </ul>                   
                     </div>
+                    }
+
                 </section>
             </div>
         </main>
