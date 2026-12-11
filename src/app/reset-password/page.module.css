@@ -62,7 +62,29 @@
 }
 
 .ruleItem {
-  @apply flex items-center gap-1.5;
+  @apply flex items-center gap-1.5 transition-colors;
+}
+
+/* 조건 충족 시: 연한 회색 + 취소선 */
+.ruleItemDone {
+  @apply text-grey-54 line-through;
+}
+
+/* 비밀번호 확인 일치 여부 */
+.inputBoxError {
+  @apply border-red-51 focus-within:border-red-51;
+}
+
+.matchMessage {
+  @apply flex items-center gap-1.5 text-xs;
+}
+
+.matchSuccess {
+  @apply text-chartreuse-green-37;
+}
+
+.matchError {
+  @apply text-red-51;
 }
 
 .submitButton {
