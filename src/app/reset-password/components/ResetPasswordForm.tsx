@@ -4,68 +4,116 @@ import { createClient } from "@/utils/supabase/client";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
-import { LuArrowLeft, LuCheck, LuCircle, LuCircleAlert, LuCircleCheck, LuLock } from "react-icons/lu";
+import { LuArrowLeft, LuCheck, LuCircle, LuCircleAlert, LuCircleCheck, LuLoaderCircle, LuLock } from "react-icons/lu";
 import styles from "../page.module.css";
 import { useRouter } from "next/navigation";
 
+// 오류가 발생한 입력창 (어느 칸에도 해당하지 않으면 null)
+type ErrorField = "password" | "confirmPassword" | null;
+
 function ResetPasswordForm() {
-  
   const router = useRouter();
-  
+
   const pwId = useId();
   const pwConfirmId = useId();
+  const rulesId = useId();
+  const matchId = useId();
+  const errorId = useId();
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<ErrorField>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   const isMinLength = password.length >= 8;
   const hasLetter = /[a-zA-Z]/.test(password);
   const hasNumber = /[0-9]/.test(password);
   const isPasswordMatch = password === confirmPassword;
 
+  // 입력창별 오류 상태
+  const isPasswordInvalid = errorField === "password";
+  const isConfirmMismatch = !!confirmPassword && !isPasswordMatch;
+  const isConfirmInvalid = errorField === "confirmPassword" || isConfirmMismatch;
+
+  // 입력창과 안내/오류 메시지 연결
+  const passwordDescribedBy = isPasswordInvalid ? `${rulesId} ${errorId}` : rulesId;
+  const confirmDescribedBy =
+    [
+      confirmPassword ? matchId : null,
+      errorField === "confirmPassword" ? errorId : null,
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
+    setErrorField(null);
+
     if (!password) {
       setError("새 비밀번호를 입력해 주세요.");
+      setErrorField("password");
       return;
     }
 
     if (!isMinLength || !hasLetter || !hasNumber) {
       setError("영문과 숫자를 포함하여 8자 이상 입력해 주세요.");
+      setErrorField("password");
       return;
     }
 
     if (!confirmPassword) {
       setError("비밀번호를 한 번 더 입력해 주세요.");
+      setErrorField("confirmPassword");
       return;
     }
 
     if (!isPasswordMatch) {
       setError("비밀번호가 일치하지 않습니다.");
+      setErrorField("confirmPassword");
       return;
     }
 
+    setIsLoading(true);
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.updateUser({
-      password
-    })
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.updateUser({
+        password,
+      });
 
-    if (error) {
-      console.log(error.message);
-      setError("비밀번호 변경에 실패했습니다. 다시 시도해 주세요.");
-      return;
+      if (error) {
+        console.error(error.message);
+
+        if (error.code === "same_password") {
+          setError("기존 비밀번호와 다른 비밀번호를 입력해 주세요.");
+          setErrorField("password");
+          return;
+        }
+
+        setError("비밀번호 변경에 실패했습니다. 다시 시도해 주세요.");
+        return;
+      }
+
+      const { error: signOutError } = await supabase.auth.signOut();
+
+      if (signOutError) {
+        setError("비밀번호는 변경되었지만 로그아웃에 실패했습니다.");
+        return;
+      }
+      alert("비밀번호 변경 성공! \n 로그인 페이지로 이동합니다.");
+
+      router.replace("/sign-in");
+
+    } catch (error) {
+      setError("처리 중 문제가 발생했습니다. 다시 시도해 주세요.");
+      console.error(error);
+    } finally {
+      setIsLoading(false);
     }
-
-    alert("비밀번호 변경 성공! \n 로그인 페이지로 이동합니다.");
-
-    await supabase.auth.signOut();
-    router.replace('/sign-in');
-
   };
 
   return (
@@ -75,7 +123,9 @@ function ResetPasswordForm() {
           새 비밀번호 <span className={styles.required}>*</span>
         </label>
 
-        <div className={styles.inputBox}>
+        <div
+          className={`${styles.inputBox} ${isPasswordInvalid ? styles.inputBoxError : ""}`}
+        >
           <LuLock size={20} className={styles.inputIcon} aria-hidden="true" />
 
           <input
@@ -85,16 +135,19 @@ function ResetPasswordForm() {
             placeholder="영문·숫자 포함 8자 이상"
             autoComplete="new-password"
             required
-            aria-describedby="password-rules"
+            aria-invalid={isPasswordInvalid}
+            aria-describedby={passwordDescribedBy}
             className={styles.input}
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
+              setError(null);
+              setErrorField(null);
             }}
           />
 
           <button
-            onClick={() => setShowPassword(!showPassword)}
+            onClick={() => setShowPassword((prev) => !prev)}
             type="button"
             className={styles.toggleButton}
             aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}
@@ -108,7 +161,7 @@ function ResetPasswordForm() {
         </div>
 
         <ul
-          id="password-rules"
+          id={rulesId}
           className={styles.ruleList}
           aria-label="비밀번호 조건"
         >
@@ -116,9 +169,9 @@ function ResetPasswordForm() {
             className={`${styles.ruleItem} ${isMinLength ? styles.ruleItemDone : ""}`}
           >
             {isMinLength ? (
-              <LuCheck size={20} aria-hidden="true" />
+              <LuCheck size={14} aria-hidden="true" />
             ) : (
-              <LuCircle size={20} aria-hidden="true" />
+              <LuCircle size={14} aria-hidden="true" />
             )}
             8자 이상
           </li>
@@ -126,9 +179,9 @@ function ResetPasswordForm() {
             className={`${styles.ruleItem} ${hasLetter ? styles.ruleItemDone : ""}`}
           >
             {hasLetter ? (
-              <LuCheck size={20} aria-hidden="true" />
+              <LuCheck size={14} aria-hidden="true" />
             ) : (
-              <LuCircle size={20} aria-hidden="true" />
+              <LuCircle size={14} aria-hidden="true" />
             )}
             영문 포함
           </li>
@@ -136,9 +189,9 @@ function ResetPasswordForm() {
             className={`${styles.ruleItem} ${hasNumber ? styles.ruleItemDone : ""}`}
           >
             {hasNumber ? (
-              <LuCheck size={20} aria-hidden="true" />
+              <LuCheck size={14} aria-hidden="true" />
             ) : (
-              <LuCircle size={20} aria-hidden="true" />
+              <LuCircle size={14} aria-hidden="true" />
             )}
             숫자 포함
           </li>
@@ -151,7 +204,7 @@ function ResetPasswordForm() {
         </label>
 
         <div
-          className={`${styles.inputBox} ${confirmPassword && !isPasswordMatch ? styles.inputBoxError : ""}`}
+          className={`${styles.inputBox} ${isConfirmInvalid ? styles.inputBoxError : ""}`}
         >
           <LuLock size={20} className={styles.inputIcon} aria-hidden="true" />
 
@@ -159,18 +212,22 @@ function ResetPasswordForm() {
             id={pwConfirmId}
             name="confirmPassword"
             type={showConfirmPassword ? "text" : "password"}
-            placeholder="비밀번호 확인."
+            placeholder="비밀번호 확인"
             autoComplete="new-password"
             required
+            aria-invalid={isConfirmInvalid}
+            aria-describedby={confirmDescribedBy}
             className={styles.input}
             value={confirmPassword}
             onChange={(e) => {
               setConfirmPassword(e.target.value);
+              setError(null);
+              setErrorField(null);
             }}
           />
 
           <button
-            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+            onClick={() => setShowConfirmPassword((prev) => !prev)}
             type="button"
             className={styles.toggleButton}
             aria-label={
@@ -189,6 +246,7 @@ function ResetPasswordForm() {
 
         {confirmPassword && (
           <p
+            id={matchId}
             aria-live="polite"
             className={`${styles.matchMessage} ${isPasswordMatch ? styles.matchSuccess : styles.matchError}`}
           >
@@ -202,8 +260,26 @@ function ResetPasswordForm() {
         )}
       </div>
 
-      <button type="submit" className={styles.submitButton}>
-        비밀번호 변경하기
+      {error && (
+        <p id={errorId} role="alert" className={styles.errorMessage}>
+          <LuCircleAlert size={16} className={styles.errorIcon} aria-hidden="true" />
+          {error}
+        </p>
+      )}
+
+      <button disabled={isLoading} aria-busy={isLoading} type="submit" className={styles.submitButton}>
+        {isLoading ? (
+          <>
+            <LuLoaderCircle
+              size={20}
+              className={styles.spinner}
+              aria-hidden="true"
+            />
+            비밀번호 변경 중...
+          </>
+        ) : (
+          "비밀번호 변경하기"
+        )}
       </button>
 
       <Link href="/sign-in" className={styles.backLink}>
