@@ -1,0 +1,29 @@
+/* 접근 불가 화면 스타일 */
+@reference "../../globals.css";
+
+/* ===== 페이지 / 카드 ===== */
+.main {
+  @apply flex flex-1 items-center justify-center bg-white px-5 py-16 sm:py-24;
+}
+
+.card {
+  @apply w-full max-w-md rounded-2xl border border-chartreuse-green-85 bg-white px-6 py-10 text-center sm:px-10;
+}
+
+/* ===== 아이콘 / 제목 ===== */
+.iconBox {
+  @apply mx-auto flex size-16 items-center justify-center rounded-full bg-red-50 text-red-51;
+}
+
+.title {
+  @apply mt-5 text-xl font-bold text-grey-17;
+}
+
+.description {
+  @apply mt-2 text-sm leading-relaxed text-grey-39 break-keep;
+}
+
+/* ===== 홈 버튼 ===== */
+.homeButton {
+  @apply mt-8 flex w-full items-center justify-center gap-2 rounded-md bg-chartreuse-green-37 py-3 text-base font-semibold text-white transition-colors hover:bg-chartreuse-green-19 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37;
+}
