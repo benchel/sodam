@@ -1,0 +1,38 @@
+/* 이메일 발송 완료 화면 스타일 */
+@reference "../../globals.css";
+
+/* ===== 페이지 / 카드 ===== */
+.main {
+  @apply flex flex-1 items-start justify-center bg-white px-4 py-10 sm:px-6 md:items-center md:py-16;
+}
+
+.card {
+  @apply flex w-full max-w-md flex-col items-center rounded-2xl border border-chartreuse-green-85 bg-white px-6 py-10 text-center shadow-[0_8px_30px_rgba(0,0,0,0.06)] sm:p-10;
+}
+
+/* ===== 상단 아이콘 / 제목 ===== */
+.iconBox {
+  @apply flex size-16 items-center justify-center rounded-full bg-chartreuse-green-86 text-chartreuse-green-37;
+}
+
+.title {
+  @apply mt-6 text-lg font-bold text-grey-17 md:text-xl;
+}
+
+.description {
+  @apply mt-3 text-sm leading-relaxed text-grey-39 break-keep;
+}
+
+/* ===== 스팸 메일함 안내 ===== */
+.notice {
+  @apply mt-8 flex w-full flex-col gap-1 rounded-lg bg-grey-96 px-4 py-4 text-xs leading-relaxed text-grey-39 break-keep;
+}
+
+.notice p:first-child {
+  @apply font-semibold text-grey-17;
+}
+
+/* ===== 하단 링크 ===== */
+.backLink {
+  @apply mt-8 flex items-center justify-center gap-2 text-sm text-grey-39 transition-colors hover:text-chartreuse-green-37;
+}
