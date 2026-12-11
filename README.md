@@ -91,6 +91,40 @@ src/
     └── supabase/       # 브라우저/서버 클라이언트, 세션 유틸
 ```
 
+## 테이블
+
+### `chemical`
+| 필드명 | 데이터타입 | 제약 조건 | 설명 |
+|---|---|---|---|
+| `cas_num` | varchar(1000) | | 화학물질의 CAS 번호 |
+| `en_name` | text | | 영문명 |
+| `kr_name` | text | | 국문명 |
+
+### `chemical_hazardous_info`
+| 필드명 | 데이터타입 | 제약 조건 | 설명 |
+|---|---|---|---|
+| `cas_num` | varchar(1000) | NOT NULL | 화학물질의 CAS 번호 |
+| `hazardous_codes` | varchar(600) | NOT NULL | 유해성 코드들 |
+| `hazardous_entries` | varchar(600) | NOT NULL | 유해성 항목들 |
+
+### `hazardous_risk`
+| 필드명 | 데이터타입 | 제약 조건 | 설명 |
+|---|---|---|---|
+| `code` | varchar(30) | NOT NULL | 유해성 코드 |
+| `category` | varchar(30) | NOT NULL | 분류 |
+| `entry` | varchar(50) | NOT NULL | 항목 |
+| `word` | varchar(400) | NOT NULL | 문구 |
+
+### `interest_product`
+| 필드명 | 데이터타입 | 제약 조건 | 설명 |
+|---|---|---|---|
+| `id` | int8 | | |
+| `user_id` | uuid | | 회원 아이디 |
+| `category` | varchar(20) | NOT NULL | 분류(화장품, 생활속화학제품) |
+| `product_name` | varchar(200) | NOT NULL | 제품명 |
+| `ingredient_list` | text | NOT NULL | 성분 목록 |
+| `created_at` | timestamptz | DEFAULT now() NOT NULL | 생성일자 |
+
 ## API
 
 ### `POST /api/chemicals/consumer`
