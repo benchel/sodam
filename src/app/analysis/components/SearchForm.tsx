@@ -1,4 +1,3 @@
-import { example } from "@/types/chemical";
 import Image from "next/image";
 import { RefObject } from "react";
 
@@ -9,15 +8,17 @@ interface Props {
     handleSearch : (e:React.SubmitEvent) => void
     handleCategory : (e:React.ChangeEvent<HTMLInputElement>) => void;
     handleReset : () => void;
+    handleTrial : () => void;
 }
 
-export default function SearchForm({prdNameRef, prdFullIngrRef, prdCat, handleSearch, handleCategory, handleReset}:Props) {
+export default function SearchForm({prdNameRef, prdFullIngrRef, prdCat, handleSearch, handleCategory, handleReset, handleTrial}:Props) {
 
     return (
                 <form className="md:flex-1 flex flex-col gap-[20] p-[28] border-r border-chartreuse-green-86" onSubmit={handleSearch}>
                     <div className="flex flex-row justify-between text-14">
                         <span className="text-grey-17 font-bold py-[5]">제품 성분 분석</span>
-                        <button className="text-chartreuse-green-37 border flex flex-row gap-[8] px-[12] py-[5] rounded-4">
+                        <button type="button" onClick={handleTrial}
+                            className="text-chartreuse-green-37 border flex flex-row gap-[8] px-[12] py-[5] rounded-4">
                             <Image src="/images/eye.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="눈모양"/>
                             예시로 체험하기
                         </button>
@@ -50,14 +51,14 @@ export default function SearchForm({prdNameRef, prdFullIngrRef, prdCat, handleSe
                         <label htmlFor="product-name" className="font-bold text-chartreuse-green-19 text-15">제품명<span className="text-red-42">*</span></label>
                         <input type="text" id="product-name" name="prdName"
                         className="border border-grey-53 text-chartreuse-green-37 rounded-4 px-[14] py-[12]"
-                        ref={prdNameRef} defaultValue={example.prdName}
+                        ref={prdNameRef} 
                         />
                     </div>
                     <div className="flex flex-col">
                         <label htmlFor="" className="font-bold text-chartreuse-green-19 text-15">전성분<span className="text-red-42">*</span></label>
                         <textarea name="prdFullIngr" id="prdIngredient"
                         className="border border-grey-53 text-chartreuse-green-37 rounded-4 px-[14] py-[12] field-sizing-content resize-none" 
-                        ref={prdFullIngrRef} defaultValue={example.prdFullIngredient}/>
+                        ref={prdFullIngrRef}/>
                     </div>
                     <div className="flex flex-col items-start">
                         <span className="text-grey-39 text-13">제품 상세 페이지나 제품 포장의 전성분을 입력해 주세요. 성분은 쉼표(,)로 구분하고 성분에 쉼표(,)가 포함되는 경우에는 (&apos;)로 감싸주세요</span>
