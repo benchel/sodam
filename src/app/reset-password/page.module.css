@@ -87,8 +87,21 @@
   @apply text-red-51;
 }
 
+/* ===== 에러 메시지 ===== */
+.errorMessage {
+  @apply flex items-start gap-2.5 rounded-lg border border-l-4 border-red-200 border-l-red-500 bg-red-50 px-4 py-3 text-xs leading-relaxed text-red-600 shadow-sm break-keep;
+}
+
+.errorIcon {
+  @apply mt-px shrink-0 text-red-500;
+}
+
 .submitButton {
-  @apply w-full cursor-pointer rounded-md bg-chartreuse-green-37 py-3 text-base font-semibold text-white transition-colors hover:bg-chartreuse-green-19;
+  @apply flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-chartreuse-green-37 py-3 text-base font-semibold text-white transition-colors enabled:hover:bg-chartreuse-green-19 disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+.spinner {
+  @apply shrink-0 animate-spin;
 }
 
 .backLink {
