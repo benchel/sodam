@@ -87,6 +87,13 @@ function ResetPasswordForm() {
 
       if (error) {
         console.error(error.message);
+
+        if (error.code === "same_password") {
+          setError("기존 비밀번호와 다른 비밀번호를 입력해 주세요.");
+          setErrorField("password");
+          return;
+        }
+
         setError("비밀번호 변경에 실패했습니다. 다시 시도해 주세요.");
         return;
       }
