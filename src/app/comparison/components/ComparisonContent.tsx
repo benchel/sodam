@@ -2,126 +2,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FiCheck, FiFileText, FiHelpCircle, FiInfo, FiChevronDown, FiChevronUp } from "react-icons/fi";
+import { FiCheck, FiChevronDown, FiChevronUp } from "react-icons/fi";
 import styles from "../page.module.css";
-
-
-
-/* ------------------------------------------------------------------
- * 타입 정의
- * ------------------------------------------------------------------ */
-interface Product {
-  id: number;
-  name: string;
-  category: string;
-  ingredients: string[];
-}
-
-interface IngredientMemo {
-  id: number;
-  content: string;
-  productName: string;
-  createdAt: string;
-}
-
-type InputMode = "select" | "manual";
-
-/* ------------------------------------------------------------------
- * 임시 데이터 (나중에 Supabase 연동 시 교체)
- * ------------------------------------------------------------------ */
-// A. 방금 분석한 제품 (나중에는 성분 분석 페이지에서 넘겨받음)
-const ANALYZED_PRODUCT: Product = {
-  id: 100,
-  name: "데일리 수분 토너 (리뉴얼)",
-  category: "화장품",
-  ingredients: [
-    "정제수",
-    "글리세린",
-    "부틸렌글라이콜",
-    "판테놀",
-    "1,2-헥산다이올",
-    "소듐하이알루로네이트",
-    "나이아신아마이드",
-    "카멜리아시넨시스잎추출물",
-    "향료",
-    "알란토인",
-    "베타인",
-    "에틸헥실글리세린",
-  ],
-};
-
-// B. 내가 저장한 제품 목록
-const SAVED_PRODUCTS: Product[] = [
-  {
-    id: 1,
-    name: "수분 진정 토너",
-    category: "화장품",
-    ingredients: [
-      "정제수",
-      "글리세린",
-      "부틸렌글라이콜",
-      "판테놀",
-      "마데카소사이드",
-      "1,2-헥산다이올",
-      "소듐하이알루로네이트",
-      "알란토인",
-      "베타인",
-      "에틸헥실글리세린",
-      "다이소듐이디티에이",
-    ],
-  },
-  {
-    id: 2,
-    name: "데일리 장벽 크림",
-    category: "화장품",
-    ingredients: ["정제수", "글리세린", "세라마이드엔피", "판테놀", "스쿠알란", "부틸렌글라이콜", "1,2-헥산다이올", "향료"],
-  }
-];
-
-// 내가 성분에 남긴 메모 (성분 이름 + 메모 목록)
-const MY_MEMOS: Record<string, IngredientMemo[]> = {
-  판테놀: [
-    { id: 1, content: "저녁에 바른 다음 날 아침까지 당김이 덜했다.", productName: "수분 진정 토너", createdAt: "2026.12.02" },
-    { id: 2, content: "건조한 날 여러 번 덧발라도 따갑지 않았다.", productName: "데일리 장벽 크림", createdAt: "2026.11.18" },
-    { id: 3, content: "각질이 일어난 부위에 쓰니 진정이 빨랐다.", productName: "수분 진정 토너", createdAt: "2026.10.30" },
-  ],
-  향료: [
-    { id: 4, content: "향이 진한 제품은 아침보다 저녁에 쓰는 편이 더 편했다.", productName: "데일리 장벽 크림", createdAt: "2026.11.29" },
-  ],
-};
-
-// 표준 성분명과 일치하지 않아 확인이 필요한 성분
-const UNVERIFIED_INGREDIENTS: Record<string, string> = {
-  카멜리아시넨시스잎추출물: "표준 성분명과 정확히 일치하지 않아 확인이 필요한 성분이에요.",
-};
+import ComparisonNotice from "./ComparisonNotice";
+import IngredientChip from "./IngredientChip";
+import MemoPanel from "./MemoPanel";
+import ComparisonSummary from "./ComparisonSummary";
+import type { Product, IngredientMemo, InputMode } from "../types";
+import { ANALYZED_PRODUCT, SAVED_PRODUCTS, MY_MEMOS, UNVERIFIED_INGREDIENTS } from "../data/mockData";
+import { parseIngredients, compareIngredients } from "../utils/compareIngredients";
 
 const COMMON_PREVIEW_COUNT = 6; // 공통 성분을 처음에 보여줄 개수 (나머지는 "더보기")
 
-const CHART_COLORS = {
-  common: "#5b6b45",
-  onlyA: "#a8b38c",
-  onlyB: "#c49b7c",
-};
-
-
-function parseIngredients(text: string): string[] {
-  const list = text
-    .split(/[,\n]/)
-    .map((item) => item.trim())
-    .filter(Boolean);
-  return Array.from(new Set(list));
-}
-
-/** 두 성분 목록을 비교해 공통 / A에만 & B에만 으로 나눔 */
-function compareIngredients(a: string[], b: string[]) {
-  const setA = new Set(a);
-  const setB = new Set(b);
-  return {
-    common: a.filter((item) => setB.has(item)),
-    onlyA: a.filter((item) => !setB.has(item)),
-    onlyB: b.filter((item) => !setA.has(item)),
-  };
-}
 
 /** 메모를 최신순으로 정렬 */
 function getSortedMemos(ingredient: string): IngredientMemo[] {
@@ -286,33 +178,7 @@ export default function ComparisonContent() {
         ) : (
           <>
             {/* 요약 + 차트 */}
-            <section className={`${styles.card} ${styles.summaryCard}`}>
-              <DonutChart
-                segments={[
-                  { value: result.common.length, color: CHART_COLORS.common },
-                  { value: result.onlyA.length, color: CHART_COLORS.onlyA },
-                  { value: result.onlyB.length, color: CHART_COLORS.onlyB },
-                ]}
-                centerValue={result.common.length}
-                centerLabel="공통"
-              />
-              <div>
-                <p className={styles.summaryText}>
-                  공통 {result.common.length}개 · 새 제품에만 {result.onlyA.length}개 · 저장 제품에만 {result.onlyB.length}개
-                </p>
-                <ul className={styles.legend}>
-                  <li>
-                    <span className={styles.legendDot} style={{ background: CHART_COLORS.common }} /> 공통
-                  </li>
-                  <li>
-                    <span className={styles.legendDot} style={{ background: CHART_COLORS.onlyA }} /> 방금 분석한 제품에만
-                  </li>
-                  <li>
-                    <span className={styles.legendDot} style={{ background: CHART_COLORS.onlyB }} /> 저장한 제품에만
-                  </li>
-                </ul>
-              </div>
-            </section>
+            <ComparisonSummary result={result} />
 
             {/* 성분 3단 비교 */}
             <div className={styles.resultGrid}>
@@ -388,135 +254,8 @@ export default function ComparisonContent() {
         )}
 
         {/* 안내 문구 */}
-        <p className={`${styles.card} ${styles.notice}`}>
-          <FiFileText size={14} className={styles.noticeIcon} aria-hidden />
-          문서 아이콘은 내가 메모를 남긴 성분에만 보여요. 숫자는 메모 개수이고, 누르면 그 성분 바로 아래에 최신순으로 펼쳐져요.
-          메모는 개인 사용 경험이며, 성분이 경험의 원인이라는 의미는 아니에요.
-        </p>
-        <p className={`${styles.card} ${styles.notice}`}>
-          <FiInfo size={14} className={styles.noticeIcon} aria-hidden />
-          비교 결과는 전성분 표기 여부만 기준으로 해요. 성분의 함량과 배합 비율은 확인하지 않으므로, 공통 성분이 많다고 해서 두
-          제품의 효과가 같거나 서로 대체할 수 있다는 의미는 아니에요.
-        </p>
+        <ComparisonNotice />
       </div>
     </main>
-  );
-}
-
-/* ------------------------------------------------------------------
- * 성분 칩
- * ------------------------------------------------------------------ */
-interface IngredientChipProps {
-  name: string;
-  isCommon: boolean;
-  memoCount: number;
-  isMemoOpen: boolean;
-  unverifiedReason?: string;
-  onMemoClick: () => void;
-}
-
-function IngredientChip({ name, isCommon, memoCount, isMemoOpen, unverifiedReason, onMemoClick }: IngredientChipProps) {
-  const chipClassName = [
-    styles.chip,
-    isCommon ? styles.chipCommon : "",
-    unverifiedReason ? styles.chipUnverified : "",
-    isMemoOpen ? styles.chipActive : "",
-  ].join(" ");
-
-  return (
-    <span className={chipClassName}>
-      <span className={styles.chipName}>
-        {isCommon && <FiCheck size={12} aria-hidden />}
-        {name}
-        {unverifiedReason && (
-          <span className={styles.helpIcon} title={unverifiedReason}>
-            <FiHelpCircle size={12} aria-label={unverifiedReason} />
-          </span>
-        )}
-      </span>
-
-      {memoCount > 0 && (
-        <button
-          type="button"
-          className={styles.memoButton}
-          onClick={onMemoClick}
-          aria-expanded={isMemoOpen}
-          aria-label={`${name} 메모 ${memoCount}개 ${isMemoOpen ? "닫기" : "보기"}`}
-        >
-          <FiFileText size={12} aria-hidden />
-          {memoCount > 1 && <span className={styles.memoBadge}>{memoCount}</span>}
-        </button>
-      )}
-    </span>
-  );
-}
-
-/* ------------------------------------------------------------------
- * 성분 메모 펼침
- * ------------------------------------------------------------------ */
-function MemoPanel({ ingredient, memos }: { ingredient: string; memos: IngredientMemo[] }) {
-  return (
-    <div className={styles.memoPanel}>
-      <p className={styles.memoPanelTitle}>‘{ingredient}’ 내 메모 {memos.length}개</p>
-      <ul className={styles.memoList}>
-        {memos.map((memo) => (
-          <li key={memo.id} className={styles.memoItem}>
-            <p className={styles.memoContent}>{memo.content}</p>
-            <p className={styles.memoMeta}>
-              {memo.productName} · {memo.createdAt}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------
- * 차트 (SVG)
- * ------------------------------------------------------------------ */
-interface DonutSegment {
-  value: number;
-  color: string;
-}
-
-function DonutChart({ segments, centerValue, centerLabel }: { segments: DonutSegment[]; centerValue: number; centerLabel: string }) {
-  const radius = 38;
-  const strokeWidth = 14;
-  const circumference = 2 * Math.PI * radius;
-  const total = segments.reduce((sum, segment) => sum + segment.value, 0);
-
-  let offset = 0;
-
-  return (
-    <div className={styles.donut}>
-      <svg width="100" height="100" viewBox="0 0 100 100" role="img" aria-label={`${centerLabel} ${centerValue}개`}>
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="#eeeeea" strokeWidth={strokeWidth} />
-        {total > 0 &&
-          segments.map((segment, index) => {
-            const length = (segment.value / total) * circumference;
-            const circle = (
-              <circle
-                key={index}
-                cx="50"
-                cy="50"
-                r={radius}
-                fill="none"
-                stroke={segment.color}
-                strokeWidth={strokeWidth}
-                strokeDasharray={`${length} ${circumference - length}`}
-                strokeDashoffset={-offset}
-                transform="rotate(-90 50 50)"
-              />
-            );
-            offset += length;
-            return circle;
-          })}
-      </svg>
-      <div className={styles.donutCenter}>
-        <strong>{centerValue}</strong>
-        <span>{centerLabel}</span>
-      </div>
-    </div>
   );
 }
