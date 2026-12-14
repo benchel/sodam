@@ -1,0 +1,218 @@
+
+.main {
+  --color-text: #222;
+  --color-sub: #777;
+  --color-border: #e4e4e0;
+  --color-point: #4f5d36;
+  --color-button: #5b6b45;
+  --color-error: #d0392b;
+
+  background: #fbfbf9;
+  color: var(--color-text);
+  padding: 40px 20px 32px;
+  min-height: 60vh;
+}
+
+.container {
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-point);
+  text-decoration: none;
+  margin-bottom: 18px;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.pageTitle {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+
+
+.card {
+  padding: 24px 22px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-point);
+  margin: 0 0 20px;
+}
+
+
+.field {
+  margin-bottom: 26px;
+}
+
+.label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.labelSub {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--color-sub);
+  margin-left: 2px;
+}
+
+.required {
+  color: var(--color-error);
+  margin-left: 2px;
+}
+
+.inputBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  height: 40px;
+  border: 1px solid #cfcfca;
+  border-radius: 3px;
+  background: #fff;
+}
+
+.inputBox:focus-within {
+  border-color: var(--color-point);
+}
+
+.inputBoxError,
+.inputBoxError:focus-within {
+  border-color: var(--color-error);
+}
+
+.inputIcon {
+  flex-shrink: 0;
+  color: #888;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: var(--color-text);
+  background: transparent;
+}
+
+.input::placeholder {
+  color: #aaa;
+}
+
+.helpText,
+.errorText {
+  font-size: 11px;
+  margin: 8px 0 0;
+}
+
+.helpText {
+  color: var(--color-sub);
+}
+
+.errorText {
+  color: var(--color-error);
+}
+
+
+.buttons {
+  display: flex;
+  gap: 6px;
+  margin-top: -6px;
+}
+
+.saveButton,
+.cancelButton {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 12px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.saveButton {
+  font-weight: 600;
+  color: #fff;
+  background: var(--color-button);
+  border: 1px solid var(--color-button);
+}
+
+.saveButton:hover {
+  background: #4a5938;
+}
+
+.saveButton:disabled {
+  color: #999;
+  background: #f1f1ec;
+  border-color: #e4e4e0;
+  cursor: default;
+}
+
+.cancelButton {
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid #8f8f88;
+}
+
+.cancelButton:hover {
+  background: #f6f6f2;
+}
+
+
+.withdrawCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.withdrawTitle {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.withdrawDesc {
+  font-size: 11px;
+  color: var(--color-sub);
+  margin: 0;
+}
+
+.withdrawButton {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-error);
+  background: #fff;
+  border: 1px solid var(--color-error);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.withdrawButton:hover {
+  background: #fdf1ef;
+}
