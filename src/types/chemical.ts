@@ -27,6 +27,14 @@ export type ConsumerChemicalIngr = {
   en_name: string | null;
   hazardous_codes: string | null;
   hazardous_entries: string | null;
+  hazardous_words : string | null;
+  hazardous_category : string | null;
+  hazard : {
+    category : string[] 
+    codes : string[]
+    entries : string[]
+    words : string[]
+  } | null;
 };
 
 // 화장품 성분(Cosmetics Chemical Ingredient)
