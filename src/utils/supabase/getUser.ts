@@ -1,8 +1,7 @@
-
-
 import { connection } from "next/server";
 import { createClient } from "./server";
 import { cache } from "react";
+import { isRecoverySession } from "./isRecoverySession";
 
 export const getUser = cache(async () => {
   await connection();
@@ -15,6 +14,15 @@ export const getUser = cache(async () => {
     console.error(error);
   }
 
-  return data.user
-});
+  if (!data.user) {
+    return null;
+  }
+  
+  const isRecovery = await isRecoverySession();
 
+  if (isRecovery !== false) {
+    return null;
+  }
+
+  return data.user;
+});
