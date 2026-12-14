@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FiCheck, FiChevronDown, FiChevronUp } from "react-icons/fi";
 import styles from "../page.module.css";
 import ComparisonNotice from "./ComparisonNotice";
@@ -11,6 +11,8 @@ import ComparisonSummary from "./ComparisonSummary";
 import type { Product, IngredientMemo, InputMode } from "../types";
 import { ANALYZED_PRODUCT, SAVED_PRODUCTS, MY_MEMOS, UNVERIFIED_INGREDIENTS } from "../data/mockData";
 import { parseIngredients, compareIngredients } from "../utils/compareIngredients";
+import { useUser } from "@/utils/user/AuthProvider";
+import type { InterestProduct } from "@/types/interest";
 
 const COMMON_PREVIEW_COUNT = 6; // 공통 성분을 처음에 보여줄 개수 (나머지는 "더보기")
 
@@ -22,7 +24,12 @@ function getSortedMemos(ingredient: string): IngredientMemo[] {
 
 
 export default function ComparisonContent() {
+
+  const { user } = useUser();
+  console.log(user?.id); //test
+
   const analyzedProduct = ANALYZED_PRODUCT;
+  const [savedProducts, setSavedProducts] = useState<InterestProduct[]>([]);
 
   const [inputMode, setInputMode] = useState<InputMode>("select");
   const [selectedProductId, setSelectedProductId] = useState<number>(SAVED_PRODUCTS[0].id);
@@ -30,6 +37,17 @@ export default function ComparisonContent() {
   const [manualIngredients, setManualIngredients] = useState<string>("");
   const [isCommonExpanded, setIsCommonExpanded] = useState<boolean>(false);
   const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/interest/list")
+      .then((response) => {
+        return response.json();
+      })
+      .then((data) => {
+        console.log(data);
+        setSavedProducts(data);
+      });
+  }, []);
 
   // 비교할 B 제품 (목록에서 고르거나, 직접 입력하거나)
   const compareProduct: Product = useMemo(() => {
@@ -129,9 +147,9 @@ export default function ComparisonContent() {
                     className={styles.select}
                     aria-label="비교할 저장 제품 선택"
                   >
-                    {SAVED_PRODUCTS.map((product) => (
+                    {savedProducts.map((product) => (
                       <option key={product.id} value={product.id}>
-                        {product.name} ({product.category})
+                        {product.product_name} ({product.category})
                       </option>
                     ))}
                   </select>
