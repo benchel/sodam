@@ -5,7 +5,7 @@ interface Props {
     kcia : CosmeticsChemicalIngr['KCIA'];
 }
 
-export default function CosmeticsChemicalIngrInfo({mfds, kcia}:Props) {
+export default function CosmeticsChemIngrInfo({mfds, kcia}:Props) {
 
     return (
             <div className="flex flex-col gap-[16]">
