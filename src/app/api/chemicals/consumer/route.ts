@@ -32,7 +32,8 @@ export async function POST(
          LEFT JOIN chemical_hazardous_info chi
            ON c.cas_num = chi.cas_num
         WHERE c.kr_name LIKE '%' || $1 || '%'
-          AND c.cas_num <> '-'`,
+          AND c.cas_num <> '-'
+        ORDER BY kr_name`,
       [keyword]
     );
     return NextResponse.json(rows);
