@@ -1,11 +1,11 @@
 'use client'
 
+import { createClient } from "@/utils/supabase/client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useId, useLayoutEffect, useState } from "react";
 import { LuArrowLeft, LuCircleAlert, LuLoaderCircle, LuMail } from "react-icons/lu";
 import styles from "../page.module.css";
-import { useId, useState } from "react";
-import { createClient } from "@/utils/supabase/client";
-import { useRouter } from "next/navigation";
 
 function ForgotPasswordForm() {
   const router = useRouter();
@@ -16,6 +16,15 @@ function ForgotPasswordForm() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // cacheComponents 환경에서는 페이지를 떠나도 상태가 유지되므로
+  // 화면이 숨겨질 때(cleanup) 입력값을 비워 둡니다.
+  useLayoutEffect(() => {
+    return () => {
+      setEmail("");
+      setError(null);
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) =>{
     e.preventDefault();
@@ -81,7 +90,7 @@ function ForgotPasswordForm() {
             name="email"
             type="email"
             placeholder="이메일을 입력해 주세요."
-            autoComplete="email"
+            autoComplete="off"
             required
             className={styles.input}
             aria-invalid={!!error}
