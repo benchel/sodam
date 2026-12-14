@@ -8,8 +8,8 @@ import SearchForm from "./components/SearchForm";
 import Image from "next/image";
 import CosmeticsChemIngrInfo from "./components/CosmeticsChemIngrInfo";
 import ConsumerChemIngrInfo from "./components/ConsumerChemIngrInfo";
-import { getUser } from "@/utils/supabase/getUser";
 import { useUser } from "@/utils/user/AuthProvider";
+import { useRouter } from "next/router";
 
 export default function Page() {
 
@@ -69,7 +69,7 @@ export default function Page() {
             return;
         }
 
-        setPrdName(prdName);
+        setPrdName(prdNameRef.current.value);
         parsingFullIngr();
         setAnalysed(true);
     }
@@ -130,8 +130,6 @@ export default function Page() {
 
     // 예시로 체험하기
     function handleTrial() {
-        console.log('예시로 체험하기');
-
         switch(prdCat) {
             case '화장품' :
             if (prdNameRef.current) prdNameRef.current.value = example.cosmetics.prdName;
@@ -146,13 +144,33 @@ export default function Page() {
     }
 
     // 관심제품 등록하기 
-    function regInterestPrd() {
-        console.log('관심제품 등록하기');
+    async function regInterestPrd() {
 
         // 로그인 여부 확인
-        console.log(user);
-        // 로그인 되어있는 경우만 api 호출
-        
+        if(!user) {
+            alert('관심 제품 등록은 회원에게만 제공되는 기능입니다.\n로그인을 해주세요!'); 
+            return;
+        }
+
+        const body = {
+            category : prdCat,
+            product_name : prdName,
+            ingredient_list : ingrList.toString()
+        };
+
+        try {
+            const res = await fetch("/api/interest/regist", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" }, 
+            body: JSON.stringify(body),
+            });
+
+            if(res.ok) {
+                alert('관심 제품 등록을 성공적으로 마쳤습니다.');
+            }
+        } catch(error) {
+            console.log(error);
+        }
     }
 
     return (
@@ -207,7 +225,7 @@ export default function Page() {
                             <span>성분 목록</span>
                             <ul className="flex flex-row flex-wrap">
                                 {ingrList && ingrList.map((val, i) => 
-                                    <li key={val} 
+                                    <li key={`${val}-${i}`} 
                                     className={`border border-grey-97 rounded-4 px-[10] py-[7] flex flex-row gap-[6]
                                     ${selectedIngr === val ? 'bg-chartreuse-green-85' : ''}`}
                                     >
