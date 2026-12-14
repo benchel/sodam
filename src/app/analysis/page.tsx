@@ -6,7 +6,8 @@ import { useRef, useState } from "react";
 import Summary from "./components/Summary";
 import SearchForm from "./components/SearchForm";
 import Image from "next/image";
-import CosmeticsChemicalIngrInfo from "./components/CosmeticsChemicalIngrInfo";
+import CosmeticsChemIngrInfo from "./components/CosmeticsChemIngrInfo";
+import ConsumerChemIngrInfo from "./components/ConsumerChemIngrInfo";
 
 export default function Page() {
 
@@ -192,36 +193,10 @@ export default function Page() {
                             </ul>
                         </div>
                         
-                        {MFDS && <CosmeticsChemicalIngrInfo mfds={MFDS} kcia={KCIA}/>}
-                    
-                        {consumerChem && consumerChem.map((chem) => 
                         
-                        <div className="flex flex-col gap-[16]" key={chem.cas_num}>
-                            <div className="flex flex-col gap-[4]">
-                                <span className="font-bold text-24">{chem.kr_name}</span>
-                                <span>{chem.en_name}</span>
-                            </div>
-                            <div className="flex flex-col rounded-4 border-l-4 border-chartreuse-green-37 bg-grey-95 px-[16] py-[14] gap-[2]">
-                                <span className="font-bold text-grey-17">유해성 분류</span>
-                                <div className="flex flex-row px-[10]">
-                                    <span>{chem.hazardous_codes}</span>
-                                    <span>{chem.hazardous_entries}</span>
-                                </div>
-                            </div>
-                            <div className="flex flex-col rounded-4 border border-grey-95 px-[16] py-[14] gap-[20]">
-                                <span>건강 유해성</span>
-                                <div className="flex flex-row border-t py-[14] border-chartreuse-green-89">
-                                    <span className="flex-1">정의</span>
-                                    <span className="flex-3"></span>
-                                </div>
-                                <div className="flex flex-row border-t py-[14] border-chartreuse-green-89">
-                                    <span className="flex-1">데이터 출처</span>
-                                    <span className="flex-3">대한화장품협회(KCIA) 성분사전</span>
-                                </div>                                
-                            </div>
-                        </div>
-                        )}
-
+                        {MFDS && <CosmeticsChemIngrInfo mfds={MFDS} kcia={KCIA}/>}
+                    
+                        {consumerChem && <ConsumerChemIngrInfo consumerChem={consumerChem}/>}
 
                     </div>
                     }
