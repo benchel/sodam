@@ -1,0 +1,279 @@
+
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { FiCheck, FiChevronDown, FiChevronUp } from "react-icons/fi";
+import styles from "../page.module.css";
+import ComparisonNotice from "./ComparisonNotice";
+import IngredientChip from "./IngredientChip";
+import MemoPanel from "./MemoPanel";
+import ComparisonSummary from "./ComparisonSummary";
+import type { Product, IngredientMemo, InputMode } from "../types";
+import { ANALYZED_PRODUCT, SAVED_PRODUCTS, MY_MEMOS, UNVERIFIED_INGREDIENTS } from "../data/mockData";
+import { parseIngredients, compareIngredients } from "../utils/compareIngredients";
+import { useUser } from "@/utils/user/AuthProvider";
+import type { InterestProduct } from "@/types/interest";
+
+const COMMON_PREVIEW_COUNT = 6; // 공통 성분을 처음에 보여줄 개수 (나머지는 "더보기")
+
+
+/** 메모를 최신순으로 정렬 */
+function getSortedMemos(ingredient: string): IngredientMemo[] {
+  return [...(MY_MEMOS[ingredient] ?? [])].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
+}
+
+
+export default function ComparisonContent() {
+
+  const { user } = useUser();
+  console.log(user?.id); //test
+
+  const analyzedProduct = ANALYZED_PRODUCT;
+  const [savedProducts, setSavedProducts] = useState<InterestProduct[]>([]);
+
+  const [inputMode, setInputMode] = useState<InputMode>("select");
+  const [selectedProductId, setSelectedProductId] = useState<number>(SAVED_PRODUCTS[0].id);
+  const [manualName, setManualName] = useState<string>("");
+  const [manualIngredients, setManualIngredients] = useState<string>("");
+  const [isCommonExpanded, setIsCommonExpanded] = useState<boolean>(false);
+  const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/interest/list")
+      .then((response) => {
+        return response.json();
+      })
+      .then((data) => {
+        console.log(data);
+        setSavedProducts(data);
+      });
+  }, []);
+
+  // 비교할 B 제품 (목록에서 고르거나, 직접 입력하거나)
+  const compareProduct: Product = useMemo(() => {
+    if (inputMode === "manual") {
+      return {
+        id: 0,
+        name: manualName.trim() || "직접 입력한 제품",
+        category: "",
+        ingredients: parseIngredients(manualIngredients),
+      };
+    }
+    return SAVED_PRODUCTS.find((product) => product.id === selectedProductId) ?? SAVED_PRODUCTS[0];
+  }, [inputMode, selectedProductId, manualName, manualIngredients]);
+
+  const result = useMemo(
+    () => compareIngredients(analyzedProduct.ingredients, compareProduct.ingredients),
+    [analyzedProduct, compareProduct],
+  );
+
+  const hasCompareTarget = compareProduct.ingredients.length > 0;
+  const visibleCommon = isCommonExpanded ? result.common : result.common.slice(0, COMMON_PREVIEW_COUNT);
+  const hiddenCommonCount = result.common.length - COMMON_PREVIEW_COUNT;
+
+  const handleProductChange = (id: number) => {
+    setSelectedProductId(id);
+    setIsCommonExpanded(false);
+    setOpenMemoIngredient(null);
+  };
+
+  const handleModeChange = (mode: InputMode) => {
+    setInputMode(mode);
+    setIsCommonExpanded(false);
+    setOpenMemoIngredient(null);
+  };
+
+  const toggleMemo = (ingredient: string) => {
+    setOpenMemoIngredient((prev) => (prev === ingredient ? null : ingredient));
+  };
+
+  /** 성분 칩 목록 + (열려 있으면) 그 아래 메모 목록 */
+  const renderChips = (ingredients: string[], isCommon: boolean) => {
+    const memoTarget = openMemoIngredient && ingredients.includes(openMemoIngredient) ? openMemoIngredient : null;
+
+    return (
+      <>
+        <div className={styles.chipList}>
+          {ingredients.map((name) => (
+            <IngredientChip
+              key={name}
+              name={name}
+              isCommon={isCommon}
+              memoCount={MY_MEMOS[name]?.length ?? 0}
+              isMemoOpen={openMemoIngredient === name}
+              unverifiedReason={UNVERIFIED_INGREDIENTS[name]}
+              onMemoClick={() => toggleMemo(name)}
+            />
+          ))}
+        </div>
+        {memoTarget && <MemoPanel ingredient={memoTarget} memos={getSortedMemos(memoTarget)} />}
+      </>
+    );
+  };
+
+  return (
+    <main className={styles.main}>
+      <div className={styles.container}>
+        {/* 페이지 타이틀 */}
+        <div className={styles.pageHead}>
+          <h1 className={styles.pageTitle}>제품 성분 비교</h1>
+          <p className={styles.pageDesc}>두 제품의 전성분 표기를 비교해 공통 성분과 차이를 보여 드려요.</p>
+        </div>
+
+        {/* ===================== 비교할 두 제품 ===================== */}
+        <div className={styles.productGrid}>
+          {/* A: 방금 분석한 제품 */}
+          <section className={`${styles.card} ${styles.productCard}`}>
+            <p className={styles.productLabel}>
+              <span className={`${styles.letterBadge} ${styles.letterBadgeA}`}>A</span>
+              방금 분석한 제품
+            </p>
+            <p className={styles.productName}>{analyzedProduct.name}</p>
+          </section>
+
+          {/* B: 저장한 제품 / 직접 입력 */}
+          <section className={`${styles.card} ${styles.productCard}`}>
+            <p className={styles.productLabel}>
+              <span className={`${styles.letterBadge} ${styles.letterBadgeB}`}>B</span>
+              {inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}
+            </p>
+
+            {inputMode === "select" ? (
+              <>
+                <div className={styles.selectBox}>
+                  <select
+                    value={selectedProductId}
+                    onChange={(e) => handleProductChange(Number(e.target.value))}
+                    className={styles.select}
+                    aria-label="비교할 저장 제품 선택"
+                  >
+                    {savedProducts.map((product) => (
+                      <option key={product.id} value={product.id}>
+                        {product.product_name} ({product.category})
+                      </option>
+                    ))}
+                  </select>
+                  <FiChevronDown size={16} className={styles.selectIcon} aria-hidden />
+                </div>
+                <button type="button" className={styles.textButton} onClick={() => handleModeChange("manual")}>
+                  목록에 없는 예전 제품 직접 입력하기
+                </button>
+              </>
+            ) : (
+              <>
+                <input
+                  type="text"
+                  value={manualName}
+                  onChange={(e) => setManualName(e.target.value)}
+                  placeholder="제품 이름 (선택)"
+                  className={styles.textInput}
+                  aria-label="직접 입력할 제품 이름"
+                />
+                <textarea
+                  value={manualIngredients}
+                  onChange={(e) => {
+                    setManualIngredients(e.target.value);
+                    setOpenMemoIngredient(null);
+                  }}
+                  placeholder={"전성분을 쉼표(,)나 줄바꿈으로 구분해 입력해 주세요.\n예) 정제수, 글리세린, 판테놀"}
+                  className={styles.textarea}
+                  rows={4}
+                  aria-label="직접 입력할 전성분"
+                />
+                <button type="button" className={styles.textButton} onClick={() => handleModeChange("select")}>
+                  저장한 제품에서 고르기
+                </button>
+              </>
+            )}
+          </section>
+        </div>
+
+        {/* ===================== 비교 결과 ===================== */}
+        <h2 className={styles.sectionHeading}>비교 결과</h2>
+
+        {!hasCompareTarget ? (
+          <div className={`${styles.card} ${styles.emptyResult}`}>비교할 제품의 전성분을 입력하면 결과가 나와요.</div>
+        ) : (
+          <>
+            {/* 요약 + 차트 */}
+            <ComparisonSummary result={result} />
+
+            {/* 성분 3단 비교 */}
+            <div className={styles.resultGrid}>
+              {/* 공통 성분 */}
+              <section className={`${styles.card} ${styles.resultCard} ${styles.resultCardCommon}`}>
+                <div className={`${styles.resultHead} ${styles.resultHeadCommon}`}>
+                  <span className={styles.checkBox}>
+                    <FiCheck size={13} aria-hidden />
+                  </span>
+                  <h3 className={styles.resultTitle}>
+                    공통 성분 <span className={styles.resultCountInline}>{result.common.length}</span>
+                  </h3>
+                </div>
+                <p className={styles.resultDesc}>두 제품의 전성분에 모두 표기된 성분</p>
+
+                {result.common.length === 0 ? (
+                  <p className={styles.emptyText}>공통 성분이 없어요.</p>
+                ) : (
+                  renderChips(visibleCommon, true)
+                )}
+
+                {hiddenCommonCount > 0 && (
+                  <button
+                    type="button"
+                    className={styles.moreButton}
+                    onClick={() => setIsCommonExpanded((prev) => !prev)}
+                    aria-expanded={isCommonExpanded}
+                  >
+                    {isCommonExpanded ? (
+                      <>
+                        접기 <FiChevronUp size={13} aria-hidden />
+                      </>
+                    ) : (
+                      <>
+                        더보기 ( +{hiddenCommonCount} ) <FiChevronDown size={13} aria-hidden />
+                      </>
+                    )}
+                  </button>
+                )}
+              </section>
+
+              {/* A에만 있는 성분 */}
+              <section className={`${styles.card} ${styles.resultCard}`}>
+                <div className={styles.resultHead}>
+                  <span className={`${styles.letterBadge} ${styles.letterBadgeA}`}>A</span>
+                  <h3 className={styles.resultTitle}>‘{analyzedProduct.name}’에만 표기된 성분</h3>
+                  <span className={styles.resultCount}>{result.onlyA.length}</span>
+                </div>
+                <p className={styles.resultDesc}>방금 분석한 제품</p>
+                {result.onlyA.length === 0 ? (
+                  <p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>
+                ) : (
+                  renderChips(result.onlyA, false)
+                )}
+              </section>
+
+              {/* B에만 있는 성분 */}
+              <section className={`${styles.card} ${styles.resultCard}`}>
+                <div className={styles.resultHead}>
+                  <span className={`${styles.letterBadge} ${styles.letterBadgeB}`}>B</span>
+                  <h3 className={styles.resultTitle}>‘{compareProduct.name}’에만 표기된 성분</h3>
+                  <span className={styles.resultCount}>{result.onlyB.length}</span>
+                </div>
+                <p className={styles.resultDesc}>{inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}</p>
+                {result.onlyB.length === 0 ? (
+                  <p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>
+                ) : (
+                  renderChips(result.onlyB, false)
+                )}
+              </section>
+            </div>
+          </>
+        )}
+
+        {/* 안내 문구 */}
+        <ComparisonNotice />
+      </div>
+    </main>
+  );
+}
