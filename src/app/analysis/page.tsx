@@ -8,6 +8,8 @@ import SearchForm from "./components/SearchForm";
 import Image from "next/image";
 import CosmeticsChemIngrInfo from "./components/CosmeticsChemIngrInfo";
 import ConsumerChemIngrInfo from "./components/ConsumerChemIngrInfo";
+import { getUser } from "@/utils/supabase/getUser";
+import { useUser } from "@/utils/user/AuthProvider";
 
 export default function Page() {
 
@@ -31,6 +33,8 @@ export default function Page() {
     const [selectedIngr, setSelectedIngr] = useState<string | null>(null);
     // 분석 결과 on/off  
     const [analysed, setAnalysed] = useState(false);
+    // 사용자 정보
+    const { user } = useUser();
 
     // 성분 검색
     function handleIngredient(val:string) {
@@ -49,9 +53,22 @@ export default function Page() {
     function handleAnalyze(e:React.SubmitEvent) {
         e.preventDefault();
 
-        if(!prdNameRef.current)  return;
+        if(!prdNameRef.current) return;
 
-        const prdName = prdNameRef.current.value;
+        if(!prdNameRef.current.value) {
+            alert('제품명을 입력해주세요!');
+            prdNameRef.current.focus();
+            return;
+        }
+
+        if(!prdFullIngrRef.current) return;
+
+        if(!prdFullIngrRef.current.value) {
+            alert('전성분을 입력해주세요!');
+            prdFullIngrRef.current.focus();
+            return;
+        }
+
         setPrdName(prdName);
         parsingFullIngr();
         setAnalysed(true);
@@ -128,6 +145,16 @@ export default function Page() {
 
     }
 
+    // 관심제품 등록하기 
+    function regInterestPrd() {
+        console.log('관심제품 등록하기');
+
+        // 로그인 여부 확인
+        console.log(user);
+        // 로그인 되어있는 경우만 api 호출
+        
+    }
+
     return (
         <main className="bg-white flex flex-row items-center justify-center font-1">
             <div className="w-6xl pt-9 flex flex-col gap-[36]">
@@ -163,7 +190,8 @@ export default function Page() {
                                 <span className="text-24 font-bold">{prdName}</span>
                             </div>
                             <div className="flex flex-row gap-[8]">
-                                <button className="flex flex-row px-[16] py-[9] gap-[8] border border-grey-53 rounded-4">
+                                <button onClick={regInterestPrd}
+                                className="flex flex-row px-[16] py-[9] gap-[8] border border-grey-53 rounded-4">
                                     <Image src="/images/empty-heart.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="단순한 집모양"/>
                                     <span className="font-bold">관심 제품 등록</span>
                                 </button>
