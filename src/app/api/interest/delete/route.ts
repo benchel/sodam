@@ -1,4 +1,5 @@
 import { pool } from "@/utils/db/postgre-sql";
+import { isValidInterestId } from "@/utils/interest";
 import { getUser } from "@/utils/supabase/getUser";
 
 const headers = { "Cache-Control": "private, no-store" };
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
     const id = body && typeof body === "object" && !Array.isArray(body)
       ? (body as Record<string, unknown>).id : undefined;
     const idText = typeof id === "number" && Number.isSafeInteger(id) ? String(id) : id;
-    if (typeof idText !== "string" || !/^[1-9][0-9]{0,18}$/.test(idText) || BigInt(idText) > BigInt("9223372036854775807")) {
+    if (typeof idText !== "string" || !isValidInterestId(idText)) {
       return Response.json({ error: "올바른 관심제품 ID를 입력해 주세요." }, { status: 400, headers });
     }
 

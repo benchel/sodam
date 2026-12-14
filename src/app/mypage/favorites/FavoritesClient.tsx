@@ -2,10 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LuSearch, LuTrash2 } from "react-icons/lu";
 import type { InterestProduct } from "@/types/interest";
 import { createClient } from "@/utils/supabase/client";
+import { formatRegistrationDate } from "@/utils/interest";
+import DeleteToast, { consumeDeletedProduct } from "./DeleteToast";
 
 type ListState =
   | { status: "loading" }
@@ -16,15 +18,6 @@ type ListState =
 const categories = ["전체", "화장품", "생활화학제품"] as const;
 type CategoryFilter = (typeof categories)[number];
 
-function formatRegistrationDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "등록일 정보 없음";
-  const parts = new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
-  }).formatToParts(date);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value;
-  return `${part("year")}.${part("month")}.${part("day")} 등록`;
-}
 export default function FavoritesClient() {
   const [state, setState] = useState<ListState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -37,6 +30,8 @@ export default function FavoritesClient() {
   const deleteRequest = useRef<AbortController | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
+  const [toast, setToast] = useState<number | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
   const [filter, setFilter] = useState<CategoryFilter>("전체");
 
   useEffect(() => {
@@ -45,6 +40,8 @@ export default function FavoritesClient() {
       const nextUserId = session?.user.id ?? null;
       // INITIAL_SESSION은 재구독 직후 목록을 다시 확인해야 하므로 같은 ID여도 처리한다.
       if (event !== "INITIAL_SESSION" && nextUserId === userId.current) return;
+      if (lastUserId.current !== undefined && lastUserId.current !== nextUserId) setToast(null);
+      if (consumeDeletedProduct(nextUserId) && nextUserId) setToast((previous) => (previous ?? 0) + 1);
       if (lastUserId.current !== undefined && lastUserId.current !== nextUserId) setFilter("전체");
       lastUserId.current = nextUserId;
       userId.current = nextUserId;
@@ -67,7 +64,7 @@ export default function FavoritesClient() {
   }, []);
 
   // Activity가 페이지를 숨길 때 이전 사용자의 목록을 지운다.
-  useLayoutEffect(() => () => setState({ status: "loading" }), []);
+  useLayoutEffect(() => () => { setState({ status: "loading" }); setToast(null); }, []);
 
   useEffect(() => {
     if (!authReady || !userId.current) return;
@@ -116,6 +113,7 @@ export default function FavoritesClient() {
       } else if (!response.ok) {
         setDeleteError("삭제하지 못했어요. 잠시 후 다시 시도해 주세요.");
       } else {
+        setToast((previous) => (previous ?? 0) + 1);
         setState((current) => current.status === "ready" ? { ...current, products: current.products.filter((item) => item.id !== product.id) } : current);
       }
     } catch {
@@ -160,10 +158,11 @@ export default function FavoritesClient() {
         {filtered.length === 0 ? <p className="rounded-lg border border-chartreuse-green-86 p-10 text-center text-grey-39">선택한 분류에 저장된 제품이 없어요.</p> : <ul className="divide-y divide-chartreuse-green-86 rounded-lg border border-chartreuse-green-86 bg-white">{filtered.map((product) => {
           return <li key={product.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
             <div className="min-w-0"><h2 className="break-words text-lg font-bold text-chartreuse-green-19">{product.product_name}</h2><div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-grey-39"><span className="inline-flex items-center gap-1 rounded border border-chartreuse-green-86 px-2 py-1 text-xs font-semibold text-grey-17">{(product.category === "화장품" || product.category === "생활화학제품") && <Image src={product.category === "화장품" ? "/images/water-drop.svg" : "/images/empty-home.svg"} width={18} height={18} alt="" aria-hidden="true" />}{product.category}</span><span>{product.ingredient_list?.trim() ? "성분 정보 있음" : "성분 정보 없음"}</span><span>{formatRegistrationDate(product.created_at)}</span></div></div>
-            <div className="flex flex-wrap gap-2 text-sm font-semibold"><button type="button" disabled className="min-h-10 rounded border border-grey-53 px-4 text-grey-39 opacity-60" title="상세 보기 준비 중">상세 보기 (준비 중)</button><button type="button" disabled className="min-h-10 rounded border border-grey-53 px-4 text-grey-39 opacity-60" title="비교하기 준비 중">비교하기 (준비 중)</button><button type="button" disabled={deleting !== null} onClick={() => void removeProduct(product)} aria-label={`${product.product_name} 관심 제품에서 ${deleting === product.id ? "삭제 중" : "삭제"}`} className="inline-flex min-h-10 items-center gap-2 rounded border border-red-51 px-4 text-red-51 disabled:opacity-50"><LuTrash2 size={16} aria-hidden="true" />{deleting === product.id ? "삭제 중..." : "삭제"}</button></div>
+            <div className="flex flex-wrap gap-2 text-sm font-semibold"><Link href={`/mypage/favorites/${encodeURIComponent(product.id)}`} className="inline-flex min-h-10 items-center rounded border border-chartreuse-green-37 px-4 text-chartreuse-green-37">상세 보기</Link><button type="button" disabled className="min-h-10 rounded border border-grey-53 px-4 text-grey-39 opacity-60" title="비교하기 준비 중">비교하기 (준비 중)</button><button type="button" disabled={deleting !== null} onClick={() => void removeProduct(product)} aria-label={`${product.product_name} 관심 제품에서 ${deleting === product.id ? "삭제 중" : "삭제"}`} className="inline-flex min-h-10 items-center gap-2 rounded border border-red-51 px-4 text-red-51 disabled:opacity-50"><LuTrash2 size={16} aria-hidden="true" />{deleting === product.id ? "삭제 중..." : "삭제"}</button></div>
           </li>;
         })}</ul>}
       </>)}
+      {toast !== null && <DeleteToast key={toast} message="관심 제품에서 삭제했어요." onClose={closeToast} />}
     </main>
   );
 }
