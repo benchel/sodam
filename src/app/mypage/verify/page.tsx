@@ -5,16 +5,31 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FiArrowLeft, FiLock, FiEye, FiEyeOff, FiCheck } from "react-icons/fi";
+import { createClient } from "@/utils/supabase/client";
 import styles from "./page.module.css";
 
 
 
-/* 임시 비밀번호 (추후 수정) */
-const MOCK_PASSWORD = "asd123!!";
+const supabase = createClient();
 
-async function verifyPassword(password: string): Promise<boolean> {
-  // 서버에 비밀번호 확인 요청해야 함.
-  return password === MOCK_PASSWORD;
+type VerifyResult = "ok" | "wrong" | "notLoggedIn" | "error";
+
+async function verifyPassword(password: string): Promise<VerifyResult> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) return "notLoggedIn";
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password,
+  });
+
+  if (!error) return "ok";
+  if (error.code === "invalid_credentials") return "wrong";
+
+  console.error(error);
+  return "error";
 }
 
 export default function VerifyPasswordPage() {
@@ -28,21 +43,35 @@ export default function VerifyPasswordPage() {
     e.preventDefault();
 
     if (!password) {
-      setErrorMessage("비밀번호를 입력해 주세요.");
+      setErrorMessage("비밀번호를 입력해주세요.");
       return;
     }
 
     setIsSubmitting(true);
-    const isValid = await verifyPassword(password);
+    let result: VerifyResult;
+    try {
+      result = await verifyPassword(password);
+    } catch (error) {
+      console.error(error);
+      result = "error";
+    }
     setIsSubmitting(false);
 
-    if (!isValid) {
-      setErrorMessage("비밀번호가 일치하지 않아요. 다시 확인해 주세요.");
+    if (result === "wrong") {
+      setErrorMessage("비밀번호가 일치하지 않습니다.");
+      return;
+    }
+    if (result === "notLoggedIn") {
+      setErrorMessage("로그인 정보가 없습니다.");
+      return;
+    }
+    if (result === "error") {
+      setErrorMessage("잠시 후 다시 시도해주세요.");
       return;
     }
 
     setErrorMessage("");
-    router.push("/mypage/edit"); // 확인되면 회원정보 변경 화면으로 이동
+    router.push("/mypage/edit");
   };
 
   const handleCancel = () => {
@@ -56,12 +85,10 @@ export default function VerifyPasswordPage() {
   return (
     <main className={styles.main}>
       <div className={styles.container}>
-        {/* 뒤로가기 */}
         <Link href="/mypage" className={styles.backLink}>
           <FiArrowLeft size={14} aria-hidden /> 마이페이지
         </Link>
 
-        {/* 비밀번호 확인 카드 */}
         <section className={styles.card}>
           <div className={styles.iconCircle}>
             <FiLock size={18} aria-hidden />
