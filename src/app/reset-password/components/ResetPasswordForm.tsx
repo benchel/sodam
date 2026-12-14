@@ -27,6 +27,7 @@ function ResetPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<ErrorField>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   const isMinLength = password.length >= 8;
   const hasLetter = /[a-zA-Z]/.test(password);
@@ -50,6 +51,9 @@ function ResetPasswordForm() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (isLoading) return;
+
     setError(null);
     setErrorField(null);
 
@@ -98,6 +102,9 @@ function ResetPasswordForm() {
         return;
       }
 
+      // 비밀번호 변경 완료 시에는 기본값(global)으로 로그아웃합니다.
+      // 비밀번호를 재설정했다는 건 계정 도용 가능성도 있으므로
+      // 다른 기기에 남아 있는 세션까지 모두 끊는 것이 안전합니다.
       const { error: signOutError } = await supabase.auth.signOut();
 
       if (signOutError) {
@@ -107,12 +114,49 @@ function ResetPasswordForm() {
       alert("비밀번호 변경 성공! \n 로그인 페이지로 이동합니다.");
 
       router.replace("/sign-in");
+      // 서버에서 그리는 헤더도 로그아웃 상태로 다시 불러오기
+      router.refresh();
 
     } catch (error) {
       setError("처리 중 문제가 발생했습니다. 다시 시도해 주세요.");
       console.error(error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleBackToLogin = async (e:React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+
+    if (isLoading) return;
+
+    setError(null);
+    setErrorField(null);
+    setIsLoading(true);
+    // 취소 중임을 표시 (버튼 문구 구분용)
+    setIsCancelling(true);
+
+    try {
+      const supabase = createClient();
+      // [수정] signOut() → signOut({ scope: "local" })
+      // 재설정 취소는 "지금 이 브라우저의 복구 세션"만 끝내면 됩니다.
+      // 기본값(global)은 다른 기기의 정상 로그인까지 모두 로그아웃시킵니다.
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+
+      if (error) {
+        setError("로그아웃에 실패했습니다. 다시 시도해 주세요.");
+        return;
+      }
+
+      router.replace("/sign-in");
+      router.refresh();
+
+    } catch {
+      setError("로그아웃 중 문제가 발생했습니다.");
+
+    } finally {
+      setIsLoading(false);
+      setIsCancelling(false);
     }
   };
 
@@ -275,14 +319,14 @@ function ResetPasswordForm() {
               className={styles.spinner}
               aria-hidden="true"
             />
-            비밀번호 변경 중...
+            {isCancelling ? "재설정 취소 중..." : "비밀번호 변경 중..."}
           </>
         ) : (
           "비밀번호 변경하기"
         )}
       </button>
 
-      <Link href="/sign-in" className={styles.backLink}>
+      <Link href="/sign-in" className={styles.backLink} onClick={handleBackToLogin}>
         <LuArrowLeft size={16} aria-hidden="true" />
         로그인으로 돌아가기
       </Link>
