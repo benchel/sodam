@@ -8,7 +8,9 @@ export const pool =
   globalForDb.pool ??
   new Pool({
     connectionString: process.env.DATABASE_URL,
-    max: 10,
+    max: 1,                         // 동시에 열 수 있는 연결 최대 1개
+    idleTimeoutMillis: 10_000,      // 10초 동안 안 쓰인 연결은 끊음
+    connectionTimeoutMillis: 5_000, // 5초 안에 연결을 못 얻으면 에러
   });
 
 if (process.env.NODE_ENV !== "production") globalForDb.pool = pool;
