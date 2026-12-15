@@ -6,20 +6,26 @@ import { useRef, useState } from "react";
 import Summary from "./components/Summary";
 import SearchForm from "./components/SearchForm";
 import Image from "next/image";
-import CosmeticsChemicalIngrInfo from "./components/CosmeticsChemicalIngrInfo";
+import CosmeticsChemIngrInfo from "./components/CosmeticsChemIngrInfo";
+import ConsumerChemIngrInfo from "./components/ConsumerChemIngrInfo";
+import { useUser } from "@/utils/user/AuthProvider";
+import { extractFromImage } from "@/utils/ocr";
 
 export default function Page() {
-
 
     // 생활화학제품
     const [consumerChem, setConsumerChem] = useState<ConsumerChemicalIngr[]>([]);
     // 화장품(MFDS : 식품의약품안전처, KCIA : 대한화장품협회_성분)
     const [MFDS, setMFDS] = useState<CosmeticsChemicalIngr['MFDS']>(null);
     const [KCIA, setKCIA] = useState<CosmeticsChemicalIngr['KCIA']>(null);
-
+    // 이미지 로딩 상태
+    const [loading, setLoading] = useState(false);
+    
     // 검색 폼 데이터는 비제어 컴포넌트로 처리 
     const prdNameRef = useRef<HTMLInputElement>(null);
     const prdFullIngrRef = useRef<HTMLTextAreaElement>(null);
+    const fileRef = useRef<HTMLInputElement>(null);
+
     // 제품 분류
     const [prdCat, setPrdCat] = useState('화장품');
     // 제품 이름
@@ -30,6 +36,8 @@ export default function Page() {
     const [selectedIngr, setSelectedIngr] = useState<string | null>(null);
     // 분석 결과 on/off  
     const [analysed, setAnalysed] = useState(false);
+    // 사용자 정보
+    const { user } = useUser();
 
     // 성분 검색
     function handleIngredient(val:string) {
@@ -48,10 +56,23 @@ export default function Page() {
     function handleAnalyze(e:React.SubmitEvent) {
         e.preventDefault();
 
-        if(!prdNameRef.current)  return;
+        if(!prdNameRef.current) return;
 
-        const prdName = prdNameRef.current.value;
-        setPrdName(prdName);
+        if(!prdNameRef.current.value) {
+            alert('제품명을 입력해주세요!');
+            prdNameRef.current.focus();
+            return;
+        }
+
+        if(!prdFullIngrRef.current) return;
+
+        if(!prdFullIngrRef.current.value) {
+            alert('전성분을 입력해주세요!');
+            prdFullIngrRef.current.focus();
+            return;
+        }
+
+        setPrdName(prdNameRef.current.value);
         parsingFullIngr();
         setAnalysed(true);
     }
@@ -112,8 +133,6 @@ export default function Page() {
 
     // 예시로 체험하기
     function handleTrial() {
-        console.log('예시로 체험하기');
-
         switch(prdCat) {
             case '화장품' :
             if (prdNameRef.current) prdNameRef.current.value = example.cosmetics.prdName;
@@ -127,15 +146,68 @@ export default function Page() {
 
     }
 
+
+     // 이미지로 검색하기
+     async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+         const file = e.target.files?.[0];
+         if (!file) return;
+         setLoading(true);    
+
+        try {
+            const result = await extractFromImage(file); // 아래 2번 또는 3번       // 빈 값만 채우기
+
+            if (prdFullIngrRef.current)
+            if (result.ingredients && !prdFullIngrRef.current.value) 
+                prdFullIngrRef.current.value = result.ingredients;
+        } catch (err) {
+            alert('이미지에서 성분을 읽지 못했어요. 직접 입력해 주세요.');
+            console.error(err);
+        } finally {
+            setLoading(false);
+            e.target.value = ''; // 같은 파일을 다시 선택해도 onChange가 발생하도록
+        }
+     }
+
+
+    // 관심제품 등록하기 
+    async function regInterestPrd() {
+
+        // 로그인 여부 확인
+        if(!user) {
+            alert('관심 제품 등록은 회원에게만 제공되는 기능입니다.\n로그인을 해주세요!'); 
+            return;
+        }
+
+        const body = {
+            category : prdCat,
+            product_name : prdName,
+            ingredient_list : ingrList.toString()
+        };
+
+        try {
+            const res = await fetch("/api/interest/regist", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" }, 
+            body: JSON.stringify(body),
+            });
+
+            if(res.ok) {
+                alert('관심 제품 등록을 성공적으로 마쳤습니다.');
+            }
+        } catch(error) {
+            console.log(error);
+        }
+    }
+
     return (
         <main className="bg-white flex flex-row items-center justify-center font-1">
             <div className="w-6xl pt-9 flex flex-col gap-[36]">
                 <Summary/>
                 <section className="flex flex-col md:flex-row border border-chartreuse-green-86 rounded-8">
                     <SearchForm 
-                        prdNameRef={prdNameRef} prdFullIngrRef={prdFullIngrRef} prdCat={prdCat}
+                        prdNameRef={prdNameRef} prdFullIngrRef={prdFullIngrRef} prdCat={prdCat} fileRef={fileRef} loading={loading}
                         handleSearch={handleAnalyze} handleCategory={handleCategory}
-                        handleReset={handleReset} handleTrial={handleTrial}
+                        handleReset={handleReset} handleTrial={handleTrial} handleFile={handleFile}
                     />
                     {analysed && 
                     <div className="md:flex-2 flex flex-col gap-[20] p-[28] border-r border-chartreuse-green-86 text-grey-17">
@@ -162,7 +234,8 @@ export default function Page() {
                                 <span className="text-24 font-bold">{prdName}</span>
                             </div>
                             <div className="flex flex-row gap-[8]">
-                                <button className="flex flex-row px-[16] py-[9] gap-[8] border border-grey-53 rounded-4">
+                                <button onClick={regInterestPrd}
+                                className="flex flex-row px-[16] py-[9] gap-[8] border border-grey-53 rounded-4">
                                     <Image src="/images/empty-heart.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="단순한 집모양"/>
                                     <span className="font-bold">관심 제품 등록</span>
                                 </button>
@@ -178,7 +251,7 @@ export default function Page() {
                             <span>성분 목록</span>
                             <ul className="flex flex-row flex-wrap">
                                 {ingrList && ingrList.map((val, i) => 
-                                    <li key={val} 
+                                    <li key={`${val}-${i}`} 
                                     className={`border border-grey-97 rounded-4 px-[10] py-[7] flex flex-row gap-[6]
                                     ${selectedIngr === val ? 'bg-chartreuse-green-85' : ''}`}
                                     >
@@ -192,36 +265,10 @@ export default function Page() {
                             </ul>
                         </div>
                         
-                        {MFDS && <CosmeticsChemicalIngrInfo mfds={MFDS} kcia={KCIA}/>}
-                    
-                        {consumerChem && consumerChem.map((chem) => 
                         
-                        <div className="flex flex-col gap-[16]" key={chem.cas_num}>
-                            <div className="flex flex-col gap-[4]">
-                                <span className="font-bold text-24">{chem.kr_name}</span>
-                                <span>{chem.en_name}</span>
-                            </div>
-                            <div className="flex flex-col rounded-4 border-l-4 border-chartreuse-green-37 bg-grey-95 px-[16] py-[14] gap-[2]">
-                                <span className="font-bold text-grey-17">유해성 분류</span>
-                                <div className="flex flex-row px-[10]">
-                                    <span>{chem.hazardous_codes}</span>
-                                    <span>{chem.hazardous_entries}</span>
-                                </div>
-                            </div>
-                            <div className="flex flex-col rounded-4 border border-grey-95 px-[16] py-[14] gap-[20]">
-                                <span>건강 유해성</span>
-                                <div className="flex flex-row border-t py-[14] border-chartreuse-green-89">
-                                    <span className="flex-1">정의</span>
-                                    <span className="flex-3"></span>
-                                </div>
-                                <div className="flex flex-row border-t py-[14] border-chartreuse-green-89">
-                                    <span className="flex-1">데이터 출처</span>
-                                    <span className="flex-3">대한화장품협회(KCIA) 성분사전</span>
-                                </div>                                
-                            </div>
-                        </div>
-                        )}
-
+                        {MFDS && <CosmeticsChemIngrInfo mfds={MFDS} kcia={KCIA}/>}
+                    
+                        {consumerChem && <ConsumerChemIngrInfo consumerChem={consumerChem}/>}
 
                     </div>
                     }
