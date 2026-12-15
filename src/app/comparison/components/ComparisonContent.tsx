@@ -9,10 +9,12 @@ import IngredientChip from "./IngredientChip";
 import MemoPanel from "./MemoPanel";
 import ComparisonSummary from "./ComparisonSummary";
 import type { Product, IngredientMemo, InputMode } from "../types";
-import { ANALYZED_PRODUCT, MY_MEMOS, UNVERIFIED_INGREDIENTS } from "../data/mockData";
+import { MY_MEMOS, UNVERIFIED_INGREDIENTS } from "../data/mockData";
 import { parseIngredients, compareIngredients } from "../utils/compareIngredients";
 import { useUser } from "@/utils/user/AuthProvider";
 import type { InterestProduct } from "@/types/interest";
+import type { Product as AnalyzedProduct } from "@/types/product";
+import { getItem } from "@/utils/sessionController";
 
 const COMMON_PREVIEW_COUNT = 6; // 공통 성분을 처음에 보여줄 개수 (나머지는 "더보기")
 
@@ -28,9 +30,10 @@ export default function ComparisonContent() {
   const { user } = useUser();
   console.log(user?.id); //test
 
-  const analyzedProduct = ANALYZED_PRODUCT;
   const [savedProducts, setSavedProducts] = useState<InterestProduct[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [analyzedProduct, setAnalyzedProduct] = useState<AnalyzedProduct | null>(null)
+
   const [error, setError] = useState<string>("");
   const [inputMode, setInputMode] = useState<InputMode>("select");
   const [selectedProductId, setSelectedProductId] = useState<string>("");
@@ -40,6 +43,15 @@ export default function ComparisonContent() {
   const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
   const [isOnlyAExpanded, setIsOnlyAExpanded] = useState<boolean>(false);
   const [isOnlyBExpanded, setIsOnlyBExpanded] = useState<boolean>(false);
+
+  useEffect(()=>{
+    const data = getItem('product');
+
+    // 브라우저 세션에서 초기 제품 데이터를 복원하기 위한 예외 처리
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAnalyzedProduct(data)
+    console.log(data);  
+  },[])
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -90,11 +102,15 @@ export default function ComparisonContent() {
     }, [inputMode, selectedProductId, manualName, manualIngredients, savedProducts]);
 
   const result = useMemo(
-    () => compareIngredients(analyzedProduct.ingredients, compareProduct.ingredients),
+    () => compareIngredients(parseIngredients(analyzedProduct?.ingredients ?? ''), compareProduct.ingredients),
     [analyzedProduct, compareProduct],
   );
 
-  const hasCompareTarget = compareProduct.ingredients.length > 0;
+  const ingredientsA = parseIngredients(analyzedProduct?.ingredients ?? "");
+  const ingredientsB = compareProduct.ingredients;
+
+  const hasCompareTarget = ingredientsA.length > 0 && ingredientsB.length > 0;
+
   const visibleCommon = isCommonExpanded ? result.common : result.common.slice(0, COMMON_PREVIEW_COUNT);
   const hiddenCommonCount = result.common.length - COMMON_PREVIEW_COUNT;
 
@@ -163,7 +179,7 @@ export default function ComparisonContent() {
               <span className={`${styles.letterBadge} ${styles.letterBadgeA}`}>A</span>
               방금 분석한 제품
             </p>
-            <p className={styles.productName}>{analyzedProduct.name}</p>
+            <p className={styles.productName}>{analyzedProduct?.name ?? "분석한 제품이 없어요."}</p>
           </section>
 
           {/* B: 저장한 제품 / 직접 입력 */}
@@ -286,7 +302,7 @@ export default function ComparisonContent() {
                 <div className={`${styles.resultHead} ${styles.resultHeadA}`}>
                   <div className={styles.resultTitleRow}>
                     <span className={`${styles.letterBadge} ${styles.letterBadgeA}`}>A</span>
-                    <h3 className={styles.resultTitle}>‘{analyzedProduct.name}’에만 표기된 성분</h3>
+                    <h3 className={styles.resultTitle}>‘{analyzedProduct?.name ?? "A 제품"}’에만 표기된 성분</h3>
                   </div>
                   <p className={styles.resultCount}>
                     {result.onlyA.length}
