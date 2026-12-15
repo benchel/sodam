@@ -10,6 +10,8 @@ import CosmeticsChemIngrInfo from "./components/CosmeticsChemIngrInfo";
 import ConsumerChemIngrInfo from "./components/ConsumerChemIngrInfo";
 import { useUser } from "@/utils/user/AuthProvider";
 import { extractFromImage } from "@/utils/ocr";
+import { useRouter } from "next/navigation";
+import { addItem } from "@/utils/sessionController";
 
 export default function Page() {
 
@@ -26,6 +28,8 @@ export default function Page() {
     const prdFullIngrRef = useRef<HTMLTextAreaElement>(null);
     const fileRef = useRef<HTMLInputElement>(null);
 
+    // 제품 
+    const product = {name : '', ingredients : ''};
     // 제품 분류
     const [prdCat, setPrdCat] = useState('화장품');
     // 제품 이름
@@ -38,6 +42,7 @@ export default function Page() {
     const [analysed, setAnalysed] = useState(false);
     // 사용자 정보
     const { user } = useUser();
+    const router = useRouter();
 
     // 성분 검색
     function handleIngredient(val:string) {
@@ -72,9 +77,16 @@ export default function Page() {
             return;
         }
 
+        if(product) {
+            product.name = prdNameRef.current.value;
+            product.ingredients = prdFullIngrRef.current.value;
+            addItem('product', product);
+        }
+
         setPrdName(prdNameRef.current.value);
         parsingFullIngr();
         setAnalysed(true);
+
     }
 
     // 전성분 파싱
@@ -129,6 +141,7 @@ export default function Page() {
         setMFDS(null);
         setKCIA(null);
         setConsumerChem([]);
+        removeItem('product');
     }
 
     // 예시로 체험하기
@@ -199,6 +212,16 @@ export default function Page() {
         }
     }
 
+    // 제품 비교하러가기
+    function moveIntoComparison() {
+        console.log('제품비교하러가기');
+        if(!user) {
+            alert('제품 비교는 회원에게만 제공되는 기능입니다.\n로그인을 해주세요!'); 
+            return;
+        }
+        router.push('/comparison');
+    }
+
     return (
         <main className="bg-white flex flex-row items-center justify-center font-1">
             <div className="w-6xl pt-9 flex flex-col gap-[36]">
@@ -235,12 +258,13 @@ export default function Page() {
                             </div>
                             <div className="flex flex-row gap-[8]">
                                 <button onClick={regInterestPrd}
-                                className="flex flex-row px-[16] py-[9] gap-[8] border border-grey-53 rounded-4">
-                                    <Image src="/images/empty-heart.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="단순한 집모양"/>
+                                className="flex flex-row px-[16] py-[9] gap-[8] border border-grey-53 rounded-4 cursor-pointer">
+                                    <Image src="/images/empty-heart.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="관심제품 등록 아이콘"/>
                                     <span className="font-bold">관심 제품 등록</span>
                                 </button>
-                                <button className="flex flex-row px-[16] py-[9] gap-[8] border border-grey-53 rounded-4">
-                                    <Image src="/images/compare-link.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="단순한 집모양"/>
+                                <button onClick={moveIntoComparison}
+                                className="flex flex-row px-[16] py-[9] gap-[8] border border-grey-53 rounded-4 cursor-pointer">
+                                    <Image src="/images/compare-link.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="제품 비교 아이콘"/>
                                     <span>저장한 제품과 비교</span>
                                 </button>
                             </div>                            
