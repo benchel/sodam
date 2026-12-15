@@ -10,7 +10,12 @@
   --color-chip-bg: #f4f4ef;
   --color-badge: #e8c547;
 
-  background: #fbfbf9;
+  /* 원형 그래프 색상 (ComparisonSummary의 CHART_COLORS와 같은 값) */
+  --color-chart-common: #5b6b45;
+  --color-chart-a: #a8b38c;
+  --color-chart-b: #c49b7c;
+
+  background: #fff;
   color: var(--color-text);
   word-break: keep-all; /* 한글이 글자 중간에서 줄바꿈되지 않도록 */
   padding: 40px 20px 60px;
@@ -86,14 +91,15 @@
 }
 
 .letterBadgeA {
-  color: #fff;
-  background: var(--color-point);
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid var(--color-chart-a);
 }
 
 .letterBadgeB {
-  color: #444;
+  color: var(--color-text);
   background: #fff;
-  border: 1px solid #999;
+  border: 1px solid var(--color-chart-b);
 }
 
 .selectBox {
@@ -262,21 +268,44 @@
 }
 
 .resultCardCommon {
-  border-color: var(--color-point-light);
+  border-color: color-mix(in srgb, var(--color-chart-common) 50%, #fff);
+  border-top: 3px solid var(--color-chart-common);
+  padding-top: 14px; /* 상단 라인이 2px 두꺼워진 만큼 줄여 세 카드의 제목 위치를 맞춤 */
   box-shadow: 0 1px 4px rgba(79, 93, 54, 0.12);
 }
 
 .resultHead {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding-bottom: 8px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--color-line);
 }
 
 .resultHeadCommon {
-  align-items: center;
-  border-bottom: 2px solid var(--color-point);
+  border-bottom-color: var(--color-chart-common);
+}
+
+/* 배지/아이콘 + 제목 */
+.resultTitleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 39px; /* 제목 2줄 높이: 세 카드의 숫자·구분선 위치를 맞춤 */
+}
+
+/* A·B 카드: 원형 그래프 색상과 연결 */
+.resultCardA {
+  border-color: color-mix(in srgb, var(--color-chart-a) 50%, #fff);
+}
+
+.resultHeadA {
+  border-bottom-color: var(--color-chart-a);
+}
+
+.resultCardB {
+  border-color: color-mix(in srgb, var(--color-chart-b) 50%, #fff);
+}
+
+.resultHeadB {
+  border-bottom-color: var(--color-chart-b);
 }
 
 .checkBox {
@@ -297,18 +326,27 @@
   font-weight: 700;
   line-height: 1.5;
   margin: 0;
+  overflow-wrap: anywhere; /* 띄어쓰기 없는 긴 제품명 줄바꿈 */
 }
 
-.resultCountInline {
-  margin-left: 4px;
-  font-weight: 600;
-  color: #555;
-}
-
+/* 제목 아래 성분 개수 */
 .resultCount {
-  font-size: 13px;
+  margin: 6px 0 0;
+  font-size: 24px;
   font-weight: 600;
-  color: #555;
+  line-height: 1.2;
+  color: var(--color-text);
+  text-align: right;
+}
+
+.resultCountCommon {
+  color: var(--color-point);
+}
+
+.resultUnit {
+  margin-left: 2px;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .resultDesc {
@@ -395,21 +433,32 @@
 }
 
 .moreButton {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  margin-top: 10px;
-  padding: 6px 10px;
+  width: 100%;
+  min-height: 34px;
+  margin-top: 12px;
+  padding: 6px 12px;
   font-size: 12px;
-  color: var(--color-text);
-  background: #fff;
-  border: 1px solid #c9c9c2;
-  border-radius: 3px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-point);
+  background: color-mix(in srgb, var(--color-point-light) 40%, #fff);
+  border: none;
+  border-radius: 4px;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .moreButton:hover {
-  background: var(--color-chip-bg);
+  background: color-mix(in srgb, var(--color-point-light) 55%, #fff);
+}
+
+.moreButton:focus-visible {
+  outline: 2px solid var(--color-point);
+  outline-offset: 2px;
 }
 
 /* ===== 메모 펼침 ===== */
@@ -473,5 +522,14 @@
   .productGrid,
   .resultGrid {
     grid-template-columns: 1fr;
+  }
+
+  .moreButton {
+    min-height: 44px;
+  }
+
+  /* 1단 배치에서는 카드끼리 높이를 맞출 필요가 없음 */
+  .resultTitleRow {
+    min-height: 0;
   }
 }

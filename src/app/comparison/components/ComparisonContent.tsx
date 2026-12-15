@@ -9,10 +9,12 @@ import IngredientChip from "./IngredientChip";
 import MemoPanel from "./MemoPanel";
 import ComparisonSummary from "./ComparisonSummary";
 import type { Product, IngredientMemo, InputMode } from "../types";
-import { ANALYZED_PRODUCT, SAVED_PRODUCTS, MY_MEMOS, UNVERIFIED_INGREDIENTS } from "../data/mockData";
+import { MY_MEMOS, UNVERIFIED_INGREDIENTS } from "../data/mockData";
 import { parseIngredients, compareIngredients } from "../utils/compareIngredients";
 import { useUser } from "@/utils/user/AuthProvider";
 import type { InterestProduct } from "@/types/interest";
+import type { Product as AnalyzedProduct } from "@/types/product";
+import { getItem } from "@/utils/sessionController";
 
 const COMMON_PREVIEW_COUNT = 6; // 공통 성분을 처음에 보여줄 개수 (나머지는 "더보기")
 
@@ -28,52 +30,101 @@ export default function ComparisonContent() {
   const { user } = useUser();
   console.log(user?.id); //test
 
-  const analyzedProduct = ANALYZED_PRODUCT;
   const [savedProducts, setSavedProducts] = useState<InterestProduct[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [analyzedProduct, setAnalyzedProduct] = useState<AnalyzedProduct | null>(null)
 
+  const [error, setError] = useState<string>("");
   const [inputMode, setInputMode] = useState<InputMode>("select");
-  const [selectedProductId, setSelectedProductId] = useState<number>(SAVED_PRODUCTS[0].id);
+  const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [manualName, setManualName] = useState<string>("");
   const [manualIngredients, setManualIngredients] = useState<string>("");
   const [isCommonExpanded, setIsCommonExpanded] = useState<boolean>(false);
   const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
+  const [isOnlyAExpanded, setIsOnlyAExpanded] = useState<boolean>(false);
+  const [isOnlyBExpanded, setIsOnlyBExpanded] = useState<boolean>(false);
+
+  useEffect(()=>{
+    const data = getItem('product');
+
+    // 브라우저 세션에서 초기 제품 데이터를 복원하기 위한 예외 처리
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAnalyzedProduct(data)
+    console.log(data);  
+  },[])
 
   useEffect(() => {
-    fetch("/api/interest/list")
-      .then((response) => {
-        return response.json();
-      })
-      .then((data) => {
-        console.log(data);
+    const fetchProducts = async () => {
+      try {
+        const response = await fetch("/api/interest/list");
+        if (!response.ok) {
+          throw new Error("관심 제품을 불러오지 못했습니다.");
+        }
+        const data = await response.json();
+        // console.log(data); //test
         setSavedProducts(data);
-      });
+      } catch (error) {
+        console.error(error);
+        setError("관심 제품을 불러오지 못했습니다.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchProducts();
   }, []);
 
   // 비교할 B 제품 (목록에서 고르거나, 직접 입력하거나)
   const compareProduct: Product = useMemo(() => {
     if (inputMode === "manual") {
       return {
-        id: 0,
+        id: "",
         name: manualName.trim() || "직접 입력한 제품",
         category: "",
         ingredients: parseIngredients(manualIngredients),
       };
     }
-    return SAVED_PRODUCTS.find((product) => product.id === selectedProductId) ?? SAVED_PRODUCTS[0];
-  }, [inputMode, selectedProductId, manualName, manualIngredients]);
+    const selectedProduct =  savedProducts.find((product) => product.id === selectedProductId);
+    if(!selectedProduct){
+      return {
+        id: "",
+        name: "",
+        category: "",
+        ingredients:[]
+      }
+    }
+    return {
+      id: selectedProduct.id,
+      name: selectedProduct.product_name,
+      category: selectedProduct.category,
+      ingredients: parseIngredients(selectedProduct.ingredient_list ?? ""),
+    };
+    }, [inputMode, selectedProductId, manualName, manualIngredients, savedProducts]);
 
   const result = useMemo(
-    () => compareIngredients(analyzedProduct.ingredients, compareProduct.ingredients),
+    () => compareIngredients(parseIngredients(analyzedProduct?.ingredients ?? ''), compareProduct.ingredients),
     [analyzedProduct, compareProduct],
   );
 
-  const hasCompareTarget = compareProduct.ingredients.length > 0;
+  const ingredientsA = parseIngredients(analyzedProduct?.ingredients ?? "");
+  const ingredientsB = compareProduct.ingredients;
+
+  const hasCompareTarget = ingredientsA.length > 0 && ingredientsB.length > 0;
+
   const visibleCommon = isCommonExpanded ? result.common : result.common.slice(0, COMMON_PREVIEW_COUNT);
   const hiddenCommonCount = result.common.length - COMMON_PREVIEW_COUNT;
 
-  const handleProductChange = (id: number) => {
+  const visibleOnlyA = isOnlyAExpanded ? result.onlyA : result.onlyA.slice(0, COMMON_PREVIEW_COUNT);
+  const hiddenOnlyACount = result.onlyA.length - COMMON_PREVIEW_COUNT;
+
+  const visibleOnlyB = isOnlyBExpanded ? result.onlyB : result.onlyB.slice(0, COMMON_PREVIEW_COUNT);
+  const hiddenOnlyBCount = result.onlyB.length - COMMON_PREVIEW_COUNT;
+
+  const handleProductChange = (id: string) => {
     setSelectedProductId(id);
     setIsCommonExpanded(false);
+    setIsOnlyAExpanded(false);
+    setIsOnlyBExpanded(false);
     setOpenMemoIngredient(null);
   };
 
@@ -128,7 +179,7 @@ export default function ComparisonContent() {
               <span className={`${styles.letterBadge} ${styles.letterBadgeA}`}>A</span>
               방금 분석한 제품
             </p>
-            <p className={styles.productName}>{analyzedProduct.name}</p>
+            <p className={styles.productName}>{analyzedProduct?.name ?? "분석한 제품이 없어요."}</p>
           </section>
 
           {/* B: 저장한 제품 / 직접 입력 */}
@@ -143,10 +194,14 @@ export default function ComparisonContent() {
                 <div className={styles.selectBox}>
                   <select
                     value={selectedProductId}
-                    onChange={(e) => handleProductChange(Number(e.target.value))}
+                    onChange={(e) => handleProductChange(e.target.value)}
                     className={styles.select}
                     aria-label="비교할 저장 제품 선택"
                   >
+                    <option value="">
+                      {isLoading ? "저장한 제품을 불러오는 중..." : "비교할 제품을 선택해 주세요."}
+                    </option>
+
                     {savedProducts.map((product) => (
                       <option key={product.id} value={product.id}>
                         {product.product_name} ({product.category})
@@ -203,12 +258,16 @@ export default function ComparisonContent() {
               {/* 공통 성분 */}
               <section className={`${styles.card} ${styles.resultCard} ${styles.resultCardCommon}`}>
                 <div className={`${styles.resultHead} ${styles.resultHeadCommon}`}>
-                  <span className={styles.checkBox}>
-                    <FiCheck size={13} aria-hidden />
-                  </span>
-                  <h3 className={styles.resultTitle}>
-                    공통 성분 <span className={styles.resultCountInline}>{result.common.length}</span>
-                  </h3>
+                  <div className={styles.resultTitleRow}>
+                    <span className={styles.checkBox}>
+                      <FiCheck size={13} aria-hidden />
+                    </span>
+                    <h3 className={styles.resultTitle}>공통 성분</h3>
+                  </div>
+                  <p className={`${styles.resultCount} ${styles.resultCountCommon}`}>
+                    {result.common.length}
+                    <span className={styles.resultUnit}>개</span>
+                  </p>
                 </div>
                 <p className={styles.resultDesc}>두 제품의 전성분에 모두 표기된 성분</p>
 
@@ -239,32 +298,74 @@ export default function ComparisonContent() {
               </section>
 
               {/* A에만 있는 성분 */}
-              <section className={`${styles.card} ${styles.resultCard}`}>
-                <div className={styles.resultHead}>
-                  <span className={`${styles.letterBadge} ${styles.letterBadgeA}`}>A</span>
-                  <h3 className={styles.resultTitle}>‘{analyzedProduct.name}’에만 표기된 성분</h3>
-                  <span className={styles.resultCount}>{result.onlyA.length}</span>
+              <section className={`${styles.card} ${styles.resultCard} ${styles.resultCardA}`}>
+                <div className={`${styles.resultHead} ${styles.resultHeadA}`}>
+                  <div className={styles.resultTitleRow}>
+                    <span className={`${styles.letterBadge} ${styles.letterBadgeA}`}>A</span>
+                    <h3 className={styles.resultTitle}>‘{analyzedProduct?.name ?? "A 제품"}’에만 표기된 성분</h3>
+                  </div>
+                  <p className={styles.resultCount}>
+                    {result.onlyA.length}
+                    <span className={styles.resultUnit}>개</span>
+                  </p>
                 </div>
                 <p className={styles.resultDesc}>방금 분석한 제품</p>
-                {result.onlyA.length === 0 ? (
-                  <p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>
-                ) : (
-                  renderChips(result.onlyA, false)
+                {result.onlyA.length === 0 ? (<p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>) : (renderChips(visibleOnlyA, false))}
+                {hiddenOnlyACount > 0 && (
+                  <button
+                    type="button"
+                    className={styles.moreButton}
+                    onClick={() => setIsOnlyAExpanded((prev) => !prev)}
+                    aria-expanded={isOnlyAExpanded}
+                  >
+                    {isOnlyAExpanded ? (
+                      <>
+                        접기 <FiChevronUp size={13} aria-hidden />
+                      </>
+                    ) : (
+                      <>
+                        더보기 ( +{hiddenOnlyACount} ) <FiChevronDown size={13} aria-hidden />
+                      </>
+                    )}
+                  </button>
                 )}
               </section>
 
               {/* B에만 있는 성분 */}
-              <section className={`${styles.card} ${styles.resultCard}`}>
-                <div className={styles.resultHead}>
-                  <span className={`${styles.letterBadge} ${styles.letterBadgeB}`}>B</span>
-                  <h3 className={styles.resultTitle}>‘{compareProduct.name}’에만 표기된 성분</h3>
-                  <span className={styles.resultCount}>{result.onlyB.length}</span>
+              <section className={`${styles.card} ${styles.resultCard} ${styles.resultCardB}`}>
+                <div className={`${styles.resultHead} ${styles.resultHeadB}`}>
+                  <div className={styles.resultTitleRow}>
+                    <span className={`${styles.letterBadge} ${styles.letterBadgeB}`}>B</span>
+                    <h3 className={styles.resultTitle}>‘{compareProduct.name}’에만 표기된 성분</h3>
+                  </div>
+                  <p className={styles.resultCount}>
+                    {result.onlyB.length}
+                    <span className={styles.resultUnit}>개</span>
+                  </p>
                 </div>
                 <p className={styles.resultDesc}>{inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}</p>
                 {result.onlyB.length === 0 ? (
                   <p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>
                 ) : (
-                  renderChips(result.onlyB, false)
+                  renderChips(visibleOnlyB, false)
+                )}
+                {hiddenOnlyBCount > 0 && (
+                  <button
+                    type="button"
+                    className={styles.moreButton}
+                    onClick={() => setIsOnlyBExpanded((prev) => !prev)}
+                    aria-expanded={isOnlyBExpanded}
+                  >
+                    {isOnlyBExpanded ? (
+                      <>
+                        접기 <FiChevronUp size={13} aria-hidden />
+                      </>
+                    ) : (
+                      <>
+                        더보기 ( +{hiddenOnlyBCount} ) <FiChevronDown size={13} aria-hidden />
+                      </>
+                    )}
+                  </button>
                 )}
               </section>
             </div>
