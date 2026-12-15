@@ -11,7 +11,7 @@ import ConsumerChemIngrInfo from "./components/ConsumerChemIngrInfo";
 import { useUser } from "@/utils/user/AuthProvider";
 import { extractFromImage } from "@/utils/ocr";
 import { useRouter } from "next/navigation";
-import { addItem } from "@/utils/sessionController";
+import { addItem, removeItem } from "@/utils/sessionController";
 
 export default function Page() {
 
