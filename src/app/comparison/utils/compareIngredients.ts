@@ -1,7 +1,7 @@
 // 입력한 성분 문자열을 배열로 변환
 export function parseIngredients(text: string): string[] {
   const list = text
-    .split(/[,\n]/)
+    .split(/(?<!\d),|,(?!\d)|\n/)
     .map((item) => item.trim())
     .filter(Boolean);
 
