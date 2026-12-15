@@ -22,15 +22,11 @@ function getDefaultAvatar(userId: string) {
 }
 
 async function HeaderAuth() {
-
   const user = await getUser();
   const nickname = user?.user_metadata.nickname
 
-  // TODO: 마이페이지 담당자와 프로필 이미지 저장 위치 및 데이터 키 협의 후 연동
-  // const profileImage: string | undefined = data.user?.user_metadata.profile_image
-  // const avatarSrc = profileImage || (user ? getDefaultAvatar(user.id) : DEFAULT_AVATARS[0])
-
-  const avatarSrc = user ? getDefaultAvatar(user.id) : DEFAULT_AVATARS[0];
+  const profileImage: string | undefined = user?.user_metadata.profile_image ?? undefined;
+  const avatarSrc = profileImage || (user ? getDefaultAvatar(user.id) : DEFAULT_AVATARS[0]);
 
   return (
     <div className="flex gap-2">
