@@ -9,7 +9,7 @@ import IngredientChip from "./IngredientChip";
 import MemoPanel from "./MemoPanel";
 import ComparisonSummary from "./ComparisonSummary";
 import type { Product, IngredientMemo, InputMode } from "../types";
-import { ANALYZED_PRODUCT, SAVED_PRODUCTS, MY_MEMOS, UNVERIFIED_INGREDIENTS } from "../data/mockData";
+import { ANALYZED_PRODUCT, MY_MEMOS, UNVERIFIED_INGREDIENTS } from "../data/mockData";
 import { parseIngredients, compareIngredients } from "../utils/compareIngredients";
 import { useUser } from "@/utils/user/AuthProvider";
 import type { InterestProduct } from "@/types/interest";
@@ -32,7 +32,7 @@ export default function ComparisonContent() {
   const [savedProducts, setSavedProducts] = useState<InterestProduct[]>([]);
 
   const [inputMode, setInputMode] = useState<InputMode>("select");
-  const [selectedProductId, setSelectedProductId] = useState<number>(SAVED_PRODUCTS[0].id);
+  const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [manualName, setManualName] = useState<string>("");
   const [manualIngredients, setManualIngredients] = useState<string>("");
   const [isCommonExpanded, setIsCommonExpanded] = useState<boolean>(false);
@@ -53,14 +53,28 @@ export default function ComparisonContent() {
   const compareProduct: Product = useMemo(() => {
     if (inputMode === "manual") {
       return {
-        id: 0,
+        id: "",
         name: manualName.trim() || "직접 입력한 제품",
         category: "",
         ingredients: parseIngredients(manualIngredients),
       };
     }
-    return SAVED_PRODUCTS.find((product) => product.id === selectedProductId) ?? SAVED_PRODUCTS[0];
-  }, [inputMode, selectedProductId, manualName, manualIngredients]);
+    const selectedProduct =  savedProducts.find((product) => product.id === selectedProductId);
+    if(!selectedProduct){
+      return {
+        id: "",
+        name: "",
+        category: "",
+        ingredients:[]
+      }
+    }
+    return {
+      id: selectedProduct.id,
+      name: selectedProduct.product_name,
+      category: selectedProduct.category,
+      ingredients: parseIngredients(selectedProduct.ingredient_list ?? ""),
+    };
+    }, [inputMode, selectedProductId, manualName, manualIngredients, savedProducts]);
 
   const result = useMemo(
     () => compareIngredients(analyzedProduct.ingredients, compareProduct.ingredients),
@@ -71,7 +85,7 @@ export default function ComparisonContent() {
   const visibleCommon = isCommonExpanded ? result.common : result.common.slice(0, COMMON_PREVIEW_COUNT);
   const hiddenCommonCount = result.common.length - COMMON_PREVIEW_COUNT;
 
-  const handleProductChange = (id: number) => {
+  const handleProductChange = (id: string) => {
     setSelectedProductId(id);
     setIsCommonExpanded(false);
     setOpenMemoIngredient(null);
@@ -143,10 +157,14 @@ export default function ComparisonContent() {
                 <div className={styles.selectBox}>
                   <select
                     value={selectedProductId}
-                    onChange={(e) => handleProductChange(Number(e.target.value))}
+                    onChange={(e) => handleProductChange(e.target.value)}
                     className={styles.select}
                     aria-label="비교할 저장 제품 선택"
                   >
+                    <option value="">
+                      비교할 제품을 선택해 주세요.
+                    </option>
+
                     {savedProducts.map((product) => (
                       <option key={product.id} value={product.id}>
                         {product.product_name} ({product.category})

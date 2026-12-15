@@ -1,6 +1,6 @@
 // 제품 정보
 export interface Product {
-  id: number;
+  id: string;
   name: string;
   category: string;
   ingredients: string[];

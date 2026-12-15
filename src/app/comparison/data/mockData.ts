@@ -5,7 +5,7 @@ import type { Product, IngredientMemo } from "../types";
  * ------------------------------------------------------------------ */
 // A. 방금 분석한 제품 (나중에는 성분 분석 페이지에서 넘겨받음)
 export const ANALYZED_PRODUCT: Product = {
-  id: 100,
+  id: "100",
   name: "데일리 수분 토너 (리뉴얼)",
   category: "화장품",
   ingredients: [
@@ -27,7 +27,7 @@ export const ANALYZED_PRODUCT: Product = {
 // B. 내가 저장한 제품 목록
 export const SAVED_PRODUCTS: Product[] = [
   {
-    id: 1,
+    id: "1",
     name: "수분 진정 토너",
     category: "화장품",
     ingredients: [
@@ -45,7 +45,7 @@ export const SAVED_PRODUCTS: Product[] = [
     ],
   },
   {
-    id: 2,
+    id: "2",
     name: "데일리 장벽 크림",
     category: "화장품",
     ingredients: ["정제수", "글리세린", "세라마이드엔피", "판테놀", "스쿠알란", "부틸렌글라이콜", "1,2-헥산다이올", "향료"],
