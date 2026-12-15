@@ -9,7 +9,7 @@ import { isValidInterestId } from "@/utils/interest";
 export const instant = false;
 
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
-  return <Suspense fallback={<p role="status" className="p-10 text-center">제품을 불러오고 있어요.</p>}><ProductDetail params={params} /></Suspense>;
+  return <Suspense fallback={<main className="w-full flex-1"><p role="status" className="p-10 text-center">제품을 불러오고 있어요.</p></main>}><ProductDetail params={params} /></Suspense>;
 }
 
 async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
