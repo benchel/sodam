@@ -30,7 +30,8 @@ export default function ComparisonContent() {
 
   const analyzedProduct = ANALYZED_PRODUCT;
   const [savedProducts, setSavedProducts] = useState<InterestProduct[]>([]);
-
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string>("");
   const [inputMode, setInputMode] = useState<InputMode>("select");
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [manualName, setManualName] = useState<string>("");
@@ -41,14 +42,24 @@ export default function ComparisonContent() {
   const [isOnlyBExpanded, setIsOnlyBExpanded] = useState<boolean>(false);
 
   useEffect(() => {
-    fetch("/api/interest/list")
-      .then((response) => {
-        return response.json();
-      })
-      .then((data) => {
-        console.log(data);
+    const fetchProducts = async () => {
+      try {
+        const response = await fetch("/api/interest/list");
+        if (!response.ok) {
+          throw new Error("관심 제품을 불러오지 못했습니다.");
+        }
+        const data = await response.json();
+        // console.log(data); //test
         setSavedProducts(data);
-      });
+      } catch (error) {
+        console.error(error);
+        setError("관심 제품을 불러오지 못했습니다.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchProducts();
   }, []);
 
   // 비교할 B 제품 (목록에서 고르거나, 직접 입력하거나)
@@ -172,7 +183,7 @@ export default function ComparisonContent() {
                     aria-label="비교할 저장 제품 선택"
                   >
                     <option value="">
-                      비교할 제품을 선택해 주세요.
+                      {isLoading ? "저장한 제품을 불러오는 중..." : "비교할 제품을 선택해 주세요."}
                     </option>
 
                     {savedProducts.map((product) => (
