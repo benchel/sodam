@@ -9,20 +9,23 @@ import Image from "next/image";
 import CosmeticsChemIngrInfo from "./components/CosmeticsChemIngrInfo";
 import ConsumerChemIngrInfo from "./components/ConsumerChemIngrInfo";
 import { useUser } from "@/utils/user/AuthProvider";
-import { useRouter } from "next/router";
+import { extractFromImage } from "@/utils/ocr";
 
 export default function Page() {
-
 
     // 생활화학제품
     const [consumerChem, setConsumerChem] = useState<ConsumerChemicalIngr[]>([]);
     // 화장품(MFDS : 식품의약품안전처, KCIA : 대한화장품협회_성분)
     const [MFDS, setMFDS] = useState<CosmeticsChemicalIngr['MFDS']>(null);
     const [KCIA, setKCIA] = useState<CosmeticsChemicalIngr['KCIA']>(null);
-
+    // 이미지 로딩 상태
+    const [loading, setLoading] = useState(false);
+    
     // 검색 폼 데이터는 비제어 컴포넌트로 처리 
     const prdNameRef = useRef<HTMLInputElement>(null);
     const prdFullIngrRef = useRef<HTMLTextAreaElement>(null);
+    const fileRef = useRef<HTMLInputElement>(null);
+
     // 제품 분류
     const [prdCat, setPrdCat] = useState('화장품');
     // 제품 이름
@@ -143,6 +146,29 @@ export default function Page() {
 
     }
 
+
+     // 이미지로 검색하기
+     async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+         const file = e.target.files?.[0];
+         if (!file) return;
+         setLoading(true);    
+
+        try {
+            const result = await extractFromImage(file); // 아래 2번 또는 3번       // 빈 값만 채우기
+
+            if (prdFullIngrRef.current)
+            if (result.ingredients && !prdFullIngrRef.current.value) 
+                prdFullIngrRef.current.value = result.ingredients;
+        } catch (err) {
+            alert('이미지에서 성분을 읽지 못했어요. 직접 입력해 주세요.');
+            console.error(err);
+        } finally {
+            setLoading(false);
+            e.target.value = ''; // 같은 파일을 다시 선택해도 onChange가 발생하도록
+        }
+     }
+
+
     // 관심제품 등록하기 
     async function regInterestPrd() {
 
@@ -179,9 +205,9 @@ export default function Page() {
                 <Summary/>
                 <section className="flex flex-col md:flex-row border border-chartreuse-green-86 rounded-8">
                     <SearchForm 
-                        prdNameRef={prdNameRef} prdFullIngrRef={prdFullIngrRef} prdCat={prdCat}
+                        prdNameRef={prdNameRef} prdFullIngrRef={prdFullIngrRef} prdCat={prdCat} fileRef={fileRef} loading={loading}
                         handleSearch={handleAnalyze} handleCategory={handleCategory}
-                        handleReset={handleReset} handleTrial={handleTrial}
+                        handleReset={handleReset} handleTrial={handleTrial} handleFile={handleFile}
                     />
                     {analysed && 
                     <div className="md:flex-2 flex flex-col gap-[20] p-[28] border-r border-chartreuse-green-86 text-grey-17">
