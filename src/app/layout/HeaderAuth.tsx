@@ -1,9 +1,12 @@
+
 import { getUser } from "@/utils/supabase/getUser";
 import Image from "next/image";
 import Link from "next/link";
 import { LuUserRound } from "react-icons/lu";
 import LoginButton from "./LoginButton";
 import LogoutButton from "./LogoutButton";
+
+
 
 const DEFAULT_AVATARS = [
   "/images/avatars/avatar-1.svg",

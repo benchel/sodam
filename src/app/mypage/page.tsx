@@ -9,13 +9,12 @@ import { FaHeart, FaLeaf } from "react-icons/fa";
 import { createClient } from "@/utils/supabase/client";
 import styles from "./page.module.css";
 
-/* ------------------------------------------------------------------
- * 타입 정의
- * ------------------------------------------------------------------ */
+
+
 interface User {
   nickname: string;
   email: string;
-  profileImage: string | null; // null이면 기본 이미지(잎사귀 아이콘) 표시
+  profileImage: string | null;
 }
 
 interface FavoriteProduct {
@@ -33,10 +32,7 @@ interface IngredientMemo {
   createdAt: string;
 }
 
-/* ------------------------------------------------------------------
- * 임시 데이터 (나중에 API 연동 시 fetch 결과로 교체)
- * ------------------------------------------------------------------ */
-// 로그인 정보를 불러오기 전에 잠깐 보여 줄 빈 값
+
 const EMPTY_USER: User = {
   nickname: "",
   email: "",
@@ -55,9 +51,9 @@ const MOCK_MEMOS: IngredientMemo[] = [
 ];
 
 const ALLOWED_TYPES: string[] = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-const PROFILE_BUCKET = "profile-images"; // Supabase Storage 버킷 이름
-const supabase = createClient(); // 팀 공용 Supabase 연결 (src/utils/supabase/client.ts)
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const PROFILE_BUCKET = "profile-images";
+const supabase = createClient();
 
 export default function MyPage() {
   const router = useRouter();
@@ -68,7 +64,6 @@ export default function MyPage() {
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [isUploading, setIsUploading] = useState<boolean>(false);
 
-  // 페이지에 들어오면 로그인한 사람의 닉네임·이메일 불러오기
   useEffect(() => {
     async function loadUser() {
       const {
@@ -78,10 +73,10 @@ export default function MyPage() {
 
       setUser((prev) => ({
         ...prev,
-        nickname: loginUser.user_metadata?.nickname ?? "", // 회원가입·회원정보 변경 때 저장한 닉네임
+        nickname: loginUser.user_metadata?.nickname ?? "",
         email: loginUser.email ?? "",
       }));
-      setProfileImage(loginUser.user_metadata?.profile_image ?? null); // 저장해 둔 프로필 사진 (없으면 기본 이미지)
+      setProfileImage(loginUser.user_metadata?.profile_image ?? null);
     }
 
     loadUser();
@@ -90,7 +85,7 @@ export default function MyPage() {
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    e.target.value = ""; // 같은 파일을 다시 선택해도 onChange가 동작하도록
+    e.target.value = "";
     if (!file) return;
 
     if (!ALLOWED_TYPES.includes(file.type)) {
@@ -105,11 +100,9 @@ export default function MyPage() {
     setErrorMessage("");
     setIsUploading(true);
 
-    // 1) 겹치지 않는 파일 이름 만들기 (예: profiles/1733650000000-ab12cd.png)
     const extension = file.name.split(".").pop()?.toLowerCase() ?? "png";
     const filePath = `profiles/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
 
-    // 2) Supabase Storage 버킷에 업로드
     const { error } = await supabase.storage.from(PROFILE_BUCKET).upload(filePath, file, {
       cacheControl: "3600",
       contentType: file.type,
@@ -123,10 +116,8 @@ export default function MyPage() {
       return;
     }
 
-    // 3) 업로드한 파일의 공개 URL 가져와서 <img src>에 사용
     const { data } = supabase.storage.from(PROFILE_BUCKET).getPublicUrl(filePath);
 
-    // 4) 사진 주소를 로그인 정보(user_metadata.profile_image)에 저장 → 새로고침해도 유지됨
     const { error: saveError } = await supabase.auth.updateUser({
       data: { profile_image: data.publicUrl },
     });
@@ -140,14 +131,13 @@ export default function MyPage() {
     }
 
     setProfileImage(data.publicUrl);
-    router.refresh(); // 헤더의 프로필 사진도 새 사진으로 다시 그리기
+    router.refresh();
   };
 
   const handleResetImage = async () => {
     setErrorMessage("");
     setIsUploading(true);
 
-    // 저장된 사진 주소를 비워서 기본 이미지로 되돌리기
     const { error } = await supabase.auth.updateUser({
       data: { profile_image: null },
     });
@@ -161,27 +151,23 @@ export default function MyPage() {
     }
 
     setProfileImage(null);
-    router.refresh(); // 헤더의 프로필 사진도 기본 이미지로 다시 그리기
+    router.refresh();
   };
 
   const handleLogout = () => {
-    // TODO: 로그아웃 API 호출 후 메인으로 이동
     alert("로그아웃되었습니다.");
   };
 
   return (
     <>
-
       <main className={styles.main}>
         <div className={styles.container}>
-          {/* 페이지 타이틀 */}
           <div className={styles.pageHead}>
             <h1 className={styles.pageTitle}>마이페이지</h1>
             <p className={styles.pageDesc}>나의 관심 제품과 성분 메모를 한곳에서 관리해요.</p>
           </div>
 
           <div className={styles.layout}>
-            {/* ===================== 왼쪽: 프로필 카드 ===================== */}
             <aside className={`${styles.card} ${styles.profileCard}`}>
               <div className={styles.avatar}>
                 {profileImage ? (
@@ -239,9 +225,7 @@ export default function MyPage() {
               </button>
             </aside>
 
-            {/* ===================== 오른쪽: 콘텐츠 ===================== */}
             <div className={styles.content}>
-              {/* 통계 카드 */}
               <div className={styles.statGrid}>
                 <div className={`${styles.card} ${styles.statCard}`}>
                   <span className={styles.statLabel}>
@@ -257,7 +241,6 @@ export default function MyPage() {
                 </div>
               </div>
 
-              {/* 저장한 관심 제품 */}
               <section className={`${styles.card} ${styles.section}`}>
                 <div className={styles.sectionHead}>
                   <h2 className={styles.sectionTitle}>저장한 관심 제품</h2>
@@ -286,7 +269,6 @@ export default function MyPage() {
                 )}
               </section>
 
-              {/* 작성한 성분 메모 */}
               <section className={`${styles.card} ${styles.section}`}>
                 <div className={styles.sectionHead}>
                   <h2 className={styles.sectionTitle}>작성한 성분 메모</h2>
@@ -312,7 +294,6 @@ export default function MyPage() {
                 )}
               </section>
 
-              {/* 회원정보 변경 */}
               <section className={`${styles.card} ${styles.section} ${styles.editSection}`}>
                 <h2 className={styles.sectionTitle}>회원정보 변경</h2>
                 <p className={styles.editDesc}>
@@ -326,7 +307,6 @@ export default function MyPage() {
           </div>
         </div>
       </main>
-
     </>
   );
 }
