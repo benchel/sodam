@@ -37,6 +37,8 @@ export default function ComparisonContent() {
   const [manualIngredients, setManualIngredients] = useState<string>("");
   const [isCommonExpanded, setIsCommonExpanded] = useState<boolean>(false);
   const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
+  const [isOnlyAExpanded, setIsOnlyAExpanded] = useState<boolean>(false);
+  const [isOnlyBExpanded, setIsOnlyBExpanded] = useState<boolean>(false);
 
   useEffect(() => {
     fetch("/api/interest/list")
@@ -85,9 +87,17 @@ export default function ComparisonContent() {
   const visibleCommon = isCommonExpanded ? result.common : result.common.slice(0, COMMON_PREVIEW_COUNT);
   const hiddenCommonCount = result.common.length - COMMON_PREVIEW_COUNT;
 
+  const visibleOnlyA = isOnlyAExpanded ? result.onlyA : result.onlyA.slice(0, COMMON_PREVIEW_COUNT);
+  const hiddenOnlyACount = result.onlyA.length - COMMON_PREVIEW_COUNT;
+
+  const visibleOnlyB = isOnlyBExpanded ? result.onlyB : result.onlyB.slice(0, COMMON_PREVIEW_COUNT);
+  const hiddenOnlyBCount = result.onlyB.length - COMMON_PREVIEW_COUNT;
+
   const handleProductChange = (id: string) => {
     setSelectedProductId(id);
     setIsCommonExpanded(false);
+    setIsOnlyAExpanded(false);
+    setIsOnlyBExpanded(false);
     setOpenMemoIngredient(null);
   };
 
@@ -221,12 +231,16 @@ export default function ComparisonContent() {
               {/* 공통 성분 */}
               <section className={`${styles.card} ${styles.resultCard} ${styles.resultCardCommon}`}>
                 <div className={`${styles.resultHead} ${styles.resultHeadCommon}`}>
-                  <span className={styles.checkBox}>
-                    <FiCheck size={13} aria-hidden />
-                  </span>
-                  <h3 className={styles.resultTitle}>
-                    공통 성분 <span className={styles.resultCountInline}>{result.common.length}</span>
-                  </h3>
+                  <div className={styles.resultTitleRow}>
+                    <span className={styles.checkBox}>
+                      <FiCheck size={13} aria-hidden />
+                    </span>
+                    <h3 className={styles.resultTitle}>공통 성분</h3>
+                  </div>
+                  <p className={`${styles.resultCount} ${styles.resultCountCommon}`}>
+                    {result.common.length}
+                    <span className={styles.resultUnit}>개</span>
+                  </p>
                 </div>
                 <p className={styles.resultDesc}>두 제품의 전성분에 모두 표기된 성분</p>
 
@@ -257,32 +271,74 @@ export default function ComparisonContent() {
               </section>
 
               {/* A에만 있는 성분 */}
-              <section className={`${styles.card} ${styles.resultCard}`}>
-                <div className={styles.resultHead}>
-                  <span className={`${styles.letterBadge} ${styles.letterBadgeA}`}>A</span>
-                  <h3 className={styles.resultTitle}>‘{analyzedProduct.name}’에만 표기된 성분</h3>
-                  <span className={styles.resultCount}>{result.onlyA.length}</span>
+              <section className={`${styles.card} ${styles.resultCard} ${styles.resultCardA}`}>
+                <div className={`${styles.resultHead} ${styles.resultHeadA}`}>
+                  <div className={styles.resultTitleRow}>
+                    <span className={`${styles.letterBadge} ${styles.letterBadgeA}`}>A</span>
+                    <h3 className={styles.resultTitle}>‘{analyzedProduct.name}’에만 표기된 성분</h3>
+                  </div>
+                  <p className={styles.resultCount}>
+                    {result.onlyA.length}
+                    <span className={styles.resultUnit}>개</span>
+                  </p>
                 </div>
                 <p className={styles.resultDesc}>방금 분석한 제품</p>
-                {result.onlyA.length === 0 ? (
-                  <p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>
-                ) : (
-                  renderChips(result.onlyA, false)
+                {result.onlyA.length === 0 ? (<p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>) : (renderChips(visibleOnlyA, false))}
+                {hiddenOnlyACount > 0 && (
+                  <button
+                    type="button"
+                    className={styles.moreButton}
+                    onClick={() => setIsOnlyAExpanded((prev) => !prev)}
+                    aria-expanded={isOnlyAExpanded}
+                  >
+                    {isOnlyAExpanded ? (
+                      <>
+                        접기 <FiChevronUp size={13} aria-hidden />
+                      </>
+                    ) : (
+                      <>
+                        더보기 ( +{hiddenOnlyACount} ) <FiChevronDown size={13} aria-hidden />
+                      </>
+                    )}
+                  </button>
                 )}
               </section>
 
               {/* B에만 있는 성분 */}
-              <section className={`${styles.card} ${styles.resultCard}`}>
-                <div className={styles.resultHead}>
-                  <span className={`${styles.letterBadge} ${styles.letterBadgeB}`}>B</span>
-                  <h3 className={styles.resultTitle}>‘{compareProduct.name}’에만 표기된 성분</h3>
-                  <span className={styles.resultCount}>{result.onlyB.length}</span>
+              <section className={`${styles.card} ${styles.resultCard} ${styles.resultCardB}`}>
+                <div className={`${styles.resultHead} ${styles.resultHeadB}`}>
+                  <div className={styles.resultTitleRow}>
+                    <span className={`${styles.letterBadge} ${styles.letterBadgeB}`}>B</span>
+                    <h3 className={styles.resultTitle}>‘{compareProduct.name}’에만 표기된 성분</h3>
+                  </div>
+                  <p className={styles.resultCount}>
+                    {result.onlyB.length}
+                    <span className={styles.resultUnit}>개</span>
+                  </p>
                 </div>
                 <p className={styles.resultDesc}>{inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}</p>
                 {result.onlyB.length === 0 ? (
                   <p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>
                 ) : (
-                  renderChips(result.onlyB, false)
+                  renderChips(visibleOnlyB, false)
+                )}
+                {hiddenOnlyBCount > 0 && (
+                  <button
+                    type="button"
+                    className={styles.moreButton}
+                    onClick={() => setIsOnlyBExpanded((prev) => !prev)}
+                    aria-expanded={isOnlyBExpanded}
+                  >
+                    {isOnlyBExpanded ? (
+                      <>
+                        접기 <FiChevronUp size={13} aria-hidden />
+                      </>
+                    ) : (
+                      <>
+                        더보기 ( +{hiddenOnlyBCount} ) <FiChevronDown size={13} aria-hidden />
+                      </>
+                    )}
+                  </button>
                 )}
               </section>
             </div>
