@@ -23,6 +23,8 @@ export default function Page() {
     const [KCIA, setKCIA] = useState<CosmeticsChemicalIngr['KCIA']>(null);
     // 이미지 로딩 상태
     const [loading, setLoading] = useState(false);
+    // 에러 메세지
+    const [error, setError] = useState('');
     
     // 검색 폼 데이터는 비제어 컴포넌트로 처리 
     const prdNameRef = useRef<HTMLInputElement>(null);
@@ -116,10 +118,33 @@ export default function Page() {
 
     // 화장품 > 성분 조회
     async function cosmetics(keyword:string) {
-        const res = await fetch(`/api/chemicals/cosmetics?keyword=${encodeURIComponent(keyword)}`);
-        const obj = await res.json();
-        setMFDS(obj.data.mfds);
-        setKCIA(obj.data.kcia);
+
+        // 이전 결과와 에러 초기화
+        setError('');
+        setMFDS(null);
+        setKCIA(null);
+
+        try {
+            const res = await fetch(`/api/chemicals/cosmetics?keyword=${encodeURIComponent(keyword)}`);
+
+            // fetch는 404, 500 응답에서는 catch로 가지 않으므로 직접 확인
+            if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
+
+            const { data } = await res.json();
+
+            if (!data?.mfds) {
+                setError(`${keyword}에 대한 데이터를 찾지 못했습니다.`);
+                return;
+            }
+
+            setMFDS(data.mfds);
+            setKCIA(data.kcia);
+        } catch (error) {
+            console.error(error);
+            setError('성분 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
+        }     
+
+
     }
 
     // 분류 변경 핸들링 
@@ -139,6 +164,7 @@ export default function Page() {
         setSelectedIngr(null);
         setAnalysed(false);
 
+        setError('');
         setMFDS(null);
         setKCIA(null);
         setConsumerChem([]);
@@ -290,7 +316,8 @@ export default function Page() {
                             </ul>
                         </div>
                         
-                        
+                        {error && <div role="alert" className="text-red-500">{error}</div>}
+
                         {MFDS && <CosmeticsChemIngrInfo mfds={MFDS} kcia={KCIA}/>}
                     
                         {consumerChem && <ConsumerChemIngrInfo consumerChem={consumerChem}/>}
