@@ -8,6 +8,7 @@ import type { InterestProduct } from "@/types/interest";
 import { createClient } from "@/utils/supabase/client";
 import { formatRegistrationDate } from "@/utils/interest";
 import DeleteToast, { consumeDeletedProduct } from "./DeleteToast";
+import PageLoading from "@/app/components/PageLoading";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 
 type ListState =
@@ -156,7 +157,7 @@ export default function FavoritesClient() {
         </div>
         <Link href="/analysis" className={buttonClass}><LuSearch size={18} aria-hidden="true" />새 제품 분석하기</Link>
       </div>
-      {state.status === "loading" && <p role="status" className="py-10 text-center text-grey-39">관심 제품을 불러오고 있어요.</p>}
+      {state.status === "loading" && <PageLoading section size={48} message="관심 제품을 불러오고 있어요." />}
       {state.status === "unauthorized" && <div className="rounded-lg border border-chartreuse-green-86 p-8 text-center"><p className="text-grey-17">관심 제품을 보려면 로그인이 필요해요.</p><Link href="/sign-in?next=%2Fmypage%2Ffavorites" className="mt-4 inline-block font-semibold text-chartreuse-green-37 underline underline-offset-4">로그인하기</Link></div>}
       {state.status === "error" && <div role="alert" className="rounded-lg border border-chartreuse-green-86 p-8 text-center"><p className="text-grey-17">관심 제품을 불러오지 못했어요.</p><button type="button" className="mt-4 font-semibold text-chartreuse-green-37 underline underline-offset-4" onClick={() => { setState({ status: "loading" }); setAttempt((value) => value + 1); }}>다시 시도하기</button></div>}
       {deleteError && <p role="alert" className="mb-4 text-sm text-red-51">{deleteError}</p>}

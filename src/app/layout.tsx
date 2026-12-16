@@ -29,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <AuthProvider>
         <Header />
-        {children}
+        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
         <Footer />
         </AuthProvider>
       </body>

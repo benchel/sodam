@@ -9,6 +9,7 @@ import { createClient } from "@/utils/supabase/client";
 import type { InterestProduct } from "@/types/interest";
 import { formatRegistrationDate, parseIngredients } from "@/utils/interest";
 import { rememberDeletedProduct } from "../DeleteToast";
+import PageLoading from "@/app/components/PageLoading";
 import DeleteConfirmModal from "../DeleteConfirmModal";
 
 export default function DetailClient({ product: initialProduct, ownerId }: { product: InterestProduct; ownerId: string }) {
@@ -66,7 +67,7 @@ export default function DetailClient({ product: initialProduct, ownerId }: { pro
     } catch { if (!controller.signal.aborted) setError("연결을 확인하고 다시 시도해 주세요."); }
     finally { if (request.current === controller) { request.current = null; setDeleting(false); setConfirming(false); } }
   }
-  if (!authorized || verified.status === "loading") return <p role="status" className="w-full flex-1 p-10 text-center text-grey-39">제품을 확인하고 있어요.</p>;
+  if (!authorized || verified.status === "loading") return <PageLoading message="제품을 확인하고 있어요." />;
   if (verified.status === "missing") return <main className="w-full flex-1 p-10 text-center"><p>제품을 찾을 수 없어요.</p><Link href="/mypage/favorites" className="mt-4 inline-block text-chartreuse-green-37 underline">관심 제품 목록으로</Link></main>;
   if (verified.status === "error") return <main className="w-full flex-1 p-10 text-center"><p role="alert">제품을 확인하지 못했어요.</p><button type="button" className="mt-4 text-chartreuse-green-37 underline" onClick={() => setAttempt((value) => value + 1)}>다시 시도하기</button></main>;
   const product = verified.product;
