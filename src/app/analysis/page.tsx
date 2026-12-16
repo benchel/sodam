@@ -13,6 +13,7 @@ import { extractFromImage } from "@/utils/ocr";
 import { useRouter } from "next/navigation";
 import { addItem, removeItem } from "@/utils/sessionController";
 import IngredientMemo from "./components/IngredientMemo";
+import PageLoading from "../components/PageLoading";
 
 export default function Page() {
 
@@ -23,7 +24,7 @@ export default function Page() {
     // 화장품(MFDS : 식품의약품안전처, KCIA : 대한화장품협회_성분)
     const [MFDS, setMFDS] = useState<CosmeticsChemicalIngr['MFDS']>(null);
     const [KCIA, setKCIA] = useState<CosmeticsChemicalIngr['KCIA']>(null);
-    // 이미지 로딩 상태
+    // 로딩 상태
     const [loading, setLoading] = useState(false);
     // 에러 메세지
     const [error, setError] = useState('');
@@ -60,7 +61,6 @@ export default function Page() {
             case '화장품' : cosmetics(keyword); break;
             case '생활화학제품' : consumer(keyword); break;
         }
-        
     }
 
     // 분석하기
@@ -113,6 +113,7 @@ export default function Page() {
         // 이전 결과와 에러 초기화
         setError('');
         setConsumerChem([]);
+        setLoading(true);
 
         try {
             const res = await fetch(`/api/chemicals/consumer?keyword=${encodeURIComponent(keyword)}`);
@@ -131,6 +132,8 @@ export default function Page() {
         } catch (error) {
             console.error(error);
             setError('성분 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -140,6 +143,7 @@ export default function Page() {
         setError('');
         setContainsKeyword('');
         setConsumerChem([]);
+        setLoading(true);
 
         try {
             const res = await fetch(`/api/chemicals/consumer/contains?keyword=${encodeURIComponent(keyword)}`);
@@ -156,6 +160,8 @@ export default function Page() {
         } catch (error) {
             console.error(error);
             setError('성분 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -167,6 +173,7 @@ export default function Page() {
         setError('');
         setMFDS(null);
         setKCIA(null);
+        setLoading(true);
 
         try {
             const res = await fetch(`/api/chemicals/cosmetics?keyword=${encodeURIComponent(keyword)}`);
@@ -186,7 +193,9 @@ export default function Page() {
         } catch (error) {
             console.error(error);
             setError('성분 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
-        }     
+        }  finally {
+            setLoading(false);
+        }
 
 
     }
@@ -360,21 +369,25 @@ export default function Page() {
                                 )}
                             </ul>
                         </div>
+
+                        {loading ? (<PageLoading/>) :
+                            <>
+                            {error && <div role="alert" className="text-red-500">{error}</div>}
+
+                            {MFDS && <CosmeticsChemIngrInfo mfds={MFDS} kcia={KCIA}/>}
+
+                            {containsKeyword &&
+                            <button type="button" onClick={() => containsConsumer(containsKeyword)}
+                            className="self-start px-[16] py-[9] border border-grey-53 rounded-4 cursor-pointer">
+                                {`'${containsKeyword}' 포함 성분 검색`}
+                            </button>}
                         
-                        {error && <div role="alert" className="text-red-500">{error}</div>}
+                            {consumerChem && <ConsumerChemIngrInfo consumerChem={consumerChem}/>}
 
-                        {MFDS && <CosmeticsChemIngrInfo mfds={MFDS} kcia={KCIA}/>}
-
-                        {containsKeyword &&
-                        <button type="button" onClick={() => containsConsumer(containsKeyword)}
-                        className="self-start px-[16] py-[9] border border-grey-53 rounded-4 cursor-pointer">
-                            {`'${containsKeyword}' 포함 성분 검색`}
-                        </button>}
-                    
-                        {consumerChem && <ConsumerChemIngrInfo consumerChem={consumerChem}/>}
-
-                        {user && selectedIngr && <IngredientMemo ingredient={selectedIngr}/> }
-                    </div>                    
+                            {user && selectedIngr && <IngredientMemo ingredient={selectedIngr}/> }
+                            </>
+                        }
+                    </div>                  
                     }
                 </section>
             </div>
