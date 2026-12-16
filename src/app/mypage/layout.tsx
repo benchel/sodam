@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import LoginAlert from "./loginAlert";
+import PageLoading from "@/app/components/PageLoading";
 
 
 
@@ -15,7 +16,7 @@ export const instant = false;
 // 로그인 확인은 <Suspense> 안에서 해야 Next.js가 경고하지 않음
 export default function MyPageLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoading message="로그인 상태를 확인하고 있어요." />}>
       <AuthGate>{children}</AuthGate>
     </Suspense>
   );
