@@ -12,6 +12,7 @@ import { useUser } from "@/utils/user/AuthProvider";
 import { extractFromImage } from "@/utils/ocr";
 import { useRouter } from "next/navigation";
 import { addItem, removeItem } from "@/utils/sessionController";
+import IngredientMemo from "./components/IngredientMemo";
 
 export default function Page() {
 
@@ -294,7 +295,8 @@ export default function Page() {
                     
                         {consumerChem && <ConsumerChemIngrInfo consumerChem={consumerChem}/>}
 
-                    </div>
+                        {user && selectedIngr && <IngredientMemo ingredient={selectedIngr}/> }
+                    </div>                    
                     }
                 </section>
             </div>
