@@ -4,12 +4,27 @@ import { NextRequest, NextResponse } from "next/server";
 // 화장품 성분 검색
 export async function GET(req:NextRequest) { 
 
-    // 식약처(MFDS)
-    const url:string = process.env.COSMETICS_INGREDIENT_URL ?? '';
-    const key:string = process.env.COSMETICS_INGREDIENT_KEY ?? '';
     const keyword = req.nextUrl.searchParams.get("keyword")?.trim() ?? "";
 
     if (!keyword) return NextResponse.json([]);
+
+    const data = await Promise.all([searchCosmeticsInMFDS(keyword), searchCosmeticsInKCIA(keyword)])
+        .then((value) => { 
+            const [mfds, kcia] = value;
+            return { mfds, kcia };
+        })
+        .catch((err) => {
+            console.log(err);
+        });
+    
+    return NextResponse.json({data}); 
+}
+
+// 식약처(MFDS) 공공데이터로 화장품 성분 검색 검색
+async function searchCosmeticsInMFDS(keyword:string) {
+
+    const url:string = process.env.COSMETICS_INGREDIENT_URL ?? '';
+    const key:string = process.env.COSMETICS_INGREDIENT_KEY ?? '';
 
     const paramsObj  = {
         type : 'json'
@@ -20,18 +35,13 @@ export async function GET(req:NextRequest) {
     const searchParams = new URLSearchParams(paramsObj);
     const res = await fetch(`${url}?serviceKey=${key}&${searchParams}`);
     const obj = await res.json();
-    const mfds = obj.body.items[0];
+    const info = obj.body.items[0];
 
-    
-    // 대한화장품 협회(KCIA)
-    const kcia = await searchCosmeticsPurpose(keyword);
-
-    const data = { mfds, kcia };
-    
-    return NextResponse.json({data}); 
+    return info;
 }
 
-async function searchCosmeticsPurpose(keyword:string) {
+// 대한화장품 협회에서 화장품 성분 검색
+async function searchCosmeticsInKCIA(keyword:string) {
 
     // Korea Cosmetics Association 화장품 성분 목록 URL
     const KCIA_COSMETICS_INGREDIENT_LIST_URL = 'https://kcia.or.kr/cid/search/ingd_list.php';
