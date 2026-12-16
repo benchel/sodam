@@ -18,11 +18,15 @@ export default function Page() {
 
     // 생활화학제품
     const [consumerChem, setConsumerChem] = useState<ConsumerChemicalIngr[]>([]);
+    // 포함 검색에 사용할 키워드(빈 문자열이면 버튼 숨김)
+    const [containsKeyword, setContainsKeyword] = useState('');
     // 화장품(MFDS : 식품의약품안전처, KCIA : 대한화장품협회_성분)
     const [MFDS, setMFDS] = useState<CosmeticsChemicalIngr['MFDS']>(null);
     const [KCIA, setKCIA] = useState<CosmeticsChemicalIngr['KCIA']>(null);
     // 이미지 로딩 상태
     const [loading, setLoading] = useState(false);
+    // 에러 메세지
+    const [error, setError] = useState('');
     
     // 검색 폼 데이터는 비제어 컴포넌트로 처리 
     const prdNameRef = useRef<HTMLInputElement>(null);
@@ -50,6 +54,7 @@ export default function Page() {
         const keyword = val.replaceAll(' ', '');
 
         setSelectedIngr(keyword);
+        setContainsKeyword('');
         
         switch(prdCat) {
             case '화장품' : cosmetics(keyword); break;
@@ -105,21 +110,85 @@ export default function Page() {
 
     // 생활속화학제품 > 성분 조회
     async function consumer(keyword:string) {
-        const res = await fetch("/api/chemicals/consumer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" }, 
-        body: JSON.stringify({ keyword }),
-        });
-        const data = await res.json();
-        setConsumerChem(data);
+        // 이전 결과와 에러 초기화
+        setError('');
+        setConsumerChem([]);
+
+        try {
+            const res = await fetch(`/api/chemicals/consumer?keyword=${encodeURIComponent(keyword)}`);
+            if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
+
+            const data: ConsumerChemicalIngr[] = await res.json();
+
+            // 쿼리 결과가 없는 경우
+            if (data.length === 0) {
+                setError(`${keyword}와 일치하는 데이터를 찾지 못했습니다.\n'${keyword}'을(를) 포함하는 성분을 검색하시겠습니까?`);
+                setContainsKeyword(keyword);
+                return;
+            }
+
+            setConsumerChem(data);
+        } catch (error) {
+            console.error(error);
+            setError('성분 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
+        }
     }
+
+
+    // 생활화학제품 > 키워드를 포함하는 성분 조회
+    async function containsConsumer(keyword: string) {
+        setError('');
+        setContainsKeyword('');
+        setConsumerChem([]);
+
+        try {
+            const res = await fetch(`/api/chemicals/consumer/contains?keyword=${encodeURIComponent(keyword)}`);
+            if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
+
+            const data: ConsumerChemicalIngr[] = await res.json();
+
+            if (data.length === 0) {
+                setError(`'${keyword}'을(를) 포함하는 성분을 찾지 못했습니다.`);
+                return;
+            }
+
+            setConsumerChem(data);
+        } catch (error) {
+            console.error(error);
+            setError('성분 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
+        }
+    }
+
 
     // 화장품 > 성분 조회
     async function cosmetics(keyword:string) {
-        const res = await fetch(`/api/chemicals/cosmetics?keyword=${encodeURIComponent(keyword)}`);
-        const obj = await res.json();
-        setMFDS(obj.data.mfds);
-        setKCIA(obj.data.kcia);
+
+        // 이전 결과와 에러 초기화
+        setError('');
+        setMFDS(null);
+        setKCIA(null);
+
+        try {
+            const res = await fetch(`/api/chemicals/cosmetics?keyword=${encodeURIComponent(keyword)}`);
+
+            // fetch는 404, 500 응답에서는 catch로 가지 않으므로 직접 확인
+            if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
+
+            const { data } = await res.json();
+
+            if (!data?.mfds) {
+                setError(`${keyword}에 대한 데이터를 찾지 못했습니다.`);
+                return;
+            }
+
+            setMFDS(data.mfds);
+            setKCIA(data.kcia);
+        } catch (error) {
+            console.error(error);
+            setError('성분 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
+        }     
+
+
     }
 
     // 분류 변경 핸들링 
@@ -139,9 +208,11 @@ export default function Page() {
         setSelectedIngr(null);
         setAnalysed(false);
 
+        setError('');
         setMFDS(null);
         setKCIA(null);
         setConsumerChem([]);
+        setContainsKeyword('');
         removeItem('product');
     }
 
@@ -290,8 +361,15 @@ export default function Page() {
                             </ul>
                         </div>
                         
-                        
+                        {error && <div role="alert" className="text-red-500">{error}</div>}
+
                         {MFDS && <CosmeticsChemIngrInfo mfds={MFDS} kcia={KCIA}/>}
+
+                        {containsKeyword &&
+                        <button type="button" onClick={() => containsConsumer(containsKeyword)}
+                        className="self-start px-[16] py-[9] border border-grey-53 rounded-4 cursor-pointer">
+                            {`'${containsKeyword}' 포함 성분 검색`}
+                        </button>}
                     
                         {consumerChem && <ConsumerChemIngrInfo consumerChem={consumerChem}/>}
 

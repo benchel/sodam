@@ -7,20 +7,12 @@ import { NextRequest, NextResponse } from "next/server";
 
 type ErrorBody = { error: string };
 
-// POST /api/chemicals/consumer  body: { keyword: string }
-// POST 외의 메서드는 Next가 자동으로 405를 응답한다
-export async function POST(
+// GET /api/chemicals/consumer?keyword=에탄올
+// GET 외의 메서드(HEAD, OPTIONS 제외)는 Next가 자동으로 405를 응답한다
+export async function GET(
   req: NextRequest
 ): Promise<NextResponse<ConsumerChemicalIngr[] | ErrorBody>> {
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "invalid JSON body" }, { status: 400 });
-  }
-
-  const raw = (body as { keyword?: unknown } | null)?.keyword;
-  const keyword = typeof raw === "string" ? raw.trim() : "";
+  const keyword = req.nextUrl.searchParams.get("keyword")?.trim() ?? "";
   if (!keyword) return NextResponse.json([]);
 
   // 파라미터 바인딩으로 쿼리 실행
@@ -42,11 +34,11 @@ export async function POST(
           from chemical c
           left join chemical_hazardous_info chi
                 on chi.cas_num = c.cas_num
-          where c.kr_name like '%' || $1 || '%' 
+          where c.kr_name = $1 
             and c.cas_num <> '-'
       ) res
       left join lateral (
-          select string_agg(coalesce(hr.word, '-'),     '|' order by t.ord) as hazardous_words
+          select string_agg(coalesce(hr.word, '-'), '|' order by t.ord) as hazardous_words
               , string_agg(coalesce(hr.category, '-'), '|' order by t.ord) as hazardous_category
           from unnest(string_to_array(res.condes, ',')) with ordinality as t(code, ord)
           left join hazardous_risk hr
