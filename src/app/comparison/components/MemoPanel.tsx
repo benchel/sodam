@@ -1,5 +1,5 @@
 import styles from "../page.module.css";
-import type { IngredientMemo } from "./ComparisonContent";
+import type { IngredientMemo } from "../types";
 
 /* ------------------------------------------------------------------
  * 성분 메모 펼침
