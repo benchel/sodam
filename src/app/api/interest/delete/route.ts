@@ -4,7 +4,7 @@ import { getUser } from "@/utils/supabase/getUser";
 
 const headers = { "Cache-Control": "private, no-store" };
 
-export async function POST(request: Request) {
+export async function DELETE(request: Request) {
   try {
     const user = await getUser();
     if (!user) return Response.json({ error: "로그인이 필요합니다." }, { status: 401, headers });
