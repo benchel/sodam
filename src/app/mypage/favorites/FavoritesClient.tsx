@@ -8,6 +8,7 @@ import type { InterestProduct } from "@/types/interest";
 import { createClient } from "@/utils/supabase/client";
 import { formatRegistrationDate } from "@/utils/interest";
 import DeleteToast, { consumeDeletedProduct } from "./DeleteToast";
+import DeleteConfirmModal from "./DeleteConfirmModal";
 
 type ListState =
   | { status: "loading" }
@@ -28,6 +29,9 @@ export default function FavoritesClient() {
   const lastUserId = useRef<string | null | undefined>(undefined);
   const activeRequest = useRef<AbortController | null>(null);
   const deleteRequest = useRef<AbortController | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [focusOwner, setFocusOwner] = useState<{ owner: string } | null>(null);
+  const [selection, setSelection] = useState<{ product: InterestProduct; owner: string } | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [toast, setToast] = useState<number | null>(null);
@@ -49,6 +53,8 @@ export default function FavoritesClient() {
       deleteRequest.current?.abort();
       deleteRequest.current = null;
       setDeleting(null);
+      setSelection(null);
+      setFocusOwner(null);
       setDeleteError("");
       setState(nextUserId ? { status: "loading" } : { status: "unauthorized" });
       setAuthReady(true);
@@ -64,7 +70,7 @@ export default function FavoritesClient() {
   }, []);
 
   // Activity가 페이지를 숨길 때 이전 사용자의 목록을 지운다.
-  useLayoutEffect(() => () => { setState({ status: "loading" }); setToast(null); }, []);
+  useLayoutEffect(() => () => { setState({ status: "loading" }); setToast(null); setSelection(null); setFocusOwner(null); }, []);
 
   useEffect(() => {
     if (!authReady || !userId.current) return;
@@ -90,16 +96,25 @@ export default function FavoritesClient() {
     return () => { controller.abort(); if (activeRequest.current === controller) activeRequest.current = null; };
   }, [attempt, authReady]);
 
-  async function removeProduct(product: InterestProduct) {
-    if (deleteRequest.current || !userId.current || !window.confirm(`“${product.product_name}”을(를) 관심 제품에서 삭제할까요?`)) return;
+  useEffect(() => {
+    if (!focusOwner || selection) return;
+    const frame = requestAnimationFrame(() => {
+      if (userId.current === focusOwner.owner) headingRef.current?.focus();
+      setFocusOwner(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusOwner, selection]);
+
+  async function removeProduct() {
+    if (!selection || deleteRequest.current || userId.current !== selection.owner || state.status !== "ready" || !state.products.some((item) => item.id === selection.product.id)) return;
+    const { product, owner } = selection;
     const controller = new AbortController();
-    const owner = userId.current;
     deleteRequest.current = controller;
     setDeleting(product.id);
     setDeleteError("");
     try {
       const response = await fetch("/api/interest/delete", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "DELETE", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: product.id }), signal: controller.signal,
       });
       if (controller.signal.aborted || userId.current !== owner) return;
@@ -114,12 +129,13 @@ export default function FavoritesClient() {
         setDeleteError("삭제하지 못했어요. 잠시 후 다시 시도해 주세요.");
       } else {
         setToast((previous) => (previous ?? 0) + 1);
+        setFocusOwner({ owner });
         setState((current) => current.status === "ready" ? { ...current, products: current.products.filter((item) => item.id !== product.id) } : current);
       }
     } catch {
       if (!controller.signal.aborted && userId.current === owner) setDeleteError("연결을 확인하고 다시 시도해 주세요.");
     } finally {
-      if (deleteRequest.current === controller) { deleteRequest.current = null; setDeleting(null); }
+      if (deleteRequest.current === controller) { deleteRequest.current = null; setDeleting(null); setSelection(null); }
     }
   }
 
@@ -135,7 +151,7 @@ export default function FavoritesClient() {
     <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-10 sm:px-8 sm:pb-16">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-grey-17">관심 제품</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold text-grey-17">관심 제품</h1>
           <p className="mt-2 text-base text-grey-39">즐겨찾기를 눌러 저장한 제품을 모아 보고, 다른 제품과 비교할 수 있어요.</p>
         </div>
         <Link href="/analysis" className={buttonClass}><LuSearch size={18} aria-hidden="true" />새 제품 분석하기</Link>
@@ -158,10 +174,11 @@ export default function FavoritesClient() {
         {filtered.length === 0 ? <p className="rounded-lg border border-chartreuse-green-86 p-10 text-center text-grey-39">선택한 분류에 저장된 제품이 없어요.</p> : <ul className="divide-y divide-chartreuse-green-86 rounded-lg border border-chartreuse-green-86 bg-white">{filtered.map((product) => {
           return <li key={product.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
             <div className="min-w-0"><h2 className="break-keep [overflow-wrap:anywhere] text-lg font-bold text-chartreuse-green-19">{product.product_name}</h2><div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-grey-39"><span className="inline-flex items-center gap-1 rounded border border-chartreuse-green-86 px-2 py-1 text-xs font-semibold text-grey-17">{(product.category === "화장품" || product.category === "생활화학제품") && <Image src={product.category === "화장품" ? "/images/water-drop.svg" : "/images/empty-home.svg"} width={18} height={18} alt="" aria-hidden="true" />}{product.category}</span><span>{product.ingredient_list?.trim() ? "성분 정보 있음" : "성분 정보 없음"}</span><span>{formatRegistrationDate(product.created_at)}</span></div></div>
-            <div className="grid w-full grid-cols-2 gap-2 text-sm font-semibold sm:flex sm:w-auto"><Link href={`/mypage/favorites/${encodeURIComponent(product.id)}`} className="inline-flex min-h-11 items-center justify-center rounded border border-chartreuse-green-37 px-4 text-chartreuse-green-37 hover:bg-grey-94-2 active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37">상세 보기</Link><button type="button" disabled className="min-h-11 break-keep rounded border border-grey-53 px-2 text-grey-39 opacity-60 sm:px-4" title="비교하기 준비 중">비교하기 (준비 중)</button><button type="button" disabled={deleting !== null} onClick={() => void removeProduct(product)} aria-label={`${product.product_name} 관심 제품에서 ${deleting === product.id ? "삭제 중" : "삭제"}`} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded border border-red-51 px-4 text-red-51 enabled:hover:bg-red-51 enabled:hover:text-white enabled:active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-51 disabled:opacity-50 sm:col-span-1"><LuTrash2 size={16} aria-hidden="true" />{deleting === product.id ? "삭제 중..." : "삭제"}</button></div>
+            <div className="grid w-full grid-cols-2 gap-2 text-sm font-semibold sm:flex sm:w-auto"><Link href={`/mypage/favorites/${encodeURIComponent(product.id)}`} className="inline-flex min-h-11 items-center justify-center rounded border border-chartreuse-green-37 px-4 text-chartreuse-green-37 hover:bg-grey-94-2 active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37">상세 보기</Link><button type="button" disabled className="min-h-11 break-keep rounded border border-grey-53 px-2 text-grey-39 opacity-60 sm:px-4" title="비교하기 준비 중">비교하기 (준비 중)</button><button type="button" disabled={deleting !== null} onClick={() => { if (userId.current && !deleteRequest.current) { setFocusOwner(null); setSelection({ product, owner: userId.current }); } }} aria-label={`${product.product_name} 관심 제품에서 ${deleting === product.id ? "삭제 중" : "삭제"}`} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded border border-red-51 px-4 text-red-51 enabled:hover:bg-red-51 enabled:hover:text-white enabled:active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-51 disabled:opacity-50 sm:col-span-1"><LuTrash2 size={16} aria-hidden="true" />{deleting === product.id ? "삭제 중..." : "삭제"}</button></div>
           </li>;
         })}</ul>}
       </>)}
+      {selection && <DeleteConfirmModal productName={selection.product.product_name} busy={deleting !== null} onCancel={() => setSelection(null)} onConfirm={() => void removeProduct()} />}
       {toast !== null && <DeleteToast key={toast} message="관심 제품에서 삭제했어요." onClose={closeToast} />}
     </main>
   );
