@@ -7,17 +7,23 @@ export async function GET(req:NextRequest) {
     const keyword = req.nextUrl.searchParams.get("keyword")?.trim() ?? "";
 
     if (!keyword) return NextResponse.json([]);
-
-    const data = await Promise.all([searchCosmeticsInMFDS(keyword), searchCosmeticsInKCIA(keyword)])
-        .then((value) => { 
-            const [mfds, kcia] = value;
-            return { mfds, kcia };
-        })
-        .catch((err) => {
-            console.log(err);
-        });
     
-    return NextResponse.json({data}); 
+    const [mfds, kcia] = await Promise.allSettled([
+        searchCosmeticsInMFDS(keyword),
+        searchCosmeticsInKCIA(keyword),
+    ]);
+
+    // 식약처 조회가 실패하면 에러 상태 코드로 응답
+    if (mfds.status === 'rejected') {
+        return NextResponse.json({ message: '성분 조회에 실패했습니다.' }, { status: 502 });
+    }
+    
+    return NextResponse.json({
+        data: {
+            mfds: mfds.value ?? null,
+            kcia: kcia.status === 'fulfilled' ? kcia.value : null,
+        },
+    });
 }
 
 // 식약처(MFDS) 공공데이터로 화장품 성분 검색 검색
@@ -35,7 +41,7 @@ async function searchCosmeticsInMFDS(keyword:string) {
     const searchParams = new URLSearchParams(paramsObj);
     const res = await fetch(`${url}?serviceKey=${key}&${searchParams}`);
     const obj = await res.json();
-    const info = obj.body.items[0];
+    const info = obj.body?.items?.[0];
 
     return info;
 }
@@ -75,11 +81,11 @@ async function searchCosmeticsInKCIA(keyword:string) {
         let key, val;
 
         if(1 < th.length)  {
-             for(let i = 0; i < th.length; i++) {
+            for(let i = 0; i < th.length; i++) {
                 key = th.eq(i).text().trim().replace('CAS No.', 'CAS No');
                 val = td.eq(i).text().trim();
                 info[key] = val;
-             }
+            }
         } else {
             key = th.text().trim();
             val = td.text().trim();
@@ -89,7 +95,7 @@ async function searchCosmeticsInKCIA(keyword:string) {
 
     delete info['중문명'];
     delete info['화학물분류'];
-    delete info['성분의 기원'];
-    
+    delete info['성분의 기원'];        
+
     return info;
 }
