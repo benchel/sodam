@@ -1,11 +1,13 @@
+import { useUser } from "@/utils/user/AuthProvider";
 import Image from "next/image";
-import { ChangeEvent, useRef, useState } from "react";
+import { ChangeEvent, SubmitEvent, useRef, useState } from "react";
 
 interface Props {
     ingredient : string | null;
 }
 export default function IngredientMemo({ingredient}:Props) {
 
+    const { user } = useUser();
     const [text, setText] = useState('');
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const MAX_LENGTH = 500;
@@ -22,6 +24,38 @@ export default function IngredientMemo({ingredient}:Props) {
         el.style.height = `${el.scrollHeight}px`;
         }
     };
+
+
+    // 성분 메모 등록
+    async function handleSubmit(e:SubmitEvent<HTMLFormElement>) {
+         e.preventDefault();
+         console.log(textareaRef.current?.value);
+        
+         // 로그인 여부 확인
+        if(!user) {
+            alert('관심 제품 등록은 회원에게만 제공되는 기능입니다.\n로그인을 해주세요!'); 
+            return;
+        }
+
+        const body = {
+            ingredient_name : ingredient,
+            memo : textareaRef.current?.value,
+        };
+
+        try {
+            const res = await fetch("/api/ingredient/regist", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" }, 
+            body: JSON.stringify(body),
+            });
+
+            if(res.ok) {
+                alert('성분 메모 등록을 성공적으로 마쳤습니다.');
+            }
+        } catch(error) {
+            console.log(error);
+        }       
+    }
 
     return (
         <div className="flex flex-col gap-[16]">
@@ -68,7 +102,7 @@ export default function IngredientMemo({ingredient}:Props) {
                 </div>                               
             </div>
 
-            <form className="flex flex-col rounded-4 border border-grey-95 px-[16] py-[14] gap-[20]">
+            <form className="flex flex-col rounded-4 border border-grey-95 px-[16] py-[14] gap-[20]" onSubmit={handleSubmit}>
                 <textarea className="w-full resize-none border rounded-md p-2" 
                 ref={textareaRef}
                 value={text}
@@ -77,7 +111,7 @@ export default function IngredientMemo({ingredient}:Props) {
                 rows={4}                
                 placeholder="예:이 성분이 포함된 제품을 사용했을 때 촉촉한 느낌이 좋았다."/>
                 <div className="flex flex-row justify-between">
-                    <span><span>0</span>/500</span>
+                    <span><span>{text.length}</span>/500</span>
                     <button type="submit">메모저장</button>
                 </div>
             </form>

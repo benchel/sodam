@@ -141,7 +141,7 @@ export default function Page() {
             // 쿼리 결과가 없는 경우
             if (data.length === 0) {
                 setError(`${keyword}와 일치하는 데이터를 찾지 못했습니다.\n'${keyword}'을(를) 포함하는 성분을 검색하시겠습니까?`);
-                setContainsKeyword(keyword, signal);
+                setContainsKeyword(keyword);
                 return;
             }
 
