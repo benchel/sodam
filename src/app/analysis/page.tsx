@@ -24,8 +24,12 @@ export default function Page() {
     // 화장품(MFDS : 식품의약품안전처, KCIA : 대한화장품협회_성분)
     const [MFDS, setMFDS] = useState<CosmeticsChemicalIngr['MFDS']>(null);
     const [KCIA, setKCIA] = useState<CosmeticsChemicalIngr['KCIA']>(null);
+    // 현재 진행 중인 성분 조회 요청
+    const requestRef = useRef<AbortController | null>(null);  
     // 로딩 상태
     const [loading, setLoading] = useState(false);
+    // 이미지 로딩 상태
+    const [imgLoading, setImgLoading] = useState(false);
     // 에러 메세지
     const [error, setError] = useState('');
     
@@ -43,12 +47,20 @@ export default function Page() {
     // 성분 목록
     const [ingrList, setIngrList] = useState<string[]>([]);
     // 선택된 성분
-    const [selectedIngr, setSelectedIngr] = useState<string | null>(null);
+    const [selectedIngr, setSelectedIngr] = useState<string | null>(null);  
     // 분석 결과 on/off  
     const [analysed, setAnalysed] = useState(false);
     // 사용자 정보
     const { user } = useUser();
     const router = useRouter();
+
+    // 이전 요청을 취소하고 새 요청용 signal 발급
+    function startRequest() {
+        requestRef.current?.abort();
+        const controller = new AbortController();
+        requestRef.current = controller;
+        return controller.signal;
+    }
 
     // 성분 검색
     function handleIngredient(val:string) {
@@ -56,10 +68,12 @@ export default function Page() {
 
         setSelectedIngr(keyword);
         setContainsKeyword('');
+
+        const signal = startRequest();
         
-        switch(prdCat) {
-            case '화장품' : cosmetics(keyword); break;
-            case '생활화학제품' : consumer(keyword); break;
+        switch (prdCat) {
+            case '화장품': cosmetics(keyword, signal); break;
+            case '생활화학제품': consumer(keyword, signal); break;
         }
     }
 
@@ -109,14 +123,17 @@ export default function Page() {
     }
 
     // 생활속화학제품 > 성분 조회
-    async function consumer(keyword:string) {
+    async function consumer(keyword:string, signal: AbortSignal) {
         // 이전 결과와 에러 초기화
         setError('');
         setConsumerChem([]);
         setLoading(true);
 
         try {
-            const res = await fetch(`/api/chemicals/consumer?keyword=${encodeURIComponent(keyword)}`);
+            const res = await fetch(
+                `/api/chemicals/consumer?keyword=${encodeURIComponent(keyword)}`
+                , { signal }
+            );
             if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
 
             const data: ConsumerChemicalIngr[] = await res.json();
@@ -124,29 +141,34 @@ export default function Page() {
             // 쿼리 결과가 없는 경우
             if (data.length === 0) {
                 setError(`${keyword}와 일치하는 데이터를 찾지 못했습니다.\n'${keyword}'을(를) 포함하는 성분을 검색하시겠습니까?`);
-                setContainsKeyword(keyword);
+                setContainsKeyword(keyword, signal);
                 return;
             }
 
             setConsumerChem(data);
         } catch (error) {
+            if (signal.aborted) return;
             console.error(error);
             setError('성분 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
         } finally {
-            setLoading(false);
+            if (!signal.aborted) setLoading(false);
         }
     }
 
 
     // 생활화학제품 > 키워드를 포함하는 성분 조회
-    async function containsConsumer(keyword: string) {
+    async function containsConsumer(keyword:string, signal: AbortSignal) {
         setError('');
         setContainsKeyword('');
         setConsumerChem([]);
         setLoading(true);
 
         try {
-            const res = await fetch(`/api/chemicals/consumer/contains?keyword=${encodeURIComponent(keyword)}`);
+            const res = await fetch(
+                `/api/chemicals/consumer/contains?keyword=${encodeURIComponent(keyword)}`
+                , { signal }  
+            );
+
             if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
 
             const data: ConsumerChemicalIngr[] = await res.json();
@@ -158,16 +180,17 @@ export default function Page() {
 
             setConsumerChem(data);
         } catch (error) {
+            if (signal.aborted) return;  
             console.error(error);
             setError('성분 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
         } finally {
-            setLoading(false);
+            if (!signal.aborted) setLoading(false);  
         }
     }
 
 
     // 화장품 > 성분 조회
-    async function cosmetics(keyword:string) {
+    async function cosmetics(keyword:string, signal: AbortSignal) {
 
         // 이전 결과와 에러 초기화
         setError('');
@@ -176,7 +199,10 @@ export default function Page() {
         setLoading(true);
 
         try {
-            const res = await fetch(`/api/chemicals/cosmetics?keyword=${encodeURIComponent(keyword)}`);
+            const res = await fetch(
+            `/api/chemicals/cosmetics?keyword=${encodeURIComponent(keyword)}`
+            , { signal }
+            );
 
             // fetch는 404, 500 응답에서는 catch로 가지 않으므로 직접 확인
             if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
@@ -191,10 +217,11 @@ export default function Page() {
             setMFDS(data.mfds);
             setKCIA(data.kcia);
         } catch (error) {
+            if (signal.aborted) return; 
             console.error(error);
             setError('성분 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
         }  finally {
-            setLoading(false);
+            if (!signal.aborted) setLoading(false);
         }
 
 
@@ -245,7 +272,7 @@ export default function Page() {
      async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
          const file = e.target.files?.[0];
          if (!file) return;
-         setLoading(true);    
+         setImgLoading(true);    
 
         try {
             const result = await extractFromImage(file); // 아래 2번 또는 3번       // 빈 값만 채우기
@@ -257,7 +284,7 @@ export default function Page() {
             alert('이미지에서 성분을 읽지 못했어요. 직접 입력해 주세요.');
             console.error(err);
         } finally {
-            setLoading(false);
+            setImgLoading(false);
             e.target.value = ''; // 같은 파일을 다시 선택해도 onChange가 발생하도록
         }
      }
@@ -309,7 +336,7 @@ export default function Page() {
                 <Summary/>
                 <section className="flex flex-col md:flex-row border border-chartreuse-green-86 rounded-8">
                     <SearchForm 
-                        prdNameRef={prdNameRef} prdFullIngrRef={prdFullIngrRef} prdCat={prdCat} fileRef={fileRef} loading={loading}
+                        prdNameRef={prdNameRef} prdFullIngrRef={prdFullIngrRef} prdCat={prdCat} fileRef={fileRef} loading={imgLoading}
                         handleSearch={handleAnalyze} handleCategory={handleCategory}
                         handleReset={handleReset} handleTrial={handleTrial} handleFile={handleFile}
                     />
@@ -377,7 +404,7 @@ export default function Page() {
                             {MFDS && <CosmeticsChemIngrInfo mfds={MFDS} kcia={KCIA}/>}
 
                             {containsKeyword &&
-                            <button type="button" onClick={() => containsConsumer(containsKeyword)}
+                            <button type="button" onClick={() => containsConsumer(containsKeyword, startRequest())}
                             className="self-start px-[16] py-[9] border border-grey-53 rounded-4 cursor-pointer">
                                 {`'${containsKeyword}' 포함 성분 검색`}
                             </button>}
