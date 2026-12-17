@@ -1,5 +1,7 @@
 import Image from "next/image";
 import { RefObject } from "react";
+import { useRef, ChangeEvent, CompositionEvent } from 'react';
+import { filterInput } from '@/utils/filter/filterInput';
 
 interface Props {
     prdNameRef : RefObject<HTMLInputElement | null>
@@ -19,6 +21,22 @@ interface Props {
 export default function SearchForm(
     {prdNameRef, prdFullIngrRef, prdCat, fileRef, loading
         , handleSearch, handleCategory, handleReset, handleTrial, handleFile}:Props) {
+
+    const isComposing = useRef(false);
+
+    const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
+        const next = e.target.value;
+
+        if(prdFullIngrRef.current)
+            prdFullIngrRef.current.value = isComposing.current ? next : filterInput(next);
+    };
+
+    const handleCompositionEnd = (e: CompositionEvent<HTMLTextAreaElement>) => {
+        isComposing.current = false;
+        if(prdFullIngrRef.current)
+            filterInput(e.currentTarget.value)
+    };
+
 
     return (
         <form className="md:flex-1 flex flex-col gap-[20] p-[28] border-r border-chartreuse-green-86" onSubmit={handleSearch}>
@@ -73,10 +91,13 @@ export default function SearchForm(
                 <label htmlFor="" className="font-bold text-chartreuse-green-19 text-15">전성분<span className="text-red-42">*</span></label>
                 <textarea name="prdFullIngr" id="prdIngredient"
                 className="border border-grey-53 text-chartreuse-green-37 rounded-4 px-[14] py-[12] field-sizing-content resize-none" 
+                onChange={handleChange}
+                onCompositionStart={() => { isComposing.current = true; }}
+                onCompositionEnd={handleCompositionEnd}
                 ref={prdFullIngrRef}/>
             </div>
             <div className="flex flex-col items-start">
-                <span className="text-grey-39 text-13">제품 상세 페이지나 제품 포장의 전성분을 입력해 주세요. 성분은 쉼표(,)로 구분하고 성분에 쉼표(,)가 포함되는 경우에는 (&apos;)로 감싸주세요</span>
+                <span className="text-grey-39 text-13">제품 상세 페이지나 제품 포장의 전성분을 입력해 주세요. 성분은 쉼표(,)로 구분합니다.</span>
                 <button type="button" onClick={handleReset}
                 className="text-chartreuse-green-37 py-[6] text-14 font-bold">입력 지우기</button>
             </div>

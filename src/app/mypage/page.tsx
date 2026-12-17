@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { FiUpload, FiRefreshCw, FiLogOut, FiFileText, FiLock } from "react-icons/fi";
 import { FaHeart, FaLeaf } from "react-icons/fa";
 import { createClient } from "@/utils/supabase/client";
+import type { InterestProduct } from "@/types/interest";
 import styles from "./page.module.css";
 
 
@@ -14,15 +15,7 @@ import styles from "./page.module.css";
 interface User {
   nickname: string;
   email: string;
-  profileImage: string | null;
-}
-
-interface FavoriteProduct {
-  id: number;
-  name: string;
-  category: string;
-  ingredientCount: number;
-  createdAt: string;
+  profileImage: string | null; // null이면 기본 이미지
 }
 
 interface IngredientMemo {
@@ -32,18 +25,31 @@ interface IngredientMemo {
   createdAt: string;
 }
 
-
+// 로그인 정보를 불러오기 전에 잠깐 보여주는 값
 const EMPTY_USER: User = {
   nickname: "",
   email: "",
   profileImage: null,
 };
 
-const MOCK_FAVORITES: FavoriteProduct[] = [
-  { id: 1, name: "수분 진정 토너", category: "화장품", ingredientCount: 11, createdAt: "2026.11.20" },
-  { id: 2, name: "데일리 장벽 크림", category: "화장품", ingredientCount: 13, createdAt: "2026.11.28" },
-  { id: 3, name: "베이킹소다 주방세제", category: "생활화학제품", ingredientCount: 8, createdAt: "2026.12.03" },
-];
+const RECENT_FAVORITE_COUNT = 3; // 마이페이지에 미리 보여주는 관심 제품 수
+
+// 성분 목록을 쉼표 기준으로 구분하여 카운트
+function countIngredients(ingredientList: string | null): number {
+  if (!ingredientList) return 0;
+  return ingredientList
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name !== "").length;
+}
+
+// 날짜값 정상화
+function formatDate(isoDate: string): string {
+  const date = new Date(isoDate);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}.${month}.${day}`;
+}
 
 const MOCK_MEMOS: IngredientMemo[] = [
   { id: 1, ingredient: "판테놀", content: "저녁에 바른 다음 날 아침까지 당김이 덜했다.", createdAt: "2026.12.02" },
@@ -51,19 +57,45 @@ const MOCK_MEMOS: IngredientMemo[] = [
 ];
 
 const ALLOWED_TYPES: string[] = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const PROFILE_BUCKET = "profile-images";
-const supabase = createClient();
+const supabase = createClient(); // Supabase 연결
 
 export default function MyPage() {
   const router = useRouter();
   const [user, setUser] = useState<User>(EMPTY_USER);
-  const [favorites] = useState<FavoriteProduct[]>(MOCK_FAVORITES);
+  const [favorites, setFavorites] = useState<InterestProduct[]>([]); // 내 관심 제품 (최신순)
+  const [isFavoritesLoading, setIsFavoritesLoading] = useState<boolean>(true);
+  const [favoritesError, setFavoritesError] = useState<string>("");
   const [memos] = useState<IngredientMemo[]>(MOCK_MEMOS);
   const [profileImage, setProfileImage] = useState<string | null>(EMPTY_USER.profileImage);
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [isUploading, setIsUploading] = useState<boolean>(false);
 
+  // 개수 표시
+  const favoriteCount = isFavoritesLoading || favoritesError ? "-" : favorites.length;
+
+  // 페이지 접속 시 관심 제품 목록 불러옴
+  useEffect(() => {
+    async function loadFavorites() {
+      try {
+        const response = await fetch("/api/interest/list", { cache: "no-store" });
+        if (!response.ok) throw new Error(`관심제품 목록 응답 오류: ${response.status}`);
+
+        const data: InterestProduct[] = await response.json();
+        setFavorites(data);
+      } catch (error) {
+        console.error(error);
+        setFavoritesError("목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+      } finally {
+        setIsFavoritesLoading(false);
+      }
+    }
+
+    loadFavorites();
+  }, []);
+
+  // 페이지 접속 시 유저의 닉네임/이메일 표시
   useEffect(() => {
     async function loadUser() {
       const {
@@ -73,10 +105,10 @@ export default function MyPage() {
 
       setUser((prev) => ({
         ...prev,
-        nickname: loginUser.user_metadata?.nickname ?? "",
+        nickname: loginUser.user_metadata?.nickname ?? "", // 닉네임
         email: loginUser.email ?? "",
       }));
-      setProfileImage(loginUser.user_metadata?.profile_image ?? null);
+      setProfileImage(loginUser.user_metadata?.profile_image ?? null); // 프로필 사진
     }
 
     loadUser();
@@ -85,7 +117,7 @@ export default function MyPage() {
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    e.target.value = "";
+    e.target.value = ""; // 같은 파일을 다시 선택해도 onChange 동작
     if (!file) return;
 
     if (!ALLOWED_TYPES.includes(file.type)) {
@@ -100,9 +132,11 @@ export default function MyPage() {
     setErrorMessage("");
     setIsUploading(true);
 
+    // 겹치지 않는 파일 이름 생성
     const extension = file.name.split(".").pop()?.toLowerCase() ?? "png";
     const filePath = `profiles/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
 
+    // Supabase Storage 버킷에 업로드
     const { error } = await supabase.storage.from(PROFILE_BUCKET).upload(filePath, file, {
       cacheControl: "3600",
       contentType: file.type,
@@ -116,8 +150,10 @@ export default function MyPage() {
       return;
     }
 
+    // 업로드한 파일의 URL 가져와서 사용
     const { data } = supabase.storage.from(PROFILE_BUCKET).getPublicUrl(filePath);
 
+    // 사진 주소를 로그인 정보에 저장 → 새로고침해도 유지될 수 있도록
     const { error: saveError } = await supabase.auth.updateUser({
       data: { profile_image: data.publicUrl },
     });
@@ -131,13 +167,14 @@ export default function MyPage() {
     }
 
     setProfileImage(data.publicUrl);
-    router.refresh();
+    router.refresh(); // 헤더의 프로필 사진도 새 사진으로
   };
 
   const handleResetImage = async () => {
     setErrorMessage("");
     setIsUploading(true);
 
+    // 기본 이미지 되돌리기
     const { error } = await supabase.auth.updateUser({
       data: { profile_image: null },
     });
@@ -151,7 +188,7 @@ export default function MyPage() {
     }
 
     setProfileImage(null);
-    router.refresh();
+    router.refresh(); // Header의 프로필 사진도 기본 이미지로
   };
 
   const handleLogout = () => {
@@ -160,6 +197,7 @@ export default function MyPage() {
 
   return (
     <>
+
       <main className={styles.main}>
         <div className={styles.container}>
           <div className={styles.pageHead}>
@@ -212,7 +250,7 @@ export default function MyPage() {
               <dl className={styles.summaryList}>
                 <div className={styles.summaryRow}>
                   <dt>관심 제품</dt>
-                  <dd>{favorites.length}개</dd>
+                  <dd>{favoriteCount}개</dd>
                 </div>
                 <div className={styles.summaryRow}>
                   <dt>성분 메모</dt>
@@ -231,7 +269,7 @@ export default function MyPage() {
                   <span className={styles.statLabel}>
                     <FaHeart size={14} aria-hidden /> 관심 제품
                   </span>
-                  <strong className={styles.statValue}>{favorites.length}</strong>
+                  <strong className={styles.statValue}>{favoriteCount}</strong>
                 </div>
                 <div className={`${styles.card} ${styles.statCard}`}>
                   <span className={styles.statLabel}>
@@ -249,19 +287,23 @@ export default function MyPage() {
                   </Link>
                 </div>
 
-                {favorites.length === 0 ? (
+                {isFavoritesLoading ? (
+                  <p className={styles.empty}>관심 제품을 불러오는 중이에요...</p>
+                ) : favoritesError ? (
+                  <p className={styles.empty}>{favoritesError}</p>
+                ) : favorites.length === 0 ? (
                   <p className={styles.empty}>아직 저장한 관심 제품이 없어요.</p>
                 ) : (
                   <ul className={styles.list}>
-                    {favorites.map((item) => (
+                    {favorites.slice(0, RECENT_FAVORITE_COUNT).map((item) => (
                       <li key={item.id} className={styles.listItem}>
-                        <Link href={`/products/${item.id}`} className={styles.itemTitle}>
-                          {item.name}
+                        <Link href={`/mypage/favorites/${item.id}`} className={styles.itemTitle}>
+                          {item.product_name}
                         </Link>
                         <div className={styles.itemMeta}>
                           <span className={styles.badge}>{item.category}</span>
-                          <span>성분 {item.ingredientCount}개</span>
-                          <span>{item.createdAt} 등록</span>
+                          <span>성분 {countIngredients(item.ingredient_list)}개</span>
+                          <span>{formatDate(item.created_at)} 등록</span>
                         </div>
                       </li>
                     ))}
