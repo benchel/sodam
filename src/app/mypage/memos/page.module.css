@@ -1,0 +1,260 @@
+
+.main {
+  --color-text: #222;
+  --color-sub: #777;
+  --color-border: #e4e4e0;
+  --color-line: #eeeeea;
+  --color-point: #4f5d36;
+  --color-button: #5b6b45;
+  --color-group-bg: #f1f2ec;
+  --color-error: #c0392b;
+
+  background: #fff;
+  color: var(--color-text);
+  padding: 40px 20px 80px;
+  min-height: 60vh;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+
+.pageHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.pageTitle {
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.pageDesc {
+  font-size: 14px;
+  color: var(--color-sub);
+  margin: 0;
+}
+
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid #8f8f88;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: #f8f8f4;
+}
+
+.tabActive {
+  color: var(--color-point);
+  background: var(--color-group-bg);
+  border-color: var(--color-point);
+}
+
+.tabCount {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+
+.card {
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.groupList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.group {
+  padding: 24px 32px;
+}
+
+.groupTitle {
+  margin: 0 0 8px;
+  padding: 14px 18px;
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--color-group-bg);
+  border-left: 3px solid var(--color-point);
+  border-radius: 4px;
+}
+
+
+.memoList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.memoItem {
+  padding: 18px 4px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.memoDate {
+  font-size: 13px;
+  color: var(--color-sub);
+  margin: 0 0 10px;
+}
+
+.memoBody {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.memoContent {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.deleteButton {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  font-size: 13px;
+  color: var(--color-error);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.deleteButton:hover {
+  background: #fdf1ef;
+}
+
+
+.writeBox {
+  margin-top: 18px;
+}
+
+.textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text);
+  border: 1px solid #555;
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.textarea::placeholder {
+  color: #aaa;
+}
+
+.textarea:focus {
+  outline: none;
+  border-color: var(--color-point);
+  box-shadow: 0 0 0 2px rgba(79, 93, 54, 0.15);
+}
+
+.writeFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.counter {
+  font-size: 13px;
+  color: var(--color-sub);
+}
+
+.saveButton {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--color-button);
+  border: 1px solid var(--color-button);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.saveButton:hover {
+  background: #4a5938;
+}
+
+.saveButton:disabled {
+  color: #999;
+  background: #f1f1ec;
+  border-color: #e4e4e0;
+  cursor: default;
+}
+
+.empty {
+  padding: 40px 20px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.emptySub {
+  margin-top: 8px !important;
+  font-size: 13px;
+  color: var(--color-sub);
+}
+
+/* 화면에는 안 보이고 스크린리더만 읽는 글자 */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 모바일 */
+@media (max-width: 640px) {
+  .pageHead {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .group {
+    padding: 18px 16px;
+  }
+}
