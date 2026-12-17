@@ -116,8 +116,9 @@ export default function Page() {
 
         const prdFullIngr = prdFullIngrRef.current.value;
         
-        const array = prdFullIngr.split(/(?<!\d),(?!\d)/)
-            .map((s) => s.trim().replace(/^'|'$/g, ''))
+        const array = prdFullIngr
+            .split(/(?<!\d),|,(?!\d)/)
+            .map((s) => s.trim())
             .filter(Boolean);
         setIngrList(array);
     }
