@@ -2,7 +2,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { FiCheck, FiChevronDown, FiChevronUp } from "react-icons/fi";
+// [수정] 메모 로딩·오류 안내 아이콘(FiLoader, FiAlertCircle) 추가
+import { FiAlertCircle, FiCheck, FiChevronDown, FiChevronUp, FiLoader } from "react-icons/fi";
 import styles from "../page.module.css";
 import ComparisonNotice from "./ComparisonNotice";
 import IngredientChip from "./IngredientChip";
@@ -30,6 +31,8 @@ export default function ComparisonContent() {
   const [savedProducts, setSavedProducts] = useState<InterestProduct[]>([]);
   const [memos, setMemos] = useState<ApiIngredientMemo[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isMemoLoading, setIsMemoLoading] = useState<boolean>(true);
+  const [memoError, setMemoError] = useState<string>("");
   const [analyzedProduct, setAnalyzedProduct] = useState<AnalyzedProduct | null>(null)
 
   const [error, setError] = useState<string>("");
@@ -74,6 +77,11 @@ export default function ComparisonContent() {
 
   useEffect(() => {
     const fetchMemos = async () => {
+
+      setIsMemoLoading(true);
+      setMemoError("");
+
+
       try {
         const response = await fetch("/api/ingredient/list");
 
@@ -87,6 +95,9 @@ export default function ComparisonContent() {
 
       } catch (error) {
         console.error("성분 메모 조회 실패:", error);
+        setMemoError('성분 메모를 불러오지 못했습니다.');
+      } finally{
+        setIsMemoLoading(false);
       }
     };
 
@@ -269,6 +280,26 @@ export default function ComparisonContent() {
 
         {/* ===================== 비교 결과 ===================== */}
         <h2 className={styles.sectionHeading}>비교 결과</h2>
+
+        {/* [수정] 성분 메모 로딩 안내: 스피너 + 문구 */}
+        {isMemoLoading && (
+          <p role="status" className={`${styles.memoStatus} ${styles.memoStatusLoading}`}>
+            <FiLoader size={14} className={styles.memoSpinner} aria-hidden />
+            성분 메모를 불러오는 중이에요.
+          </p>
+        )}
+
+        {/* [수정] 성분 메모 오류 안내: 비교 기능은 계속 쓸 수 있다는 보조 문구 포함 */}
+        {memoError && (
+          <div role="alert" className={`${styles.memoStatus} ${styles.memoStatusError}`}>
+            <FiAlertCircle size={15} className={styles.memoStatusIcon} aria-hidden />
+            <div>
+              <p className={styles.memoStatusTitle}>성분 메모를 불러오지 못했어요.</p>
+              <p className={styles.memoStatusDesc}>제품 비교는 계속 이용할 수 있어요.</p>
+            </div>
+          </div>
+        )}
+
 
         {!hasCompareTarget ? (
           <div className={`${styles.card} ${styles.emptyResult}`}>비교할 제품의 전성분을 입력하면 결과가 나와요.</div>
