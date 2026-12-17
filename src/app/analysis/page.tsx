@@ -109,6 +109,8 @@ export default function Page() {
 
     }
 
+    const INGREDIENT = /\d+(?:,\d+)+-[^,\r\n]+|[^,\r\n]+/g;
+
     // 전성분 파싱
     function parsingFullIngr() {
         
@@ -116,10 +118,10 @@ export default function Page() {
 
         const prdFullIngr = prdFullIngrRef.current.value;
         
-        const array = prdFullIngr
-            .split(/(?<!\d),|,(?!\d)/)
+        const array = (prdFullIngr.match(INGREDIENT) ?? [])
             .map((s) => s.trim())
             .filter(Boolean);
+        
         setIngrList(array);
     }
 
