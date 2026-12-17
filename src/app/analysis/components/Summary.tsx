@@ -1,8 +1,15 @@
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 export default function Summary() {
 
-  return (
+    const router = useRouter();
+
+    function handleClick() {
+         router.push('/about');
+    }
+
+    return (
                 <section className="flex flex-col md:flex-row md:gap-8 md:p-8 border border-chartreuse-green-86 rounded-8">
                     <div className="flex-2 flex flex-col gap-[10.9]">
                         <div className="flex flex-row gap-2">
@@ -18,7 +25,7 @@ export default function Summary() {
                             <span>생활화학제품의 전성분을 붙여넣으면 유해물질 존재 여부를 확인할 수 있어요.</span>
                         </div>
                         <div className="flex flex-row">
-                            <button>
+                            <button onClick={handleClick} className="cursor-pointer">
                                 <span className=" text-chartreuse-green-37 text-14 leading-22.4">서비스 소개 보기 {'>'}</span>
                             </button>
                         </div>
@@ -27,6 +34,6 @@ export default function Summary() {
                         <Image width={300} height={220} src="/images/sodam-mascot-can-badge.svg" alt="소담 마스코트 캔뱃지"/>
                     </div>
                 </section>
-  )
+    )
 
 }
