@@ -1,14 +1,14 @@
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
 // [수정] 메모 로딩·오류 안내 아이콘(FiLoader, FiAlertCircle) 추가
-import { FiAlertCircle, FiCheck, FiChevronDown, FiChevronUp, FiLoader } from "react-icons/fi";
+import { FiAlertCircle, FiCheck, FiChevronDown, FiLoader } from "react-icons/fi";
 import styles from "../page.module.css";
 import ComparisonNotice from "./ComparisonNotice";
 import IngredientChip from "./IngredientChip";
 import MemoPanel from "./MemoPanel";
 import ComparisonSummary from "./ComparisonSummary";
+import ExpandableChips from "./ExpandableChips";
 import { UNVERIFIED_INGREDIENTS } from "../data/mockData";
 import { parseIngredients, compareIngredients } from "../utils/compareIngredients";
 import { useUser } from "@/utils/user/AuthProvider";
@@ -18,10 +18,6 @@ import type { Product, InputMode } from "../types";
 import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
 import type { InterestProduct } from "@/types/interest";
 import type { Product as AnalyzedProduct } from "@/types/product";
-
-
-const COMMON_PREVIEW_COUNT = 6; // 공통 성분을 처음에 보여줄 개수 (나머지는 "더보기")
-
 
 export default function ComparisonContent() {
 
@@ -40,10 +36,7 @@ export default function ComparisonContent() {
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [manualName, setManualName] = useState<string>("");
   const [manualIngredients, setManualIngredients] = useState<string>("");
-  const [isCommonExpanded, setIsCommonExpanded] = useState<boolean>(false);
   const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
-  const [isOnlyAExpanded, setIsOnlyAExpanded] = useState<boolean>(false);
-  const [isOnlyBExpanded, setIsOnlyBExpanded] = useState<boolean>(false);
 
   useEffect(()=>{
     const data = getItem('product');
@@ -141,27 +134,15 @@ export default function ComparisonContent() {
   const ingredientsB = compareProduct.ingredients;
 
   const hasCompareTarget = ingredientsA.length > 0 && ingredientsB.length > 0;
-
-  const visibleCommon = isCommonExpanded ? result.common : result.common.slice(0, COMMON_PREVIEW_COUNT);
-  const hiddenCommonCount = result.common.length - COMMON_PREVIEW_COUNT;
-
-  const visibleOnlyA = isOnlyAExpanded ? result.onlyA : result.onlyA.slice(0, COMMON_PREVIEW_COUNT);
-  const hiddenOnlyACount = result.onlyA.length - COMMON_PREVIEW_COUNT;
-
-  const visibleOnlyB = isOnlyBExpanded ? result.onlyB : result.onlyB.slice(0, COMMON_PREVIEW_COUNT);
-  const hiddenOnlyBCount = result.onlyB.length - COMMON_PREVIEW_COUNT;
+  const resetKey = `${inputMode}:${selectedProductId}`;
 
   const handleProductChange = (id: string) => {
     setSelectedProductId(id);
-    setIsCommonExpanded(false);
-    setIsOnlyAExpanded(false);
-    setIsOnlyBExpanded(false);
     setOpenMemoIngredient(null);
   };
 
   const handleModeChange = (mode: InputMode) => {
     setInputMode(mode);
-    setIsCommonExpanded(false);
     setOpenMemoIngredient(null);
   };
 
@@ -325,30 +306,14 @@ export default function ComparisonContent() {
                   </p>
                 </div>
                 <p className={styles.resultDesc}>두 제품의 전성분에 모두 표기된 성분</p>
-
                 {result.common.length === 0 ? (
                   <p className={styles.emptyText}>공통 성분이 없어요.</p>
                 ) : (
-                  renderChips(visibleCommon, true)
-                )}
-
-                {hiddenCommonCount > 0 && (
-                  <button
-                    type="button"
-                    className={styles.moreButton}
-                    onClick={() => setIsCommonExpanded((prev) => !prev)}
-                    aria-expanded={isCommonExpanded}
-                  >
-                    {isCommonExpanded ? (
-                      <>
-                        접기 <FiChevronUp size={13} aria-hidden />
-                      </>
-                    ) : (
-                      <>
-                        더보기 ( +{hiddenCommonCount} ) <FiChevronDown size={13} aria-hidden />
-                      </>
-                    )}
-                  </button>
+                  <ExpandableChips
+                    key={`common-${resetKey}`}
+                    items={result.common}
+                    renderChips={(ingredients) => renderChips(ingredients, true)}
+                  />
                 )}
               </section>
 
@@ -365,24 +330,16 @@ export default function ComparisonContent() {
                   </p>
                 </div>
                 <p className={styles.resultDesc}>방금 분석한 제품</p>
-                {result.onlyA.length === 0 ? (<p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>) : (renderChips(visibleOnlyA, false))}
-                {hiddenOnlyACount > 0 && (
-                  <button
-                    type="button"
-                    className={styles.moreButton}
-                    onClick={() => setIsOnlyAExpanded((prev) => !prev)}
-                    aria-expanded={isOnlyAExpanded}
-                  >
-                    {isOnlyAExpanded ? (
-                      <>
-                        접기 <FiChevronUp size={13} aria-hidden />
-                      </>
-                    ) : (
-                      <>
-                        더보기 ( +{hiddenOnlyACount} ) <FiChevronDown size={13} aria-hidden />
-                      </>
-                    )}
-                  </button>
+                {result.onlyA.length === 0 ? (
+                  <p className={styles.emptyText}>
+                    이 제품에만 있는 성분이 없어요.
+                  </p>
+                ) : (
+                  <ExpandableChips
+                    key={`a-${resetKey}`}
+                    items={result.onlyA}
+                    renderChips={(ingredients) => renderChips(ingredients, false)}
+                  />
                 )}
               </section>
 
@@ -400,27 +357,15 @@ export default function ComparisonContent() {
                 </div>
                 <p className={styles.resultDesc}>{inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}</p>
                 {result.onlyB.length === 0 ? (
-                  <p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>
+                  <p className={styles.emptyText}>
+                    이 제품에만 있는 성분이 없어요.
+                  </p>
                 ) : (
-                  renderChips(visibleOnlyB, false)
-                )}
-                {hiddenOnlyBCount > 0 && (
-                  <button
-                    type="button"
-                    className={styles.moreButton}
-                    onClick={() => setIsOnlyBExpanded((prev) => !prev)}
-                    aria-expanded={isOnlyBExpanded}
-                  >
-                    {isOnlyBExpanded ? (
-                      <>
-                        접기 <FiChevronUp size={13} aria-hidden />
-                      </>
-                    ) : (
-                      <>
-                        더보기 ( +{hiddenOnlyBCount} ) <FiChevronDown size={13} aria-hidden />
-                      </>
-                    )}
-                  </button>
+                  <ExpandableChips
+                    key={`b-${resetKey}`}
+                    items={result.onlyB}
+                    renderChips={(ingredients) => renderChips(ingredients, false)}
+                  />
                 )}
               </section>
             </div>
