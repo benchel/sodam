@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FiCheck, FiChevronDown, FiChevronUp } from "react-icons/fi";
 import styles from "../page.module.css";
 import ComparisonNotice from "./ComparisonNotice";
@@ -15,6 +15,8 @@ import { useUser } from "@/utils/user/AuthProvider";
 import type { InterestProduct } from "@/types/interest";
 import type { Product as AnalyzedProduct } from "@/types/product";
 import { getItem } from "@/utils/sessionController";
+import PageLoading from "@/app/components/PageLoading";
+import LoginRequired from "@/app/components/LoginRequired";
 
 const COMMON_PREVIEW_COUNT = 6; // 공통 성분을 처음에 보여줄 개수 (나머지는 "더보기")
 
@@ -27,8 +29,11 @@ function getSortedMemos(ingredient: string): IngredientMemo[] {
 
 export default function ComparisonContent() {
 
-  const { user } = useUser();
-  console.log(user?.id); //test
+  const { user, loading: authLoading } = useUser();
+  const userId = user?.id ?? null;
+  const [readyOwner, setReadyOwner] = useState<string | null>(null);
+  const lastOwner = useRef<string | null>(null);
+  const [unauthorized, setUnauthorized] = useState(false);
 
   const [savedProducts, setSavedProducts] = useState<InterestProduct[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -44,35 +49,45 @@ export default function ComparisonContent() {
   const [isOnlyAExpanded, setIsOnlyAExpanded] = useState<boolean>(false);
   const [isOnlyBExpanded, setIsOnlyBExpanded] = useState<boolean>(false);
 
-  useEffect(()=>{
-    const data = getItem('product');
-
-    // 브라우저 세션에서 초기 제품 데이터를 복원하기 위한 예외 처리
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAnalyzedProduct(data)
-    console.log(data);  
-  },[])
+  useLayoutEffect(() => () => { setReadyOwner(null); }, []);
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    if (authLoading) return;
+    if (!userId) { lastOwner.current = null; return; }
+    const controller = new AbortController();
+    const load = async () => {
+      await Promise.resolve();
+      if (controller.signal.aborted) return;
+      const changedOwner = lastOwner.current !== userId;
+      lastOwner.current = userId;
+      if (changedOwner) {
+        setSavedProducts([]); setAnalyzedProduct(null); setSelectedProductId("");
+        setInputMode("select"); setManualName(""); setManualIngredients("");
+        setIsCommonExpanded(false); setIsOnlyAExpanded(false); setIsOnlyBExpanded(false); setOpenMemoIngredient(null);
+      }
+      setUnauthorized(false); setError(""); setIsLoading(true);
       try {
-        const response = await fetch("/api/interest/list");
-        if (!response.ok) {
-          throw new Error("관심 제품을 불러오지 못했습니다.");
-        }
-        const data = await response.json();
-        // console.log(data); //test
-        setSavedProducts(data);
-      } catch (error) {
-        console.error(error);
+        const stored = getItem("productOwner") === userId ? getItem("product") : null;
+        setAnalyzedProduct(stored);
+        const response = await fetch("/api/interest/list", { cache: "no-store", signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (response.status === 401) { setUnauthorized(true); setAnalyzedProduct(null); setSavedProducts([]); return; }
+        if (!response.ok) throw new Error("load failed");
+        const products: InterestProduct[] = await response.json();
+        if (controller.signal.aborted) return;
+        setSavedProducts(products);
+        setSelectedProductId((id) => id && !products.some((item) => item.id === id) ? "" : id);
+      } catch {
+        if (controller.signal.aborted) return;
+        setSavedProducts([]);
         setError("관심 제품을 불러오지 못했습니다.");
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) { setIsLoading(false); setReadyOwner(userId); }
       }
     };
-
-    fetchProducts();
-  }, []);
+    void load();
+    return () => controller.abort();
+  }, [authLoading, userId]);
 
   // 비교할 B 제품 (목록에서 고르거나, 직접 입력하거나)
   const compareProduct: Product = useMemo(() => {
@@ -162,6 +177,9 @@ export default function ComparisonContent() {
     );
   };
 
+  if (!authLoading && (!userId || unauthorized)) return <LoginRequired />;
+  if (authLoading || readyOwner !== userId) return <PageLoading message="비교 정보를 확인하고 있어요." />;
+
   return (
     <main className={styles.main}>
       <div className={styles.container}>
@@ -172,6 +190,7 @@ export default function ComparisonContent() {
         </div>
 
         {/* ===================== 비교할 두 제품 ===================== */}
+        {error && <p role="alert" className="text-red-51">{error}</p>}
         <div className={styles.productGrid}>
           {/* A: 방금 분석한 제품 */}
           <section className={`${styles.card} ${styles.productCard}`}>
