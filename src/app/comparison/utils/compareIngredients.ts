@@ -1,9 +1,7 @@
+import { parseIngredients as parseInterestIngredients } from '@/utils/interest'
 // 입력한 성분 문자열을 배열로 변환
 export function parseIngredients(text: string): string[] {
-  const list = text
-    .split(/(?<!\d),|,(?!\d)|\n/)
-    .map((item) => item.trim())
-    .filter(Boolean);
+  const list = parseInterestIngredients(text)
 
   return Array.from(new Set(list));
 }
