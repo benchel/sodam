@@ -8,21 +8,18 @@ import ComparisonNotice from "./ComparisonNotice";
 import IngredientChip from "./IngredientChip";
 import MemoPanel from "./MemoPanel";
 import ComparisonSummary from "./ComparisonSummary";
-import type { Product, IngredientMemo, InputMode } from "../types";
-import { MY_MEMOS, UNVERIFIED_INGREDIENTS } from "../data/mockData";
+import { UNVERIFIED_INGREDIENTS } from "../data/mockData";
 import { parseIngredients, compareIngredients } from "../utils/compareIngredients";
 import { useUser } from "@/utils/user/AuthProvider";
-import type { InterestProduct } from "@/types/interest";
-import type { Product as AnalyzedProduct } from "@/types/product";
 import { getItem } from "@/utils/sessionController";
 
+import type { Product, InputMode } from "../types";
+import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
+import type { InterestProduct } from "@/types/interest";
+import type { Product as AnalyzedProduct } from "@/types/product";
+
+
 const COMMON_PREVIEW_COUNT = 6; // 공통 성분을 처음에 보여줄 개수 (나머지는 "더보기")
-
-
-/** 메모를 최신순으로 정렬 */
-function getSortedMemos(ingredient: string): IngredientMemo[] {
-  return [...(MY_MEMOS[ingredient] ?? [])].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
-}
 
 
 export default function ComparisonContent() {
@@ -31,6 +28,7 @@ export default function ComparisonContent() {
   console.log(user?.id); //test
 
   const [savedProducts, setSavedProducts] = useState<InterestProduct[]>([]);
+  const [memos, setMemos] = useState<ApiIngredientMemo[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [analyzedProduct, setAnalyzedProduct] = useState<AnalyzedProduct | null>(null)
 
@@ -72,6 +70,28 @@ export default function ComparisonContent() {
     };
 
     fetchProducts();
+  }, []);
+
+  useEffect(() => {
+    const fetchMemos = async () => {
+      try {
+        const response = await fetch("/api/ingredient/list");
+
+        if (!response.ok) {
+          throw new Error("성분 메모를 불러오지 못했습니다.");
+        }
+
+        const data: ApiIngredientMemo[] = await response.json();
+
+        setMemos(data);
+
+      } catch (error) {
+        console.error("성분 메모 조회 실패:", error);
+      }
+    };
+
+    fetchMemos();
+
   }, []);
 
   // 비교할 B 제품 (목록에서 고르거나, 직접 입력하거나)
@@ -138,6 +158,10 @@ export default function ComparisonContent() {
     setOpenMemoIngredient((prev) => (prev === ingredient ? null : ingredient));
   };
 
+  const getIngredientMemos = (ingredient: string): ApiIngredientMemo[] => {
+    return memos.filter((memo) => memo.ingredient_name === ingredient);
+  };
+
   /** 성분 칩 목록 + (열려 있으면) 그 아래 메모 목록 */
   const renderChips = (ingredients: string[], isCommon: boolean) => {
     const memoTarget = openMemoIngredient && ingredients.includes(openMemoIngredient) ? openMemoIngredient : null;
@@ -150,14 +174,14 @@ export default function ComparisonContent() {
               key={name}
               name={name}
               isCommon={isCommon}
-              memoCount={MY_MEMOS[name]?.length ?? 0}
+              memoCount={getIngredientMemos(name).length}
               isMemoOpen={openMemoIngredient === name}
               unverifiedReason={UNVERIFIED_INGREDIENTS[name]}
               onMemoClick={() => toggleMemo(name)}
             />
           ))}
         </div>
-        {memoTarget && <MemoPanel ingredient={memoTarget} memos={getSortedMemos(memoTarget)} />}
+        {memoTarget && <MemoPanel ingredient={memoTarget} memos={getIngredientMemos(memoTarget)} />}
       </>
     );
   };
