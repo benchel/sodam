@@ -2,6 +2,8 @@ import styles from "../page.module.css";
 import DonutChart from "./DonutChart";
 
 interface ComparisonSummaryProps {
+  labelA: string;
+  labelB: string;
   result: {
     common: string[];
     onlyA: string[];
@@ -15,7 +17,7 @@ const CHART_COLORS = {
   onlyB: "#c49b7c",
 };
 
-function ComparisonSummary({ result }: ComparisonSummaryProps) {
+function ComparisonSummary({ result, labelA, labelB }: ComparisonSummaryProps) {
   return (
     <section className={`${styles.card} ${styles.summaryCard}`}>
       <DonutChart
@@ -30,8 +32,8 @@ function ComparisonSummary({ result }: ComparisonSummaryProps) {
 
       <div>
         <p className={styles.summaryText}>
-          공통 {result.common.length}개 · 새 제품에만{" "}
-          {result.onlyA.length}개 · 저장 제품에만 {result.onlyB.length}개
+          공통 {result.common.length}개 · {labelA}에만{" "}
+          {result.onlyA.length}개 · {labelB}에만 {result.onlyB.length}개
         </p>
 
         <ul className={styles.legend}>
@@ -47,14 +49,14 @@ function ComparisonSummary({ result }: ComparisonSummaryProps) {
               className={styles.legendDot}
               style={{ background: CHART_COLORS.onlyA }}
             />{" "}
-            방금 분석한 제품에만
+            {labelA}에만
           </li>
           <li>
             <span
               className={styles.legendDot}
               style={{ background: CHART_COLORS.onlyB }}
             />{" "}
-            저장한 제품에만
+            {labelB}에만
           </li>
         </ul>
       </div>
