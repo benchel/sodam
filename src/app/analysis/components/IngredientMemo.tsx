@@ -1,15 +1,15 @@
 import { IngredientMemo as Memo } from "@/types/ingredient";
-import { useUser } from "@/utils/user/AuthProvider";
+import { User } from "@supabase/auth-js/dist/module/lib/types";
 import Image from "next/image";
 import { ChangeEvent, SubmitEvent, useEffect, useRef, useState } from "react";
 
 interface Props {
     ingredient : string | null;
+    user : User | null;
 }
 
-export default function IngredientMemo({ingredient}:Props) {
+export default function IngredientMemo({ingredient, user}:Props) {
 
-    const { user } = useUser();
     const [text, setText] = useState('');
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const MAX_LENGTH = 500;

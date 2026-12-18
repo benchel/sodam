@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FiAlertCircle, FiCheck, FiChevronDown, FiLoader } from "react-icons/fi";
 import styles from "../page.module.css";
 import ComparisonNotice from "./ComparisonNotice";
@@ -12,62 +12,19 @@ import { UNVERIFIED_INGREDIENTS } from "../data/mockData";
 import { parseIngredients, compareIngredients } from "../utils/compareIngredients";
 import PageLoading from "@/app/components/PageLoading";
 import LoginRequired from "@/app/components/LoginRequired";
+import { useAnalyzedProduct } from "../hooks/useAnalyzedProduct";
 
 import type { Product, InputMode } from "../types";
 import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
 import type { InterestProduct } from "@/types/interest";
 
-// [복구] 분석 제품 타입
-import type { Product as AnalyzedProduct } from "@/types/product";
-
-// [복구] 외부 저장소 함수 (Custom Hook 분리 전 상태)
-function getSnapshot() {
-  return sessionStorage.getItem("product");
-}
-
-function getServerSnapshot() {
-  return null;
-}
-
-function subscribe(callback: () => void) {
-  addEventListener("storage", callback);
-  return () => {
-    removeEventListener("storage", callback);
-  };
-}
-
-function getOwnerSnapshot() {
-  return sessionStorage.getItem("productOwner");
-}
-
-// [유지] 서버에서 전달받는 사용자 ID
+// 서버에서 전달받는 사용자 ID
 interface Props {
   userId: string;
 }
 
 export default function ComparisonContent({ userId }: Props) {
-  // [복구] 분석 제품 및 소유자 조회
-  const productSnapshot = useSyncExternalStore(
-    subscribe, getSnapshot, getServerSnapshot
-  );
-  const ownerSnapshot = useSyncExternalStore(
-    subscribe, getOwnerSnapshot, getServerSnapshot
-  );
-
-  const parsedProduct = useMemo(() => {
-    try {
-      return productSnapshot ? JSON.parse(productSnapshot) : null;
-    } catch {
-      return null;
-    }
-  }, [productSnapshot]);
-
-  // [복구] 기존 소유자 조회 로직
-  const parsedOwner = ownerSnapshot ? JSON.parse(ownerSnapshot) : null;
-  const isSameOwner = userId === parsedOwner;
-  const analyzedProduct: AnalyzedProduct | null =
-    isSameOwner ? parsedProduct : null;
-
+  const analyzedProduct = useAnalyzedProduct(userId);
   const [readyOwner, setReadyOwner] = useState<string | null>(null);
   const lastOwner = useRef<string | null>(null);
   const [unauthorized, setUnauthorized] = useState(false);
@@ -87,7 +44,7 @@ export default function ComparisonContent({ userId }: Props) {
   useLayoutEffect(() => () => { setReadyOwner(null); }, []);
 
   useEffect(() => {
-    // [수정] 서버에서 확인된 userId를 전달받으므로 기존 인증 조건 제거
+
     const controller = new AbortController();
     const load = async () => {
       await Promise.resolve();
@@ -123,7 +80,7 @@ export default function ComparisonContent({ userId }: Props) {
     };
     void load();
     return () => controller.abort();
-  }, [userId]); // [수정] 기존 authLoading 의존성 제거
+  }, [userId]);
 
   useEffect(() => {
     const fetchMemos = async () => {
@@ -235,7 +192,7 @@ export default function ComparisonContent({ userId }: Props) {
     );
   };
 
-  // [수정] API 401 및 데이터 준비 상태만 확인
+  // API 401 및 데이터 준비 상태만 확인
   if (unauthorized) return <LoginRequired />;
   if (readyOwner !== userId) return <PageLoading message="비교 정보를 확인하고 있어요." />;
 
@@ -324,7 +281,7 @@ export default function ComparisonContent({ userId }: Props) {
         {/* ===================== 비교 결과 ===================== */}
         <h2 className={styles.sectionHeading}>비교 결과</h2>
 
-        {/* [수정] 성분 메모 로딩 안내: 스피너 + 문구 */}
+        {/* 성분 메모 로딩 안내: 스피너 + 문구 */}
         {isMemoLoading && (
           <p role="status" className={`${styles.memoStatus} ${styles.memoStatusLoading}`}>
             <FiLoader size={14} className={styles.memoSpinner} aria-hidden />
@@ -332,7 +289,7 @@ export default function ComparisonContent({ userId }: Props) {
           </p>
         )}
 
-        {/* [수정] 성분 메모 오류 안내: 비교 기능은 계속 쓸 수 있다는 보조 문구 포함 */}
+        {/* 성분 메모 오류 안내: 비교 기능은 계속 쓸 수 있다는 보조 문구 포함 */}
         {memoError && (
           <div role="alert" className={`${styles.memoStatus} ${styles.memoStatusError}`}>
             <FiAlertCircle size={15} className={styles.memoStatusIcon} aria-hidden />
@@ -349,7 +306,11 @@ export default function ComparisonContent({ userId }: Props) {
         ) : (
           <>
             {/* 요약 + 차트 */}
-            <ComparisonSummary result={result} />
+            <ComparisonSummary
+              result={result}
+              labelA="방금 분석한 제품"
+              labelB={inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}
+            />
 
             {/* 성분 3단 비교 */}
             <div className={styles.resultGrid}>

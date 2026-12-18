@@ -9,7 +9,7 @@ async function HeaderNav() {
 
   return(
     <nav
-      className="hidden items-center gap-8 text-sm font-medium text-grey-17 md:flex"
+      className="hidden items-center gap-8 text-sm font-medium text-grey-17 lg:flex"
       aria-label="주 메뉴"
     >
       <Link
