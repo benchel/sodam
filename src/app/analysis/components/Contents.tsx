@@ -14,29 +14,27 @@ import { addItem, removeItem } from "@/utils/sessionController";
 import IngredientMemo from "./IngredientMemo";
 import PageLoading from "@/app/components/PageLoading";
 import { User } from "@supabase/auth-js/dist/module/lib/types";
+import { useIngredientLookup } from "../utils/useIngredient";
 
 interface Props {
     user : User | null;
 }
 
+// 화장품 성분 조회 API 응답 (keyword가 비면 [] 응답이라 data는 optional)
+type CosmeticsResponse = {
+    data?: { mfds: CosmeticsChemicalIngr['MFDS']; kcia: CosmeticsChemicalIngr['KCIA'] };
+};
+
 export default function Contents({user}:Props) {
 
-    // 생활화학제품
-    const [consumerChem, setConsumerChem] = useState<ConsumerChemicalIngr[]>([]);
+    // 성분 조회 (생활화학제품 / 화장품)
+    const consumer = useIngredientLookup<ConsumerChemicalIngr[]>();
+    const cosmetics = useIngredientLookup<CosmeticsResponse>();
     // 포함 검색에 사용할 키워드(빈 문자열이면 버튼 숨김)
     const [containsKeyword, setContainsKeyword] = useState('');
-    // 화장품(MFDS : 식품의약품안전처, KCIA : 대한화장품협회_성분)
-    const [MFDS, setMFDS] = useState<CosmeticsChemicalIngr['MFDS']>(null);
-    const [KCIA, setKCIA] = useState<CosmeticsChemicalIngr['KCIA']>(null);
-    // 현재 진행 중인 성분 조회 요청
-    const requestRef = useRef<AbortController | null>(null);  
-    // 로딩 상태
-    const [loading, setLoading] = useState(false);
     // 이미지 로딩 상태
     const [imgLoading, setImgLoading] = useState(false);
-    // 에러 메세지
-    const [error, setError] = useState('');
-    
+
     // 검색 폼 데이터는 비제어 컴포넌트로 처리 
     const prdNameRef = useRef<HTMLInputElement>(null);
     const prdFullIngrRef = useRef<HTMLTextAreaElement>(null);
@@ -58,26 +56,39 @@ export default function Contents({user}:Props) {
     //const { user } = useUser();
     const router = useRouter();
 
-    // 이전 요청을 취소하고 새 요청용 signal 발급
-    function startRequest() {
-        requestRef.current?.abort();
-        const controller = new AbortController();
-        requestRef.current = controller;
-        return controller.signal;
-    }
+    // 현재 분류의 조회 상태에서 화면용 값 계산
+    const active = prdCat === '화장품' ? cosmetics.state : consumer.state;
+    // 로딩 상태
+    const loading = active.status === 'loading';
+    // 에러 메세지
+    const error = active.status === 'error' ? active.message : '';
+    // 화장품(MFDS : 식품의약품안전처, KCIA : 대한화장품협회_성분)
+    const MFDS = cosmetics.state.status === 'done' ? cosmetics.state.data.data?.mfds ?? null : null;
+    const KCIA = cosmetics.state.status === 'done' ? cosmetics.state.data.data?.kcia ?? null : null;
+    // 생활화학제품
+    const consumerChem = consumer.state.status === 'done' ? consumer.state.data : [];
 
     // 성분 검색
-    function handleIngredient(val:string) {
+    async function handleIngredient(val: string) {
         const keyword = val.replaceAll(' ', '');
+        const q = encodeURIComponent(keyword);
 
         setSelectedIngr(keyword);
         setContainsKeyword('');
 
-        const signal = startRequest();
-        
         switch (prdCat) {
-            case '화장품': cosmetics(keyword, signal); break;
-            case '생활화학제품': consumer(keyword, signal); break;
+            case '화장품':
+                cosmetics.run(`/api/chemicals/cosmetics?keyword=${q}`,
+                    (d) => !d.data?.mfds,
+                    `${keyword}에 대한 데이터를 찾지 못했습니다.`);
+                break;
+            case '생활화학제품': {
+                const result = await consumer.run(`/api/chemicals/consumer?keyword=${q}`,
+                    (d) => d.length === 0,
+                    `${keyword}와 일치하는 데이터를 찾지 못했습니다.\n'${keyword}'을(를) 포함하는 성분을 검색하시겠습니까?`);
+                if (result === 'empty') setContainsKeyword(keyword);   // 포함 검색 버튼 표시
+                break;
+            }
         }
     }
 
@@ -113,125 +124,27 @@ export default function Contents({user}:Props) {
 
     }
 
-    const INGREDIENT = /\d+(?:,\d+)+-[^,\r\n]+|[^,\r\n]+/g;
+    // 위치 번호가 붙은 성분(1,2-헥산다이올)을 먼저 찾고, 아니면 쉼표/줄바꿈 전까지를 성분 하나로 본다
+    const INGREDIENT = /\s*\d+(?:,\d+)+-[^,\r\n]+|[^,\r\n]+/g;
 
-    // 전성분 파싱
     function parsingFullIngr() {
-        
-        if(!prdFullIngrRef.current) return;
+    if (!prdFullIngrRef.current) return;
 
-        const prdFullIngr = prdFullIngrRef.current.value;
-        
-        const array = (prdFullIngr.match(INGREDIENT) ?? [])
-            .map((s) => s.trim())
-            .filter(Boolean);
-        
-        setIngrList(array);
+    const prdFullIngr = prdFullIngrRef.current.value;
+
+    const array = (prdFullIngr.match(INGREDIENT) ?? [])
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+    setIngrList(array);
     }
-
-    // 생활속화학제품 > 성분 조회
-    async function consumer(keyword:string, signal: AbortSignal) {
-        // 이전 결과와 에러 초기화
-        setError('');
-        setConsumerChem([]);
-        setLoading(true);
-
-        try {
-            const res = await fetch(
-                `/api/chemicals/consumer?keyword=${encodeURIComponent(keyword)}`
-                , { signal }
-            );
-            if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
-
-            const data: ConsumerChemicalIngr[] = await res.json();
-
-            // 쿼리 결과가 없는 경우
-            if (data.length === 0) {
-                setError(`${keyword}와 일치하는 데이터를 찾지 못했습니다.\n'${keyword}'을(를) 포함하는 성분을 검색하시겠습니까?`);
-                setContainsKeyword(keyword);
-                return;
-            }
-
-            setConsumerChem(data);
-        } catch (error) {
-            if (signal.aborted) return;
-            console.error(error);
-            setError('성분 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
-        } finally {
-            if (!signal.aborted) setLoading(false);
-        }
-    }
-
 
     // 생활화학제품 > 키워드를 포함하는 성분 조회
-    async function containsConsumer(keyword:string, signal: AbortSignal) {
-        setError('');
+    function searchContains(keyword: string) {
         setContainsKeyword('');
-        setConsumerChem([]);
-        setLoading(true);
-
-        try {
-            const res = await fetch(
-                `/api/chemicals/consumer/contains?keyword=${encodeURIComponent(keyword)}`
-                , { signal }  
-            );
-
-            if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
-
-            const data: ConsumerChemicalIngr[] = await res.json();
-
-            if (data.length === 0) {
-                setError(`'${keyword}'을(를) 포함하는 성분을 찾지 못했습니다.`);
-                return;
-            }
-
-            setConsumerChem(data);
-        } catch (error) {
-            if (signal.aborted) return;  
-            console.error(error);
-            setError('성분 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
-        } finally {
-            if (!signal.aborted) setLoading(false);  
-        }
-    }
-
-
-    // 화장품 > 성분 조회
-    async function cosmetics(keyword:string, signal: AbortSignal) {
-
-        // 이전 결과와 에러 초기화
-        setError('');
-        setMFDS(null);
-        setKCIA(null);
-        setLoading(true);
-
-        try {
-            const res = await fetch(
-            `/api/chemicals/cosmetics?keyword=${encodeURIComponent(keyword)}`
-            , { signal }
-            );
-
-            // fetch는 404, 500 응답에서는 catch로 가지 않으므로 직접 확인
-            if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
-
-            const { data } = await res.json();
-
-            if (!data?.mfds) {
-                setError(`${keyword}에 대한 데이터를 찾지 못했습니다.`);
-                return;
-            }
-
-            setMFDS(data.mfds);
-            setKCIA(data.kcia);
-        } catch (error) {
-            if (signal.aborted) return; 
-            console.error(error);
-            setError('성분 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
-        }  finally {
-            if (!signal.aborted) setLoading(false);
-        }
-
-
+        consumer.run(`/api/chemicals/consumer/contains?keyword=${encodeURIComponent(keyword)}`,
+            (d) => d.length === 0,
+            `'${keyword}'을(를) 포함하는 성분을 찾지 못했습니다.`);
     }
 
     // 분류 변경 핸들링 
@@ -251,10 +164,8 @@ export default function Contents({user}:Props) {
         setSelectedIngr(null);
         setAnalysed(false);
 
-        setError('');
-        setMFDS(null);
-        setKCIA(null);
-        setConsumerChem([]);
+        consumer.reset();
+        cosmetics.reset();
         setContainsKeyword('');
         removeItem('product');
     }
@@ -329,7 +240,6 @@ export default function Contents({user}:Props) {
 
     // 제품 비교하러가기
     function moveIntoComparison() {
-        console.log('제품비교하러가기');
         if(!user) {
             alert('제품 비교는 회원에게만 제공되는 기능입니다.\n로그인을 해주세요!'); 
             return;
@@ -411,14 +321,14 @@ export default function Contents({user}:Props) {
                             {MFDS && <CosmeticsChemIngrInfo mfds={MFDS} kcia={KCIA}/>}
 
                             {containsKeyword &&
-                            <button type="button" onClick={() => containsConsumer(containsKeyword, startRequest())}
+                            <button type="button" onClick={() => searchContains(containsKeyword)}
                             className="self-start px-[16] py-[9] border border-grey-53 rounded-4 cursor-pointer">
                                 {`'${containsKeyword}' 포함 성분 검색`}
                             </button>}
                         
                             {consumerChem && <ConsumerChemIngrInfo consumerChem={consumerChem}/>}
 
-                            {user && selectedIngr && <IngredientMemo ingredient={selectedIngr}/> }
+                            {user && selectedIngr && <IngredientMemo ingredient={selectedIngr} user={user}/> }
                             </>
                         }
                     </div>                  
