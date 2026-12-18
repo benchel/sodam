@@ -18,7 +18,7 @@ interface Props {
 
 
 
-export default function SearchForm(
+export default function AnalysisForm(
     {prdNameRef, prdFullIngrRef, prdCat, fileRef, loading
         , handleSearch, handleCategory, handleReset, handleTrial, handleFile}:Props) {
 
