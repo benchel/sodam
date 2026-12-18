@@ -1,0 +1,125 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { IngredientMemo } from "@/types/ingredient";
+import { parseIngredients } from "@/utils/interest";
+
+type MemoState =
+  | { status: "loading" }
+  | { status: "unauthorized" }
+  | { status: "error" }
+  | { status: "ready"; memos: IngredientMemo[] };
+
+interface ProductMemosProps {
+  ownerId: string;
+  productId: string;
+  ingredientList: string | null;
+}
+
+function formatMemoDate(value: string) {
+  return new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(value));
+}
+
+// 제품의 전체 성분에 해당하는 메모를 최신순으로 표시한다.
+export default function ProductMemos({ ownerId, productId, ingredientList }: ProductMemosProps) {
+  const [state, setState] = useState<MemoState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const request = useRef<AbortController | null>(null);
+
+  // Activity가 화면을 숨기면 이전 요청과 메모를 복원 전에 정리한다.
+  useLayoutEffect(() => () => {
+    request.current?.abort();
+    setState({ status: "loading" });
+  }, [ownerId, productId, ingredientList]);
+
+  // 검증된 제품이 바뀌거나 재시도할 때만 메모를 조회한다.
+  useEffect(() => {
+    const controller = new AbortController();
+    request.current = controller;
+
+    async function loadMemos() {
+      try {
+        const response = await fetch("/api/ingredient/list", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (response.status === 401) {
+          setState({ status: "unauthorized" });
+          return;
+        }
+        if (!response.ok) {
+          setState({ status: "error" });
+          return;
+        }
+
+        const memos: IngredientMemo[] = await response.json();
+        // 취소된 요청이 늦게 끝나도 이전 사용자의 메모를 표시하지 않는다.
+        if (controller.signal.aborted) return;
+        const ingredients = new Set(parseIngredients(ingredientList));
+        const matchingMemos = memos
+          .filter((memo) => ingredients.has(memo.ingredient_name))
+          .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+        setState({ status: "ready", memos: matchingMemos });
+      } catch {
+        if (!controller.signal.aborted) setState({ status: "error" });
+      }
+    }
+
+    void loadMemos();
+    // 재조회나 화면 이탈 시 진행 중인 요청을 취소한다.
+    return () => {
+      controller.abort();
+      if (request.current === controller) request.current = null;
+    };
+  }, [ownerId, productId, ingredientList, attempt]);
+
+  function handleRetry() {
+    setState({ status: "loading" });
+    setAttempt((value) => value + 1);
+  }
+
+  return (
+    <section className="mt-5 rounded-lg border border-chartreuse-green-86 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-bold text-grey-17">이 제품 성분에 남긴 메모</h2>
+        <Link href="/mypage/memos" className="text-sm font-semibold text-chartreuse-green-37 underline underline-offset-4">
+          메모 전체 보기
+        </Link>
+      </div>
+      {state.status === "loading" && <p role="status" className="mt-3 text-sm text-grey-39">메모를 불러오고 있어요.</p>}
+      {state.status === "unauthorized" && <p role="alert" className="mt-3 text-sm text-grey-39">메모를 보려면 다시 로그인해 주세요.</p>}
+      {state.status === "error" && (
+        <div role="alert" className="mt-3 text-sm text-grey-39">
+          <p>메모를 불러오지 못했어요.</p>
+          <button type="button" className="mt-2 min-h-11 text-chartreuse-green-37 underline" onClick={handleRetry}>
+            다시 시도하기
+          </button>
+        </div>
+      )}
+      {state.status === "ready" && (state.memos.length === 0 ? (
+        <p className="mt-3 text-sm text-grey-39">이 제품의 성분에 남긴 메모가 없어요.</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-chartreuse-green-86">
+          {state.memos.map((memo) => (
+            <li key={memo.id} className="py-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="min-w-0 break-keep [overflow-wrap:anywhere] font-semibold text-grey-17">{memo.ingredient_name}</h3>
+                <time dateTime={memo.created_at} className="text-xs text-grey-39">
+                  {formatMemoDate(memo.created_at)}
+                </time>
+              </div>
+              <p className="mt-2 whitespace-pre-wrap break-keep [overflow-wrap:anywhere] text-sm text-grey-17">{memo.memo}</p>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </section>
+  );
+}
