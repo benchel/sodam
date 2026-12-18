@@ -5,20 +5,12 @@ import { LuFileText, LuGitCompare, LuHeart } from "react-icons/lu"
 import LoginForm from "./components/LoginForm"
 import { Suspense } from "react"
 import styles from "./page.module.css"
-import { getUser } from "@/utils/supabase/getUser"
-import { redirect } from "next/navigation"
-
 
 export const metadata: Metadata = {
   title: 'SODAM | LOGIN'
 }
 
 async function Page() {
-
-  const user = await getUser();
-  if(user){
-    redirect("/")
-  }
 
   return (
     <>
@@ -69,7 +61,8 @@ async function Page() {
                 <LoginForm></LoginForm>
               </Suspense>
               <p className={styles.bottomText}>
-                아직 회원이 아니신가요? &nbsp;<Link className={styles.textLink} href="#">회원가입</Link>
+                아직 회원이 아니신가요? &nbsp;
+                <Link className={styles.textLink} href="/sign-up">회원가입</Link>
               </p>
             </div>
           </article>
