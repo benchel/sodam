@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-// [수정] 메모 로딩·오류 안내 아이콘(FiLoader, FiAlertCircle) 추가
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { FiAlertCircle, FiCheck, FiChevronDown, FiLoader } from "react-icons/fi";
 import styles from "../page.module.css";
 import ComparisonNotice from "./ComparisonNotice";
@@ -11,20 +10,64 @@ import ComparisonSummary from "./ComparisonSummary";
 import ExpandableChips from "./ExpandableChips";
 import { UNVERIFIED_INGREDIENTS } from "../data/mockData";
 import { parseIngredients, compareIngredients } from "../utils/compareIngredients";
-import { useUser } from "@/utils/user/AuthProvider";
-import { getItem } from "@/utils/sessionController";
 import PageLoading from "@/app/components/PageLoading";
 import LoginRequired from "@/app/components/LoginRequired";
 
 import type { Product, InputMode } from "../types";
 import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
 import type { InterestProduct } from "@/types/interest";
+
+// 분석 제품 타입
 import type { Product as AnalyzedProduct } from "@/types/product";
 
-export default function ComparisonContent() {
+// 외부 저장소 함수 (Custom Hook 분리 전 상태)
+function getSnapshot() {
+  return sessionStorage.getItem("product");
+}
 
-  const { user, loading: authLoading } = useUser();
-  const userId = user?.id ?? null;
+function getServerSnapshot() {
+  return null;
+}
+
+function subscribe(callback: () => void) {
+  addEventListener("storage", callback);
+  return () => {
+    removeEventListener("storage", callback);
+  };
+}
+
+function getOwnerSnapshot() {
+  return sessionStorage.getItem("productOwner");
+}
+
+// 서버에서 전달받는 사용자 ID
+interface Props {
+  userId: string;
+}
+
+export default function ComparisonContent({ userId }: Props) {
+  // 분석 제품 및 소유자 조회
+  const productSnapshot = useSyncExternalStore(
+    subscribe, getSnapshot, getServerSnapshot
+  );
+  const ownerSnapshot = useSyncExternalStore(
+    subscribe, getOwnerSnapshot, getServerSnapshot
+  );
+
+  const parsedProduct = useMemo(() => {
+    try {
+      return productSnapshot ? JSON.parse(productSnapshot) : null;
+    } catch {
+      return null;
+    }
+  }, [productSnapshot]);
+
+  // 기존 소유자 조회 로직
+  const parsedOwner = ownerSnapshot ? JSON.parse(ownerSnapshot) : null;
+  const isSameOwner = userId === parsedOwner;
+  const analyzedProduct: AnalyzedProduct | null =
+    isSameOwner ? parsedProduct : null;
+
   const [readyOwner, setReadyOwner] = useState<string | null>(null);
   const lastOwner = useRef<string | null>(null);
   const [unauthorized, setUnauthorized] = useState(false);
@@ -34,7 +77,6 @@ export default function ComparisonContent() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isMemoLoading, setIsMemoLoading] = useState<boolean>(true);
   const [memoError, setMemoError] = useState<string>("");
-  const [analyzedProduct, setAnalyzedProduct] = useState<AnalyzedProduct | null>(null)
 
   const [error, setError] = useState<string>("");
   const [inputMode, setInputMode] = useState<InputMode>("select");
@@ -42,12 +84,9 @@ export default function ComparisonContent() {
   const [manualName, setManualName] = useState<string>("");
   const [manualIngredients, setManualIngredients] = useState<string>("");
   const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
-
   useLayoutEffect(() => () => { setReadyOwner(null); }, []);
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!userId) { lastOwner.current = null; return; }
     const controller = new AbortController();
     const load = async () => {
       await Promise.resolve();
@@ -55,17 +94,19 @@ export default function ComparisonContent() {
       const changedOwner = lastOwner.current !== userId;
       lastOwner.current = userId;
       if (changedOwner) {
-        setSavedProducts([]); setAnalyzedProduct(null); setSelectedProductId("");
-        setInputMode("select"); setManualName(""); setManualIngredients("");
-        setIsCommonExpanded(false); setIsOnlyAExpanded(false); setIsOnlyBExpanded(false); setOpenMemoIngredient(null);
+        setSavedProducts([]);
+        setSelectedProductId("");
+        setInputMode("select");
+        setManualName("");
+        setManualIngredients("");
+        setOpenMemoIngredient(null);
       }
       setUnauthorized(false); setError(""); setIsLoading(true);
       try {
-        const stored = getItem("productOwner") === userId ? getItem("product") : null;
-        setAnalyzedProduct(stored);
+        
         const response = await fetch("/api/interest/list", { cache: "no-store", signal: controller.signal });
         if (controller.signal.aborted) return;
-        if (response.status === 401) { setUnauthorized(true); setAnalyzedProduct(null); setSavedProducts([]); return; }
+        if (response.status === 401) { setUnauthorized(true); setSavedProducts([]); return; }
         if (!response.ok) throw new Error("load failed");
         const products: InterestProduct[] = await response.json();
         if (controller.signal.aborted) return;
@@ -81,7 +122,7 @@ export default function ComparisonContent() {
     };
     void load();
     return () => controller.abort();
-  }, [authLoading, userId]);
+  }, [userId]);
 
   useEffect(() => {
     const fetchMemos = async () => {
@@ -193,8 +234,8 @@ export default function ComparisonContent() {
     );
   };
 
-  if (!authLoading && (!userId || unauthorized)) return <LoginRequired />;
-  if (authLoading || readyOwner !== userId) return <PageLoading message="비교 정보를 확인하고 있어요." />;
+  if (unauthorized) return <LoginRequired />;
+  if (readyOwner !== userId) return <PageLoading message="비교 정보를 확인하고 있어요." />;
 
   return (
     <main className={styles.main}>
