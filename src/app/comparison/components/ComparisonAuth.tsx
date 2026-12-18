@@ -1,8 +1,6 @@
 import { getUser } from "@/utils/supabase/getUser";
 import ComparisonContent from "./ComparisonContent";
 
-// [삭제] LoginRequired import
-
 async function ComparisonAuth() {
   const user = await getUser();
 
