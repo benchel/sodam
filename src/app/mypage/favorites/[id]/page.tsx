@@ -17,7 +17,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isValidInterestId(id)) notFound();
   const user = await getUser();
-  if (!user) redirect("/sign-in");
+  if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/mypage/favorites/${id}`)}`);
   const { rows } = await pool.query<InterestProductRow>(
     "SELECT id, category, product_name, ingredient_list, created_at FROM public.interest_product WHERE id = $1 AND user_id = $2",
     [id, user.id],

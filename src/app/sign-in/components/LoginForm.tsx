@@ -1,16 +1,18 @@
 "use client";
 
-import { createClient } from "@/utils/supabase/client";
+import { login } from "../utils/actions";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
 import { LuLock, LuMail } from "react-icons/lu";
 import { isValidEmail } from "../utils/validation";
 
+
+
 function LoginForm() {
 
-  const router = useRouter();
+  const searchParams = useSearchParams();
 
   const emailRef = useRef<HTMLInputElement>(null);
   const pwdRef = useRef<HTMLInputElement>(null);
@@ -18,25 +20,51 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(true);
   const [rememberEmail, setRememberEmail] = useState(false);
 
+  useEffect(() => {
+    const savedEmail = localStorage.getItem("sodamRememberEmail");
+
+    if(!emailRef.current) return;
+
+    if(!savedEmail) {
+      emailRef.current.value = ''; 
+    } else {
+      emailRef.current.value = savedEmail;
+    }
+  }, []); 
+
 
   function rememberEmailHandler(e:React.ChangeEvent<HTMLInputElement>) {
-    const checkbox = e.target;
-    setRememberEmail(checkbox.checked);
 
-    if(!rememberEmail) {
-      try {
+    try{
+      const checkbox = e.target;
+      setRememberEmail(checkbox.checked);
+
+      if(checkbox.checked) {
+
+        if(!emailRef.current) throw new Error('이메일 저장 에러, 참조하고 있는 이메일 태그를 찾지 못하였습니다.');
+
+        if(!emailRef.current.value) {
+          alert('이메일을 입력해주세요.');
+          emailRef.current.focus();
+          setRememberEmail(false);
+          return;
+        }
+        localStorage.setItem("sodamRememberEmail", emailRef.current.value);
+      } else {
         localStorage.removeItem("sodamRememberEmail");
-      } catch(error) {
-        console.error("저장된 이메일 삭제 실패", error);
       }
+
+    } catch(error) {
+      console.log(error);
+      setRememberEmail(false);
     }
   }
 
   /**
-   * signInWithPassword가 성공하면 Supabase 서버가 JWT를 발급하고, 
-   * @supabase/ssr의 createBrowserClient가 이를 쿠키에 자동 저장함
-   * 직접 토큰을 만들거나 저장하는 기능을 만들지 않아도 됨. 
-   * 로그인 성공 시 바로 홈 화면으로 이동하도록 함
+   * 입력값 검사 후 Server Action(login)으로 로그인 요청
+   * 서버의 signInWithPassword가 성공하면 @supabase/ssr의 createServerClient가 로그인 쿠키를 응답에 저장함
+   * 직접 토큰을 만들거나 저장하는 기능을 만들지 않아도 됨.
+   * 로그인 성공 시 원래 보려던 페이지(next) 또는 홈 화면으로 이동
    */
   async function handleLogin(e:React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -61,24 +89,17 @@ function LoginForm() {
       return;      
     }
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({
-      email: emailValue,
-      password: pwdValue,
-    });
+    // 로그인은 Server Action에서 처리
+    // 성공하면 서버에서 next(원래 페이지) 또는 홈으로 redirect 하므로 결과는 실패일 때만 돌아옴
+    const result = await login(emailValue, pwdValue, searchParams.get('next'));
 
-    if (error) {
-      if (error.status === 429 || error.code === "over_request_rate_limit") {
-        alert('로그인 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.');
-      } else if (error.code === "invalid_credentials") {
-        alert('이메일 또는 비밀번호를 다시 확인해 주세요.');
-      } else {
-        alert('로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.');
-      }
-      return;
+    if (result?.error === 'rate_limit') {
+      alert('로그인 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.');
+    } else if (result?.error === 'invalid_credentials') {
+      alert('이메일 또는 비밀번호를 다시 확인해 주세요.');
+    } else if (result?.error) {
+      alert('로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.');
     }
-    router.push('/');
-    router.refresh();
   }
 
   return (
@@ -91,7 +112,7 @@ function LoginForm() {
           </span>
         </label>
         <div
-          className={`flex items-center gap-2 rounded-md border px-3 transition-colors focus-within:border-brand`}
+          className={`flex items-center gap-2 rounded-md border px-3 transition-[border-color,box-shadow] focus-within:border-chartreuse-green-37 focus-within:ring-1 focus-within:ring-chartreuse-green-37`}
         >
           <LuMail className="text-grey-40" size={20} />
           <input
@@ -115,11 +136,11 @@ function LoginForm() {
           </span>
         </label>
         <div
-          className={`flex items-center gap-2 rounded-md border px-3 text-grey-17 transition-colors focus-within:border-brand `}
+          className={`flex items-center gap-2 rounded-md border px-3 transition-[border-color,box-shadow] focus-within:border-chartreuse-green-37 focus-within:ring-1 focus-within:ring-chartreuse-green-37`}
         >
           <LuLock className="text-grey-40" size={20} />
           <input
-            className="w-full bg-transparent py-2.5 text-sm outline-none placeholder:text-grey-54"
+            className="w-full bg-transparent py-2.5 text-sm outline-none text-grey-17 placeholder:text-grey-54"
             type={showPassword ? "text" : "password"}
             placeholder="비밀번호를 입력해 주세요."
             autoComplete="current-password"
@@ -132,7 +153,7 @@ function LoginForm() {
             aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}
             onClick={()=> setShowPassword(!showPassword)}
           >
-            {showPassword ? <IoEyeOutline size={20} aria-hidden="true" /> : <IoEyeOffOutline size={20} aria-hidden="true" />}
+          {showPassword ? <IoEyeOutline size={20} aria-hidden="true" /> : <IoEyeOffOutline size={20} aria-hidden="true" />}
           </button>
         </div>
       </div>
