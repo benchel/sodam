@@ -96,11 +96,10 @@ export default function IngredientMemosPage() {
           </div>
         </div>
 
-        <div className={styles.tabs} role="tablist" aria-label="성분별 보기">
+        <div className={styles.tabs} role="group" aria-label="성분별 보기">
           <button
             type="button"
-            role="tab"
-            aria-selected={selectedTab === ALL_TAB}
+            aria-pressed={selectedTab === ALL_TAB}
             className={`${styles.tab} ${selectedTab === ALL_TAB ? styles.tabActive : ""}`}
             onClick={() => setSelectedTab(ALL_TAB)}
           >
@@ -110,8 +109,7 @@ export default function IngredientMemosPage() {
             <button
               key={group.ingredient}
               type="button"
-              role="tab"
-              aria-selected={selectedTab === group.ingredient}
+              aria-pressed={selectedTab === group.ingredient}
               className={`${styles.tab} ${selectedTab === group.ingredient ? styles.tabActive : ""}`}
               onClick={() => setSelectedTab(group.ingredient)}
             >
@@ -127,9 +125,11 @@ export default function IngredientMemosPage() {
           </div>
         ) : (
           <div className={styles.groupList}>
-            {visibleGroups.map((group) => {
+            {visibleGroups.map((group, index) => {
               const draft = drafts[group.ingredient] ?? "";
-              const textareaId = `memo-${group.ingredient}`;
+              // id에는 띄어쓰기가 들어가면 안 돼서 성분 이름 대신 순서 번호 사용
+              const textareaId = `memo-input-${index}`;
+              const counterId = `memo-counter-${index}`;
 
               return (
                 <section key={group.ingredient} className={`${styles.card} ${styles.group}`}>
@@ -147,6 +147,7 @@ export default function IngredientMemosPage() {
                             type="button"
                             className={styles.deleteButton}
                             onClick={() => handleDelete(memo.id)}
+                            aria-label={`${group.ingredient} 메모 삭제 (${memo.createdAt} 작성)`}
                           >
                             <FiTrash2 size={14} aria-hidden /> 삭제
                           </button>
@@ -167,16 +168,19 @@ export default function IngredientMemosPage() {
                       placeholder="예: 이 성분이 포함된 제품을 사용했을 때 촉촉한 느낌이 좋았다."
                       maxLength={MAX_MEMO_LENGTH}
                       rows={4}
+                      aria-describedby={counterId} // 최대 글자 수 읽기
                     />
                     <div className={styles.writeFooter}>
-                      <span className={styles.counter}>
+                      <span id={counterId} className={styles.counter}>
                         {draft.length}/{MAX_MEMO_LENGTH}
+                        <span className={styles.srOnly}>자, 최대 {MAX_MEMO_LENGTH}자</span>
                       </span>
                       <button
                         type="button"
                         className={styles.saveButton}
                         onClick={() => handleSave(group.ingredient)}
                         disabled={!draft.trim()}
+                        aria-label={`${group.ingredient} 메모 저장`}
                       >
                         메모 저장
                       </button>

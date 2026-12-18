@@ -200,6 +200,7 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                   className={styles.smallButton}
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploading}
+                  aria-describedby="profileImageHelp" // 파일 조건 안내도 같이 읽어 주기
                 >
                   <FiUpload size={13} aria-hidden /> {isUploading ? "업로드 중..." : "사진 변경"}
                 </button>
@@ -212,15 +213,20 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                   accept=".jpg,.jpeg,.png,.webp,.gif"
                   onChange={handleFileChange}
                   hidden
+                  aria-label="프로필 사진 파일 선택"
                 />
               </div>
 
-              <p className={styles.helpText}>
+              <p id="profileImageHelp" className={styles.helpText}>
                 JPG · PNG · WEBP · GIF, 5MB 이하만 가능.
                 <br />
                 선택하면 바로 적용돼요.
               </p>
-              {errorMessage && <p className={styles.errorText}>{errorMessage}</p>}
+              {errorMessage && (
+                <p className={styles.errorText} role="alert">
+                  {errorMessage}
+                </p>
+              )}
 
               <p className={styles.nickname}>{user.nickname}</p>
               <p className={styles.email}>{user.email}</p>

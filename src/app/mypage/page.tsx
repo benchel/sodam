@@ -25,7 +25,7 @@ async function MyPageLoader() {
   const user = await getUser();
 
   // proxy.ts가 이미 막아 주지만, 혹시 모를 경우를 위한 안전장치
-  if (!user) redirect("/sign-in");
+  if (!user) redirect("/sign-in?next=/mypage");
 
   return (
     <MyPageContent
