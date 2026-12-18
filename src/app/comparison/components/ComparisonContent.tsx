@@ -1,34 +1,73 @@
-
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-// [수정] 메모 로딩·오류 안내 아이콘(FiLoader, FiAlertCircle) 추가
-import { FiAlertCircle, FiCheck, FiChevronDown, FiChevronUp, FiLoader } from "react-icons/fi";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { FiAlertCircle, FiCheck, FiChevronDown, FiLoader } from "react-icons/fi";
 import styles from "../page.module.css";
 import ComparisonNotice from "./ComparisonNotice";
 import IngredientChip from "./IngredientChip";
 import MemoPanel from "./MemoPanel";
 import ComparisonSummary from "./ComparisonSummary";
+import ExpandableChips from "./ExpandableChips";
 import { UNVERIFIED_INGREDIENTS } from "../data/mockData";
 import { parseIngredients, compareIngredients } from "../utils/compareIngredients";
-import { useUser } from "@/utils/user/AuthProvider";
-import { getItem } from "@/utils/sessionController";
 import PageLoading from "@/app/components/PageLoading";
 import LoginRequired from "@/app/components/LoginRequired";
 
 import type { Product, InputMode } from "../types";
 import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
 import type { InterestProduct } from "@/types/interest";
+
+// [복구] 분석 제품 타입
 import type { Product as AnalyzedProduct } from "@/types/product";
 
+// [복구] 외부 저장소 함수 (Custom Hook 분리 전 상태)
+function getSnapshot() {
+  return sessionStorage.getItem("product");
+}
 
-const COMMON_PREVIEW_COUNT = 6; // 공통 성분을 처음에 보여줄 개수 (나머지는 "더보기")
+function getServerSnapshot() {
+  return null;
+}
 
+function subscribe(callback: () => void) {
+  addEventListener("storage", callback);
+  return () => {
+    removeEventListener("storage", callback);
+  };
+}
 
-export default function ComparisonContent() {
+function getOwnerSnapshot() {
+  return sessionStorage.getItem("productOwner");
+}
 
-  const { user, loading: authLoading } = useUser();
-  const userId = user?.id ?? null;
+// [유지] 서버에서 전달받는 사용자 ID
+interface Props {
+  userId: string;
+}
+
+export default function ComparisonContent({ userId }: Props) {
+  // [복구] 분석 제품 및 소유자 조회
+  const productSnapshot = useSyncExternalStore(
+    subscribe, getSnapshot, getServerSnapshot
+  );
+  const ownerSnapshot = useSyncExternalStore(
+    subscribe, getOwnerSnapshot, getServerSnapshot
+  );
+
+  const parsedProduct = useMemo(() => {
+    try {
+      return productSnapshot ? JSON.parse(productSnapshot) : null;
+    } catch {
+      return null;
+    }
+  }, [productSnapshot]);
+
+  // [복구] 기존 소유자 조회 로직
+  const parsedOwner = ownerSnapshot ? JSON.parse(ownerSnapshot) : null;
+  const isSameOwner = userId === parsedOwner;
+  const analyzedProduct: AnalyzedProduct | null =
+    isSameOwner ? parsedProduct : null;
+
   const [readyOwner, setReadyOwner] = useState<string | null>(null);
   const lastOwner = useRef<string | null>(null);
   const [unauthorized, setUnauthorized] = useState(false);
@@ -38,23 +77,17 @@ export default function ComparisonContent() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isMemoLoading, setIsMemoLoading] = useState<boolean>(true);
   const [memoError, setMemoError] = useState<string>("");
-  const [analyzedProduct, setAnalyzedProduct] = useState<AnalyzedProduct | null>(null)
 
   const [error, setError] = useState<string>("");
   const [inputMode, setInputMode] = useState<InputMode>("select");
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [manualName, setManualName] = useState<string>("");
   const [manualIngredients, setManualIngredients] = useState<string>("");
-  const [isCommonExpanded, setIsCommonExpanded] = useState<boolean>(false);
   const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
-  const [isOnlyAExpanded, setIsOnlyAExpanded] = useState<boolean>(false);
-  const [isOnlyBExpanded, setIsOnlyBExpanded] = useState<boolean>(false);
-
   useLayoutEffect(() => () => { setReadyOwner(null); }, []);
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!userId) { lastOwner.current = null; return; }
+    // [수정] 서버에서 확인된 userId를 전달받으므로 기존 인증 조건 제거
     const controller = new AbortController();
     const load = async () => {
       await Promise.resolve();
@@ -62,17 +95,19 @@ export default function ComparisonContent() {
       const changedOwner = lastOwner.current !== userId;
       lastOwner.current = userId;
       if (changedOwner) {
-        setSavedProducts([]); setAnalyzedProduct(null); setSelectedProductId("");
-        setInputMode("select"); setManualName(""); setManualIngredients("");
-        setIsCommonExpanded(false); setIsOnlyAExpanded(false); setIsOnlyBExpanded(false); setOpenMemoIngredient(null);
+        setSavedProducts([]);
+        setSelectedProductId("");
+        setInputMode("select");
+        setManualName("");
+        setManualIngredients("");
+        setOpenMemoIngredient(null);
       }
       setUnauthorized(false); setError(""); setIsLoading(true);
       try {
-        const stored = getItem("productOwner") === userId ? getItem("product") : null;
-        setAnalyzedProduct(stored);
+        
         const response = await fetch("/api/interest/list", { cache: "no-store", signal: controller.signal });
         if (controller.signal.aborted) return;
-        if (response.status === 401) { setUnauthorized(true); setAnalyzedProduct(null); setSavedProducts([]); return; }
+        if (response.status === 401) { setUnauthorized(true); setSavedProducts([]); return; }
         if (!response.ok) throw new Error("load failed");
         const products: InterestProduct[] = await response.json();
         if (controller.signal.aborted) return;
@@ -88,7 +123,7 @@ export default function ComparisonContent() {
     };
     void load();
     return () => controller.abort();
-  }, [authLoading, userId]);
+  }, [userId]); // [수정] 기존 authLoading 의존성 제거
 
   useEffect(() => {
     const fetchMemos = async () => {
@@ -156,27 +191,15 @@ export default function ComparisonContent() {
   const ingredientsB = compareProduct.ingredients;
 
   const hasCompareTarget = ingredientsA.length > 0 && ingredientsB.length > 0;
-
-  const visibleCommon = isCommonExpanded ? result.common : result.common.slice(0, COMMON_PREVIEW_COUNT);
-  const hiddenCommonCount = result.common.length - COMMON_PREVIEW_COUNT;
-
-  const visibleOnlyA = isOnlyAExpanded ? result.onlyA : result.onlyA.slice(0, COMMON_PREVIEW_COUNT);
-  const hiddenOnlyACount = result.onlyA.length - COMMON_PREVIEW_COUNT;
-
-  const visibleOnlyB = isOnlyBExpanded ? result.onlyB : result.onlyB.slice(0, COMMON_PREVIEW_COUNT);
-  const hiddenOnlyBCount = result.onlyB.length - COMMON_PREVIEW_COUNT;
+  const resetKey = `${inputMode}:${selectedProductId}`;
 
   const handleProductChange = (id: string) => {
     setSelectedProductId(id);
-    setIsCommonExpanded(false);
-    setIsOnlyAExpanded(false);
-    setIsOnlyBExpanded(false);
     setOpenMemoIngredient(null);
   };
 
   const handleModeChange = (mode: InputMode) => {
     setInputMode(mode);
-    setIsCommonExpanded(false);
     setOpenMemoIngredient(null);
   };
 
@@ -212,8 +235,9 @@ export default function ComparisonContent() {
     );
   };
 
-  if (!authLoading && (!userId || unauthorized)) return <LoginRequired />;
-  if (authLoading || readyOwner !== userId) return <PageLoading message="비교 정보를 확인하고 있어요." />;
+  // [수정] API 401 및 데이터 준비 상태만 확인
+  if (unauthorized) return <LoginRequired />;
+  if (readyOwner !== userId) return <PageLoading message="비교 정보를 확인하고 있어요." />;
 
   return (
     <main className={styles.main}>
@@ -344,30 +368,14 @@ export default function ComparisonContent() {
                   </p>
                 </div>
                 <p className={styles.resultDesc}>두 제품의 전성분에 모두 표기된 성분</p>
-
                 {result.common.length === 0 ? (
                   <p className={styles.emptyText}>공통 성분이 없어요.</p>
                 ) : (
-                  renderChips(visibleCommon, true)
-                )}
-
-                {hiddenCommonCount > 0 && (
-                  <button
-                    type="button"
-                    className={styles.moreButton}
-                    onClick={() => setIsCommonExpanded((prev) => !prev)}
-                    aria-expanded={isCommonExpanded}
-                  >
-                    {isCommonExpanded ? (
-                      <>
-                        접기 <FiChevronUp size={13} aria-hidden />
-                      </>
-                    ) : (
-                      <>
-                        더보기 ( +{hiddenCommonCount} ) <FiChevronDown size={13} aria-hidden />
-                      </>
-                    )}
-                  </button>
+                  <ExpandableChips
+                    key={`common-${resetKey}`}
+                    items={result.common}
+                    renderChips={(ingredients) => renderChips(ingredients, true)}
+                  />
                 )}
               </section>
 
@@ -384,24 +392,16 @@ export default function ComparisonContent() {
                   </p>
                 </div>
                 <p className={styles.resultDesc}>방금 분석한 제품</p>
-                {result.onlyA.length === 0 ? (<p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>) : (renderChips(visibleOnlyA, false))}
-                {hiddenOnlyACount > 0 && (
-                  <button
-                    type="button"
-                    className={styles.moreButton}
-                    onClick={() => setIsOnlyAExpanded((prev) => !prev)}
-                    aria-expanded={isOnlyAExpanded}
-                  >
-                    {isOnlyAExpanded ? (
-                      <>
-                        접기 <FiChevronUp size={13} aria-hidden />
-                      </>
-                    ) : (
-                      <>
-                        더보기 ( +{hiddenOnlyACount} ) <FiChevronDown size={13} aria-hidden />
-                      </>
-                    )}
-                  </button>
+                {result.onlyA.length === 0 ? (
+                  <p className={styles.emptyText}>
+                    이 제품에만 있는 성분이 없어요.
+                  </p>
+                ) : (
+                  <ExpandableChips
+                    key={`a-${resetKey}`}
+                    items={result.onlyA}
+                    renderChips={(ingredients) => renderChips(ingredients, false)}
+                  />
                 )}
               </section>
 
@@ -419,27 +419,15 @@ export default function ComparisonContent() {
                 </div>
                 <p className={styles.resultDesc}>{inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}</p>
                 {result.onlyB.length === 0 ? (
-                  <p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>
+                  <p className={styles.emptyText}>
+                    이 제품에만 있는 성분이 없어요.
+                  </p>
                 ) : (
-                  renderChips(visibleOnlyB, false)
-                )}
-                {hiddenOnlyBCount > 0 && (
-                  <button
-                    type="button"
-                    className={styles.moreButton}
-                    onClick={() => setIsOnlyBExpanded((prev) => !prev)}
-                    aria-expanded={isOnlyBExpanded}
-                  >
-                    {isOnlyBExpanded ? (
-                      <>
-                        접기 <FiChevronUp size={13} aria-hidden />
-                      </>
-                    ) : (
-                      <>
-                        더보기 ( +{hiddenOnlyBCount} ) <FiChevronDown size={13} aria-hidden />
-                      </>
-                    )}
-                  </button>
+                  <ExpandableChips
+                    key={`b-${resetKey}`}
+                    items={result.onlyB}
+                    renderChips={(ingredients) => renderChips(ingredients, false)}
+                  />
                 )}
               </section>
             </div>
