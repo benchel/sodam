@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LuUserRound } from "react-icons/lu";
 import LoginButton from "./LoginButton";
 import LogoutButton from "./LogoutButton";
+import MobileHeaderMenu from "./MobileHeaderMenu";
 
 
 
@@ -32,45 +33,54 @@ async function HeaderAuth() {
   const avatarSrc = profileImage || (user ? getDefaultAvatar(user.id) : DEFAULT_AVATARS[0]);
 
   return (
-    <div className="flex gap-2">
-      {user ? (
-        <>
-          <div className="inline-flex items-center gap-1.5 self-center mr-1 text-xs text-grey-40">
-            <Image
-              className="size-6 rounded-full object-cover ring-1 ring-chartreuse-green-86"
-              width={24}
-              height={24}
-              src={avatarSrc}
-              alt=""
-              aria-hidden="true"
-            />
-            <span>
-              <strong className="font-semibold text-chartreuse-green-19">{nickname}</strong>님
-            </span>
-          </div>
-          <Link
-            className="inline-flex items-center gap-2 rounded-md border border-chartreuse-green-37 px-3 py-1.5 text-xs font-medium text-chartreuse-green-37 hover:bg-chartreuse-green-86"
-            href="/mypage"
-          >
-            <LuUserRound size={14} aria-hidden="true" />
-            마이페이지
-          </Link>
+    <>
+      <div className="hidden gap-2 lg:flex">
+        {user ? (
+          <>
+            <div className="inline-flex items-center gap-1.5 self-center mr-1 text-xs text-grey-40">
+              <Image
+                className="size-6 rounded-full object-cover ring-1 ring-chartreuse-green-86"
+                width={24}
+                height={24}
+                src={avatarSrc}
+                alt=""
+                aria-hidden="true"
+              />
+              <span>
+                <strong className="font-semibold text-chartreuse-green-19">{nickname}</strong>님
+              </span>
+            </div>
+            <Link
+              className="inline-flex items-center gap-2 rounded-md border border-chartreuse-green-37 px-3 py-1.5 text-xs font-medium text-chartreuse-green-37 hover:bg-chartreuse-green-86"
+              href="/mypage"
+            >
+              <LuUserRound size={14} aria-hidden="true" />
+              마이페이지
+            </Link>
 
-          <LogoutButton></LogoutButton>
-        </>
-      ) : (
-        <>
-          <LoginButton></LoginButton>
+            <LogoutButton></LogoutButton>
+          </>
+        ) : (
+          <>
+            <LoginButton></LoginButton>
 
-          <Link
-            className="rounded-md bg-chartreuse-green-37 px-3 py-1.5 text-xs font-medium text-white hover:bg-chartreuse-green-19"
-            href="/sign-up"
-          >
-            회원가입
-          </Link>
-        </>
-      )}
-    </div>
+            <Link
+              className="rounded-md bg-chartreuse-green-37 px-3 py-1.5 text-xs font-medium text-white hover:bg-chartreuse-green-19"
+              href="/sign-up"
+            >
+              회원가입
+            </Link>
+          </>
+        )}
+      </div>
+      <MobileHeaderMenu
+        signedIn={!!user}
+        nickname={typeof nickname === "string" ? nickname : ""}
+        avatarSrc={avatarSrc}
+        loginButton={<LoginButton />}
+        logoutButton={<LogoutButton />}
+      />
+    </>
   )
 }
 export default HeaderAuth
