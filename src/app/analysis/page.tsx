@@ -2,7 +2,7 @@
 
 import { example } from "@/types/chemical";
 import { ConsumerChemicalIngr, CosmeticsChemicalIngr } from "@/types/chemical";
-import { useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Summary from "./components/Summary";
 import SearchForm from "./components/SearchForm";
 import Image from "next/image";
@@ -10,12 +10,22 @@ import CosmeticsChemIngrInfo from "./components/CosmeticsChemIngrInfo";
 import ConsumerChemIngrInfo from "./components/ConsumerChemIngrInfo";
 import { useUser } from "@/utils/user/AuthProvider";
 import { extractFromImage } from "@/utils/ocr";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import type { InterestProduct } from "@/types/interest";
+import { isValidInterestId } from "@/utils/interest";
 import { addItem, removeItem } from "@/utils/sessionController";
 import IngredientMemo from "./components/IngredientMemo";
 import PageLoading from "../components/PageLoading";
 
 export default function Page() {
+    return <Suspense fallback={<PageLoading />}><AnalysisPage /></Suspense>;
+}
+
+function AnalysisPage() {
+    const interestId = useSearchParams().get("interestId");
+    const [importResult, setImportResult] = useState<{ key: string; error: string } | null>(null);
+    const previousOwner = useRef<string | null | undefined>(undefined);
+    const ocrGeneration = useRef(0);
 
     // 생활화학제품
     const [consumerChem, setConsumerChem] = useState<ConsumerChemicalIngr[]>([]);
@@ -51,10 +61,73 @@ export default function Page() {
     // 분석 결과 on/off  
     const [analysed, setAnalysed] = useState(false);
     // 사용자 정보
-    const { user } = useUser();
+    const { user, loading: authLoading } = useUser();
+    const currentOwner = user?.id ?? null;
+    const importKey = `${interestId ?? ""}:${currentOwner ?? ""}`;
     const router = useRouter();
 
     // 이전 요청을 취소하고 새 요청용 signal 발급
+    useLayoutEffect(() => {
+        if (interestId === null) return;
+        const nameInput = prdNameRef.current;
+        const ingredientsInput = prdFullIngrRef.current;
+        return () => {
+            requestRef.current?.abort();
+            if (nameInput) nameInput.value = "";
+            if (ingredientsInput) ingredientsInput.value = "";
+            setImportResult(null);
+            setPrdName(""); setIngrList([]); setSelectedIngr(null); setAnalysed(false);
+            setMFDS(null); setKCIA(null); setConsumerChem([]); setContainsKeyword(""); setError(""); setLoading(false);
+        };
+    }, [interestId, currentOwner]);
+
+    useLayoutEffect(() => {
+        if (authLoading) return;
+        const previous = previousOwner.current;
+        previousOwner.current = currentOwner;
+        if (previous === undefined || previous === null || previous === currentOwner) return;
+        requestRef.current?.abort();
+        ocrGeneration.current++;
+        if (prdNameRef.current) prdNameRef.current.value = "";
+        if (prdFullIngrRef.current) prdFullIngrRef.current.value = "";
+        if (fileRef.current) fileRef.current.value = "";
+        setPrdName(""); setIngrList([]); setSelectedIngr(null); setAnalysed(false);
+        setMFDS(null); setKCIA(null); setConsumerChem([]); setContainsKeyword(""); setError(""); setLoading(false); setImgLoading(false);
+        removeItem("product"); removeItem("productOwner");
+    }, [authLoading, currentOwner]);
+
+    useEffect(() => {
+        if (interestId === null || authLoading) return;
+        const controller = new AbortController();
+        void (async () => {
+            try {
+                if (!isValidInterestId(interestId)) { setImportResult({ key: importKey, error: "올바르지 않은 제품 정보예요." }); return; }
+                if (!currentOwner) { setImportResult({ key: importKey, error: "관심 제품을 불러오려면 로그인해 주세요." }); return; }
+                const response = await fetch("/api/interest/list", { cache: "no-store", signal: controller.signal });
+                if (controller.signal.aborted) return;
+                if (response.status === 401) { setImportResult({ key: importKey, error: "로그인 상태를 확인해 주세요." }); return; }
+                if (!response.ok) throw new Error("load failed");
+                const products: InterestProduct[] = await response.json();
+                if (controller.signal.aborted) return;
+                const item = products.find((product) => product.id === interestId);
+                if (!item) { setImportResult({ key: importKey, error: "관심 제품을 찾을 수 없어요." }); return; }
+                if (!item.ingredient_list?.trim() || (item.category !== "화장품" && item.category !== "생활화학제품")) { setImportResult({ key: importKey, error: "분석할 수 있는 제품 정보가 없어요." }); return; }
+                if (!prdNameRef.current || !prdFullIngrRef.current) throw new Error("form unavailable");
+                requestRef.current?.abort();
+                setSelectedIngr(null); setConsumerChem([]); setMFDS(null); setKCIA(null);
+                setContainsKeyword(""); setError(""); setLoading(false);
+                prdNameRef.current.value = item.product_name;
+                prdFullIngrRef.current.value = item.ingredient_list;
+                setPrdCat(item.category);
+                prdNameRef.current.form?.requestSubmit();
+                setImportResult({ key: importKey, error: "" });
+            } catch {
+                if (!controller.signal.aborted) setImportResult({ key: importKey, error: "관심 제품을 불러오지 못했어요. 다시 시도해 주세요." });
+            }
+        })();
+        return () => controller.abort();
+    }, [interestId, currentOwner, authLoading, importKey]);
+
     function startRequest() {
         requestRef.current?.abort();
         const controller = new AbortController();
@@ -101,6 +174,7 @@ export default function Page() {
             product.name = prdNameRef.current.value;
             product.ingredients = prdFullIngrRef.current.value;
             addItem('product', product);
+            addItem('productOwner', user?.id ?? '');
         }
 
         setPrdName(prdNameRef.current.value);
@@ -140,6 +214,7 @@ export default function Page() {
             if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
 
             const data: ConsumerChemicalIngr[] = await res.json();
+            if (signal.aborted) return;
 
             // 쿼리 결과가 없는 경우
             if (data.length === 0) {
@@ -175,6 +250,7 @@ export default function Page() {
             if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
 
             const data: ConsumerChemicalIngr[] = await res.json();
+            if (signal.aborted) return;
 
             if (data.length === 0) {
                 setError(`'${keyword}'을(를) 포함하는 성분을 찾지 못했습니다.`);
@@ -211,6 +287,7 @@ export default function Page() {
             if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
 
             const { data } = await res.json();
+            if (signal.aborted) return;
 
             if (!data?.mfds) {
                 setError(`${keyword}에 대한 데이터를 찾지 못했습니다.`);
@@ -253,6 +330,7 @@ export default function Page() {
         setConsumerChem([]);
         setContainsKeyword('');
         removeItem('product');
+        removeItem('productOwner');
     }
 
     // 예시로 체험하기
@@ -275,19 +353,22 @@ export default function Page() {
      async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
          const file = e.target.files?.[0];
          if (!file) return;
+         const generation = ++ocrGeneration.current;
          setImgLoading(true);    
 
         try {
             const result = await extractFromImage(file); // 아래 2번 또는 3번       // 빈 값만 채우기
 
+            if (generation !== ocrGeneration.current) return;
             if (prdFullIngrRef.current)
             if (result.ingredients && !prdFullIngrRef.current.value) 
                 prdFullIngrRef.current.value = result.ingredients;
         } catch (err) {
+            if (generation !== ocrGeneration.current) return;
             alert('이미지에서 성분을 읽지 못했어요. 직접 입력해 주세요.');
             console.error(err);
         } finally {
-            setImgLoading(false);
+            if (generation === ocrGeneration.current) setImgLoading(false);
             e.target.value = ''; // 같은 파일을 다시 선택해도 onChange가 발생하도록
         }
      }
@@ -334,9 +415,12 @@ export default function Page() {
     }
 
     return (
-        <main className="bg-white flex flex-row items-center justify-center font-1">
+        <>
+        {interestId !== null && (authLoading || importResult?.key !== importKey) && <PageLoading message="관심 제품을 불러오고 있어요." />}
+        <main style={{ display: interestId !== null && (authLoading || importResult?.key !== importKey) ? "none" : undefined }} className="bg-white flex flex-row items-center justify-center font-1">
             <div className="w-6xl pt-9 flex flex-col gap-[36]">
                 <Summary/>
+                {interestId !== null && importResult?.key === importKey && importResult.error && <p role="alert" className="text-red-51">{importResult.error}</p>}
                 <section className="flex flex-col md:flex-row border border-chartreuse-green-86 rounded-8">
                     <SearchForm 
                         prdNameRef={prdNameRef} prdFullIngrRef={prdFullIngrRef} prdCat={prdCat} fileRef={fileRef} loading={imgLoading}
@@ -422,5 +506,6 @@ export default function Page() {
                 </section>
             </div>
         </main>
+        </>
     )
 }
