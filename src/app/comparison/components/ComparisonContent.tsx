@@ -2,6 +2,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { isValidInterestId } from "@/utils/interest";
 // [수정] 메모 로딩·오류 안내 아이콘(FiLoader, FiAlertCircle) 추가
 import { FiAlertCircle, FiCheck, FiChevronDown, FiChevronUp, FiLoader } from "react-icons/fi";
 import styles from "../page.module.css";
@@ -29,6 +31,9 @@ export default function ComparisonContent() {
 
   const { user, loading: authLoading } = useUser();
   const userId = user?.id ?? null;
+  const interestId = useSearchParams().get("interestId");
+  const requestKey = JSON.stringify([userId, interestId]);
+  const lastInterestId = useRef<string | null | undefined>(undefined);
   const [readyOwner, setReadyOwner] = useState<string | null>(null);
   const lastOwner = useRef<string | null>(null);
   const [unauthorized, setUnauthorized] = useState(false);
@@ -42,6 +47,8 @@ export default function ComparisonContent() {
 
   const [error, setError] = useState<string>("");
   const [inputMode, setInputMode] = useState<InputMode>("select");
+  const labelA = interestId === null ? "방금 분석한 제품" : "관심 제품";
+  const labelB = inputMode === "select" ? "저장한 제품" : "직접 입력한 제품";
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [manualName, setManualName] = useState<string>("");
   const [manualIngredients, setManualIngredients] = useState<string>("");
@@ -60,35 +67,59 @@ export default function ComparisonContent() {
       await Promise.resolve();
       if (controller.signal.aborted) return;
       const changedOwner = lastOwner.current !== userId;
+      const changedInterest = lastInterestId.current !== interestId;
       lastOwner.current = userId;
+      lastInterestId.current = interestId;
       if (changedOwner) {
         setSavedProducts([]); setAnalyzedProduct(null); setSelectedProductId("");
-        setInputMode("select"); setManualName(""); setManualIngredients("");
+        setInputMode(interestId === null ? "select" : "manual"); setManualName(""); setManualIngredients("");
         setIsCommonExpanded(false); setIsOnlyAExpanded(false); setIsOnlyBExpanded(false); setOpenMemoIngredient(null);
+      }
+      if (!changedOwner && changedInterest) {
+        setInputMode(interestId === null ? "select" : "manual");
+        setSelectedProductId(""); setManualName(""); setManualIngredients("");
       }
       setUnauthorized(false); setError(""); setIsLoading(true);
       try {
-        const stored = getItem("productOwner") === userId ? getItem("product") : null;
+        if (interestId !== null && !isValidInterestId(interestId)) {
+          setAnalyzedProduct(null); setSavedProducts([]);
+          setError("올바르지 않은 관심 제품 정보예요.");
+          return;
+        }
+        const stored = interestId === null && getItem("productOwner") === userId ? getItem("product") : null;
         setAnalyzedProduct(stored);
         const response = await fetch("/api/interest/list", { cache: "no-store", signal: controller.signal });
         if (controller.signal.aborted) return;
         if (response.status === 401) { setUnauthorized(true); setAnalyzedProduct(null); setSavedProducts([]); return; }
-        if (!response.ok) throw new Error("load failed");
+        if (!response.ok) {
+          setSavedProducts([]);
+          setError(interestId === null ? "관심 제품을 불러오지 못했습니다." : "서버에서 관심 제품을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+          return;
+        }
         const products: InterestProduct[] = await response.json();
         if (controller.signal.aborted) return;
         setSavedProducts(products);
+        if (interestId !== null) {
+          const product = products.find((item) => item.id === interestId);
+          if (!product || !product.ingredient_list?.trim()) {
+            setAnalyzedProduct(null);
+            setError("관심 제품을 찾을 수 없거나 성분 정보가 없어요.");
+          } else {
+            setAnalyzedProduct({ name: product.product_name, ingredients: product.ingredient_list });
+          }
+        }
         setSelectedProductId((id) => id && !products.some((item) => item.id === id) ? "" : id);
       } catch {
         if (controller.signal.aborted) return;
         setSavedProducts([]);
-        setError("관심 제품을 불러오지 못했습니다.");
+        setError(interestId === null ? "관심 제품을 불러오지 못했습니다." : "연결을 확인하고 다시 시도해 주세요.");
       } finally {
-        if (!controller.signal.aborted) { setIsLoading(false); setReadyOwner(userId); }
+        if (!controller.signal.aborted) { setIsLoading(false); setReadyOwner(requestKey); }
       }
     };
     void load();
     return () => controller.abort();
-  }, [authLoading, userId]);
+  }, [authLoading, userId, interestId, requestKey]);
 
   useEffect(() => {
     const fetchMemos = async () => {
@@ -213,7 +244,7 @@ export default function ComparisonContent() {
   };
 
   if (!authLoading && (!userId || unauthorized)) return <LoginRequired />;
-  if (authLoading || readyOwner !== userId) return <PageLoading message="비교 정보를 확인하고 있어요." />;
+  if (authLoading || readyOwner !== requestKey) return <PageLoading message="비교 정보를 확인하고 있어요." />;
 
   return (
     <main className={styles.main}>
@@ -231,16 +262,16 @@ export default function ComparisonContent() {
           <section className={`${styles.card} ${styles.productCard}`}>
             <p className={styles.productLabel}>
               <span className={`${styles.letterBadge} ${styles.letterBadgeA}`}>A</span>
-              방금 분석한 제품
+              {labelA}
             </p>
-            <p className={styles.productName}>{analyzedProduct?.name ?? "분석한 제품이 없어요."}</p>
+            <p className={styles.productName}>{analyzedProduct?.name ?? (interestId === null ? "분석한 제품이 없어요." : "관심 제품을 불러오지 못했어요.")}</p>
           </section>
 
           {/* B: 저장한 제품 / 직접 입력 */}
           <section className={`${styles.card} ${styles.productCard}`}>
             <p className={styles.productLabel}>
               <span className={`${styles.letterBadge} ${styles.letterBadgeB}`}>B</span>
-              {inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}
+              {labelB}
             </p>
 
             {inputMode === "select" ? (
@@ -325,7 +356,7 @@ export default function ComparisonContent() {
         ) : (
           <>
             {/* 요약 + 차트 */}
-            <ComparisonSummary result={result} />
+            <ComparisonSummary result={result} labelA={labelA} labelB={labelB} />
 
             {/* 성분 3단 비교 */}
             <div className={styles.resultGrid}>
@@ -383,7 +414,7 @@ export default function ComparisonContent() {
                     <span className={styles.resultUnit}>개</span>
                   </p>
                 </div>
-                <p className={styles.resultDesc}>방금 분석한 제품</p>
+                <p className={styles.resultDesc}>{labelA}</p>
                 {result.onlyA.length === 0 ? (<p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>) : (renderChips(visibleOnlyA, false))}
                 {hiddenOnlyACount > 0 && (
                   <button
@@ -417,7 +448,7 @@ export default function ComparisonContent() {
                     <span className={styles.resultUnit}>개</span>
                   </p>
                 </div>
-                <p className={styles.resultDesc}>{inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}</p>
+                <p className={styles.resultDesc}>{labelB}</p>
                 {result.onlyB.length === 0 ? (
                   <p className={styles.emptyText}>이 제품에만 있는 성분이 없어요.</p>
                 ) : (
