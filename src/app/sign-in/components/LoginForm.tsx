@@ -2,10 +2,10 @@
 
 import { createClient } from "@/utils/supabase/client";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ChangeEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
-import { LuCircleAlert, LuLoaderCircle, LuLock, LuMail } from "react-icons/lu";
+import { LuLock, LuMail } from "react-icons/lu";
 import { isValidEmail } from "../utils/validation";
 
 function LoginForm() {
