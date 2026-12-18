@@ -33,7 +33,9 @@ export async function updateSession(request: NextRequest) {
 
   // 로그인하지 않은 사용자(비회원)가 보호된 페이지 접근 시 로그인 페이지로 이동
   if (!isLoggedIn && matches(pathname, PROTECTED_PATHS)) {
-    return redirectWithCookies(request, supabaseResponse, '/sign-in');
+    // 로그인 후 원래 페이지로 돌아갈 수 있도록 경로+쿼리를 next 파라미터로 전달
+    const next = pathname + request.nextUrl.search;
+    return redirectWithCookies(request, supabaseResponse, '/sign-in', next);
   }
 
   // 로그인한 사용자가 로그인/회원가입 페이지 접근 시 홈으로 이동
