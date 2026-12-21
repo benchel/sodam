@@ -150,7 +150,7 @@ function LoginForm() {
           <LuLock className="text-grey-40" size={20} />
           <input
             className="w-full bg-transparent py-2.5 text-sm outline-none text-grey-17 placeholder:text-grey-54"
-            type={showPassword ? "text" : "password"}
+            type={showPassword ? "password" : "text"}
             placeholder="비밀번호를 입력해 주세요."
             autoComplete="current-password"
             required
@@ -159,10 +159,10 @@ function LoginForm() {
           <button
             className="cursor-pointer text-grey-40 transition-colors hover:text-grey-17"
             type="button"
-            aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}
+            aria-label={showPassword ? "비밀번호 보기" : "비밀번호 숨기기"}
             onClick={()=> setShowPassword(!showPassword)}
           >
-          {showPassword ? <IoEyeOutline size={20} aria-hidden="true" /> : <IoEyeOffOutline size={20} aria-hidden="true" />}
+          {showPassword ?  <IoEyeOffOutline size={20} aria-hidden="true" /> : <IoEyeOutline size={20} aria-hidden="true" />}
           </button>
         </div>
       </div>
