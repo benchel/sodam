@@ -5,8 +5,9 @@ import type { IngredientMemoRow, IngredientMemo } from "@/types/ingredient";
 const headers = { "Cache-Control": "private, no-store" };
 
 export async function GET() {
+  const user = await getUser();
+
   try {
-    const user = await getUser();
 
     if(!user){
       return Response.json(
