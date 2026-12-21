@@ -569,7 +569,7 @@
   color: #666;
 }
 
-/* [추가] ===== 성분 메모 로딩·오류 안내 ===== */
+/* [추가] ===== 성분 메모 오류 안내 ===== */
 .memoStatus {
   display: flex;
   align-items: flex-start;
@@ -581,13 +581,6 @@
   border: 1px solid transparent;
   border-radius: 6px;
   overflow-wrap: anywhere; /* 작은 화면에서 가로 스크롤 방지 */
-}
-
-.memoStatusLoading {
-  align-items: center;
-  color: var(--color-point);
-  background: color-mix(in srgb, var(--color-point-light) 18%, #fff);
-  border-color: color-mix(in srgb, var(--color-point-light) 45%, #fff);
 }
 
 .memoStatusError {
@@ -610,30 +603,6 @@
   margin: 2px 0 0;
   font-size: 11px;
   color: #6b4a44;
-}
-
-.memoSpinner {
-  flex-shrink: 0;
-  animation: memoSpin 1s linear infinite;
-}
-
-@keyframes memoSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* 움직임 줄이기 설정 시 회전 대신 은은한 깜빡임 */
-@media (prefers-reduced-motion: reduce) {
-  .memoSpinner {
-    animation: memoPulse 2s ease-in-out infinite;
-  }
-
-  @keyframes memoPulse {
-    50% {
-      opacity: 0.4;
-    }
-  }
 }
 
 /* ===== 반응형 ===== */
