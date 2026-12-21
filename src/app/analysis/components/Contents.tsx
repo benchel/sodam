@@ -12,7 +12,7 @@ import AnalysisResult from "./AnalysisResult";
 
 import { addItem, removeItem } from "@/utils/sessionController";
 import { useIngredientLookup } from "../utils/useIngredient";
-import { parseFullIngr } from "../utils/parser";
+import { parseFullIngr } from "@/utils/parser";
 import { InterestProduct } from "@/types/interest";
 
 
