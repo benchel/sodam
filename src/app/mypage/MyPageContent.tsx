@@ -8,6 +8,7 @@ import { FiUpload, FiRefreshCw, FiLogOut, FiFileText, FiLock } from "react-icons
 import { FaHeart, FaLeaf } from "react-icons/fa";
 import { createClient } from "@/utils/supabase/client";
 import type { InterestProduct } from "@/types/interest";
+import type { IngredientMemo } from "@/types/ingredient";
 import styles from "./page.module.css";
 
 
@@ -18,19 +19,13 @@ export interface User {
   profileImage: string | null; // null = 기본 이미지
 }
 
-interface IngredientMemo {
-  id: number;
-  ingredient: string;
-  content: string;
-  createdAt: string;
-}
-
 // page.tsx에서 받아오는 로그인한 유저 정보
 type MyPageContentProps = {
   user: User;
 };
 
 const RECENT_FAVORITE_COUNT = 3; // 마이페이지에 보여 줄 관심제품 개수
+const RECENT_MEMO_COUNT = 3;     // 마이페이지에 보여 줄 성분 메모 개수
 
 /* 성분 목록을 쉼표 기준으로 개수 카운트 */
 function countIngredients(ingredientList: string | null): number {
@@ -48,28 +43,26 @@ function formatDate(isoDate: string): string {
   return `${date.getFullYear()}.${month}.${day}`;
 }
 
-const MOCK_MEMOS: IngredientMemo[] = [
-  { id: 1, ingredient: "판테놀", content: "저녁에 바른 다음 날 아침까지 당김이 덜했다.", createdAt: "2026.12.02" },
-  { id: 2, ingredient: "향료", content: "향이 진한 제품은 아침보다 저녁에 쓰는 편이 더 편했다.", createdAt: "2026.11.29" },
-];
-
 const ALLOWED_TYPES: string[] = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const PROFILE_BUCKET = "profile-images";
 const supabase = createClient();
 
 export default function MyPageContent({ user }: MyPageContentProps) {
   const router = useRouter();
-  const [favorites, setFavorites] = useState<InterestProduct[]>([]); // 내 관심 제품 (최신순)
+  const [favorites, setFavorites] = useState<InterestProduct[]>([]); // 내 관심 제품(최신순)
   const [isFavoritesLoading, setIsFavoritesLoading] = useState<boolean>(true);
   const [favoritesError, setFavoritesError] = useState<string>("");
-  const [memos] = useState<IngredientMemo[]>(MOCK_MEMOS);
+  const [memos, setMemos] = useState<IngredientMemo[]>([]); // 내 성분 메모(최신순)
+  const [isMemosLoading, setIsMemosLoading] = useState<boolean>(true);
+  const [memosError, setMemosError] = useState<string>("");
   const [profileImage, setProfileImage] = useState<string | null>(user.profileImage);
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [isUploading, setIsUploading] = useState<boolean>(false);
 
   // 개수(불러오는 중 or 불러오지 못했으면 - 표시)
   const favoriteCount = isFavoritesLoading || favoritesError ? "-" : favorites.length;
+  const memoCount = isMemosLoading || memosError ? "-" : memos.length;
 
   // 페이지 접속 시 관심 제품 목록 불러오기
   useEffect(() => {
@@ -89,6 +82,26 @@ export default function MyPageContent({ user }: MyPageContentProps) {
     }
 
     loadFavorites();
+  }, []);
+
+  // 페이지 접속 시 성분 메모 목록 불러오기
+  useEffect(() => {
+    async function loadMemos() {
+      try {
+        const response = await fetch("/api/ingredient/list", { cache: "no-store" });
+        if (!response.ok) throw new Error(`성분 메모 목록 응답 오류: ${response.status}`);
+
+        const data: IngredientMemo[] = await response.json();
+        setMemos(data);
+      } catch (error) {
+        console.error(error);
+        setMemosError("성분 메모를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+      } finally {
+        setIsMemosLoading(false);
+      }
+    }
+
+    loadMemos();
   }, []);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -200,7 +213,7 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                   className={styles.smallButton}
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploading}
-                  aria-describedby="profileImageHelp" // 파일 조건 안내도 같이 읽어 주기
+                  aria-describedby="profileImageHelp"
                 >
                   <FiUpload size={13} aria-hidden /> {isUploading ? "업로드 중..." : "사진 변경"}
                 </button>
@@ -238,7 +251,7 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                 </div>
                 <div className={styles.summaryRow}>
                   <dt>성분 메모</dt>
-                  <dd>{memos.length}개</dd>
+                  <dd>{memoCount}개</dd>
                 </div>
               </dl>
 
@@ -247,9 +260,7 @@ export default function MyPageContent({ user }: MyPageContentProps) {
               </button>
             </aside>
 
-            {/* ===================== 오른쪽: 콘텐츠 ===================== */}
             <div className={styles.content}>
-              {/* 통계 카드 */}
               <div className={styles.statGrid}>
                 <div className={`${styles.card} ${styles.statCard}`}>
                   <span className={styles.statLabel}>
@@ -261,11 +272,10 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                   <span className={styles.statLabel}>
                     <FiFileText size={14} aria-hidden /> 성분 메모
                   </span>
-                  <strong className={styles.statValue}>{memos.length}</strong>
+                  <strong className={styles.statValue}>{memoCount}</strong>
                 </div>
               </div>
 
-              {/* 저장한 관심 제품 */}
               <section className={`${styles.card} ${styles.section}`}>
                 <div className={styles.sectionHead}>
                   <h2 className={styles.sectionTitle}>저장한 관심 제품</h2>
@@ -282,7 +292,6 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                   <p className={styles.empty}>아직 저장한 관심 제품이 없어요.</p>
                 ) : (
                   <ul className={styles.list}>
-                    {/* 최근에 저장한 것부터 3개만 미리 보여 주기 */}
                     {favorites.slice(0, RECENT_FAVORITE_COUNT).map((item) => (
                       <li key={item.id} className={styles.listItem}>
                         <Link href={`/mypage/favorites/${item.id}`} className={styles.itemTitle}>
@@ -299,7 +308,6 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                 )}
               </section>
 
-              {/* 작성한 성분 메모 */}
               <section className={`${styles.card} ${styles.section}`}>
                 <div className={styles.sectionHead}>
                   <h2 className={styles.sectionTitle}>작성한 성분 메모</h2>
@@ -308,24 +316,27 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                   </Link>
                 </div>
 
-                {memos.length === 0 ? (
+                {isMemosLoading ? (
+                  <p className={styles.empty}>성분 메모를 불러오는 중이에요...</p>
+                ) : memosError ? (
+                  <p className={styles.empty}>{memosError}</p>
+                ) : memos.length === 0 ? (
                   <p className={styles.empty}>아직 작성한 성분 메모가 없어요.</p>
                 ) : (
                   <ul className={styles.list}>
-                    {memos.map((memo) => (
+                    {memos.slice(0, RECENT_MEMO_COUNT).map((memo) => (
                       <li key={memo.id} className={`${styles.listItem} ${styles.memoItem}`}>
                         <div>
-                          <p className={styles.itemTitle}>{memo.ingredient}</p>
-                          <p className={styles.memoContent}>{memo.content}</p>
+                          <p className={styles.itemTitle}>{memo.ingredient_name}</p>
+                          <p className={styles.memoContent}>{memo.memo}</p>
                         </div>
-                        <span className={styles.memoDate}>{memo.createdAt}</span>
+                        <span className={styles.memoDate}>{formatDate(memo.created_at)}</span>
                       </li>
                     ))}
                   </ul>
                 )}
               </section>
 
-              {/* 회원정보 변경 */}
               <section className={`${styles.card} ${styles.section} ${styles.editSection}`}>
                 <h2 className={styles.sectionTitle}>회원정보 변경</h2>
                 <p className={styles.editDesc}>
@@ -339,7 +350,6 @@ export default function MyPageContent({ user }: MyPageContentProps) {
           </div>
         </div>
       </main>
-
     </>
   );
 }
