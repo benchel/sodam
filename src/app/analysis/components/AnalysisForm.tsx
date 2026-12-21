@@ -1,28 +1,67 @@
 import Image from "next/image";
-import { RefObject } from "react";
+import { RefObject, useState } from "react";
 import { useRef, ChangeEvent, CompositionEvent } from 'react';
 import { filterInput } from '@/utils/filter/filterInput';
+import { extractFromImage } from "@/utils/ocr";
+import { example } from "@/types/chemical";
 
 interface Props {
     prdNameRef : RefObject<HTMLInputElement | null>
     prdFullIngrRef : RefObject<HTMLTextAreaElement | null>
     prdCat : string
     fileRef : RefObject<HTMLInputElement | null>
-    loading : boolean
     handleSearch : (e:React.SubmitEvent) => void
     handleCategory : (e:React.ChangeEvent<HTMLInputElement>) => void;
     handleReset : () => void;
-    handleTrial : () => void;
-    handleFile : (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
 
-
 export default function AnalysisForm(
-    {prdNameRef, prdFullIngrRef, prdCat, fileRef, loading
-        , handleSearch, handleCategory, handleReset, handleTrial, handleFile}:Props) {
+    {prdNameRef, prdFullIngrRef, prdCat, fileRef
+        , handleSearch, handleCategory, handleReset}:Props) {
 
+    // 전성분 입력 상태(KeyboardEvent.isComposing)
     const isComposing = useRef(false);
+
+    // 이미지 로딩 상태
+    const [imgLoading, setImgLoading] = useState(false);
+
+    // 예시로 체험하기
+    function handleTrial() {
+        switch(prdCat) {
+            case '화장품' :
+            if (prdNameRef.current) prdNameRef.current.value = example.cosmetics.prdName;
+            if (prdFullIngrRef.current)  prdFullIngrRef.current.value = example.cosmetics.prdFullIngredient;
+            break;
+            case '생활화학제품' :
+            if (prdNameRef.current) prdNameRef.current.value = example.consumer.prdName;
+            if (prdFullIngrRef.current)  prdFullIngrRef.current.value = example.consumer.prdFullIngredient;
+            break;
+        }
+
+    }
+
+     // 이미지로 검색하기
+     async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+         const file = e.target.files?.[0];
+         if (!file) return;
+         setImgLoading(true);    
+
+        try {
+            const result = await extractFromImage(file); // 아래 2번 또는 3번       // 빈 값만 채우기
+
+            if (prdFullIngrRef.current)
+            if (result.ingredients && !prdFullIngrRef.current.value) 
+                prdFullIngrRef.current.value = result.ingredients;
+        } catch (err) {
+            alert('이미지에서 성분을 읽지 못했어요. 직접 입력해 주세요.');
+            console.error(err);
+        } finally {
+            setImgLoading(false);
+            e.target.value = ''; // 같은 파일을 다시 선택해도 onChange가 발생하도록
+        }
+     }
+
 
     const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
         const next = e.target.value;
@@ -48,10 +87,10 @@ export default function AnalysisForm(
                         <Image src="/images/eye.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="예시로 체험하기"/>
                         예시로 체험하기
                     </button>
-                    <button type="button" onClick={() => fileRef.current?.click()} disabled={loading} 
+                    <button type="button" onClick={() => fileRef.current?.click()} disabled={imgLoading} 
                         className="text-chartreuse-green-37 border flex flex-row gap-[8] px-[12] py-[5] rounded-4 cursor-pointer">
                         <Image src="/images/image-search.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="이미지 검색"/>
-                        {loading ? '읽는 중…' : '이미지로 검색하기'}
+                        {imgLoading ? '읽는 중…' : '이미지로 검색하기'}
                     </button>
                 </div>
             </div>

@@ -1,17 +1,18 @@
 "use client";
 
-import { ConsumerChemicalIngr, CosmeticsChemicalIngr, example } from "@/types/chemical";
+import { ConsumerChemicalIngr, CosmeticsChemicalIngr } from "@/types/chemical";
 import { User } from "@supabase/auth-js/dist/module/lib/types";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
-import AnalysisForm from "./AnalysisForm";
 import Summary from "./Summary";
+import AnalysisForm from "./AnalysisForm";
 import AnalysisResult from "./AnalysisResult";
 
-import { extractFromImage } from "@/utils/ocr";
 import { addItem, removeItem } from "@/utils/sessionController";
 import { useIngredientLookup } from "../utils/useIngredient";
+import { parseFullIngr } from "../utils/parser";
 
 
 interface Props {
@@ -28,8 +29,9 @@ export default function Contents({user}:Props) {
     // 성분 조회 (생활화학제품 / 화장품)
     const consumer = useIngredientLookup<ConsumerChemicalIngr[]>();
     const cosmetics = useIngredientLookup<CosmeticsResponse>();
-    // 이미지 로딩 상태
-    const [imgLoading, setImgLoading] = useState(false);
+
+    // 관심제품 > 상세보기 > 성분 분석 화면에서 보기
+    const interestId = useSearchParams().get("interestId"); 
 
     // 검색 폼 데이터는 비제어 컴포넌트로 처리 
     const prdNameRef = useRef<HTMLInputElement>(null);
@@ -71,27 +73,13 @@ export default function Contents({user}:Props) {
             product.name = prdNameRef.current.value;
             product.ingredients = prdFullIngrRef.current.value;
             addItem('product', product);
+
+            if(user) addItem('productOwner', user.id);
         }
 
         setPrdName(prdNameRef.current.value);
-        parsingFullIngr();
+        setIngrList(parseFullIngr(prdFullIngrRef.current.value));
         setAnalysed(true);
-
-    }
-
-    // 위치 번호가 붙은 성분(1,2-헥산다이올)을 먼저 찾고, 아니면 쉼표/줄바꿈 전까지를 성분 하나로 본다
-    const INGREDIENT = /\s*\d+(?:,\d+)+-[^,\r\n]+|[^,\r\n]+/g;
-
-    function parsingFullIngr() {
-    if (!prdFullIngrRef.current) return;
-
-    const prdFullIngr = prdFullIngrRef.current.value;
-
-    const array = (prdFullIngr.match(INGREDIENT) ?? [])
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-        setIngrList(array);
     }
 
     // 분류 변경 핸들링 
@@ -115,42 +103,16 @@ export default function Contents({user}:Props) {
         removeItem('product');
     }
 
-    // 예시로 체험하기
-    function handleTrial() {
-        switch(prdCat) {
-            case '화장품' :
-            if (prdNameRef.current) prdNameRef.current.value = example.cosmetics.prdName;
-            if (prdFullIngrRef.current)  prdFullIngrRef.current.value = example.cosmetics.prdFullIngredient;
-            break;
-            case '생활화학제품' :
-            if (prdNameRef.current) prdNameRef.current.value = example.consumer.prdName;
-            if (prdFullIngrRef.current)  prdFullIngrRef.current.value = example.consumer.prdFullIngredient;
-            break;
-        }
+    // 관심제품 > 상세보기 > 성분 분석 화면에서 보기
+    useEffect(() => {
+        if (!interestId) return;
 
-    }
+        const controller = new AbortController();
 
+        // 관심제품 불러오기 fetch()
 
-     // 이미지로 검색하기
-     async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-         const file = e.target.files?.[0];
-         if (!file) return;
-         setImgLoading(true);    
-
-        try {
-            const result = await extractFromImage(file); // 아래 2번 또는 3번       // 빈 값만 채우기
-
-            if (prdFullIngrRef.current)
-            if (result.ingredients && !prdFullIngrRef.current.value) 
-                prdFullIngrRef.current.value = result.ingredients;
-        } catch (err) {
-            alert('이미지에서 성분을 읽지 못했어요. 직접 입력해 주세요.');
-            console.error(err);
-        } finally {
-            setImgLoading(false);
-            e.target.value = ''; // 같은 파일을 다시 선택해도 onChange가 발생하도록
-        }
-     }
+        return () => controller.abort();
+    }, [interestId]);
 
     return (
         <main className="bg-white flex flex-row items-center justify-center font-1">
@@ -158,9 +120,9 @@ export default function Contents({user}:Props) {
                 <Summary/>
                 <section className="flex flex-col md:flex-row border border-chartreuse-green-86 rounded-8">
                     <AnalysisForm 
-                        prdNameRef={prdNameRef} prdFullIngrRef={prdFullIngrRef} prdCat={prdCat} fileRef={fileRef} loading={imgLoading}
+                        prdNameRef={prdNameRef} prdFullIngrRef={prdFullIngrRef} prdCat={prdCat} fileRef={fileRef} 
                         handleSearch={handleAnalyze} handleCategory={handleCategory}
-                        handleReset={handleReset} handleTrial={handleTrial} handleFile={handleFile}
+                        handleReset={handleReset} 
                     />
                     {analysed && <AnalysisResult prdCat={prdCat} prdName={prdName} user={user} ingrList={ingrList}/>}
                 </section>
