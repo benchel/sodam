@@ -63,7 +63,15 @@ function MobileHeaderMenuContent({
   }, [closeMenu]);
 
   return (
-    <div className="flex min-w-0 items-center gap-2 lg:hidden">
+    <div
+      className="flex min-w-0 items-center gap-2 lg:hidden"
+      onBlur={(event) => {
+        // 포커스 대상이 확인되고 메뉴 밖으로 이동한 경우에만 닫는다.
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+          closeMenu(false);
+        }
+      }}
+    >
       {signedIn && (
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-grey-40">
           <Image
@@ -109,10 +117,22 @@ function MobileHeaderMenuContent({
         >
           <Link className="flex min-h-11 items-center" href="/analysis">성분 분석</Link>
           <Link className="flex min-h-11 items-center gap-1" href="/mypage/favorites">
-            관심 제품 {!signedIn && <LuLock size={14} aria-hidden="true" />}
+            관심 제품
+            {!signedIn && (
+              <>
+                <LuLock size={14} aria-hidden="true" />
+                <span className="sr-only"> (로그인 필요)</span>
+              </>
+            )}
           </Link>
           <Link className="flex min-h-11 items-center gap-1" href="/comparison">
-            제품 비교 {!signedIn && <LuLock size={14} aria-hidden="true" />}
+            제품 비교
+            {!signedIn && (
+              <>
+                <LuLock size={14} aria-hidden="true" />
+                <span className="sr-only"> (로그인 필요)</span>
+              </>
+            )}
           </Link>
           <Link className="flex min-h-11 items-center" href="/about">서비스 소개</Link>
           {signedIn && (
