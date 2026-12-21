@@ -24,7 +24,12 @@ async function HeaderNav() {
         href="/mypage/favorites"
       >
         관심 제품
-        {!user && <LuLock size={14} aria-hidden="true" />}
+        {!user && (
+          <>
+            <LuLock size={14} aria-hidden="true" />
+            <span className="sr-only"> (로그인 필요)</span>
+          </>
+        )}
         
       </Link>
 
@@ -33,7 +38,12 @@ async function HeaderNav() {
         href="/comparison"
       >
         제품 비교
-        {!user && <LuLock size={14} aria-hidden="true" />}
+        {!user && (
+          <>
+            <LuLock size={14} aria-hidden="true" />
+            <span className="sr-only"> (로그인 필요)</span>
+          </>
+        )}
         
       </Link>
 
