@@ -39,8 +39,16 @@ export default function DeleteConfirmModal({ productName, busy, onCancel, onConf
     };
   }, []);
 
+  function handleCancel() {
+    if (!busy) onCancel();
+  }
+
+  function handleConfirm() {
+    if (!busy) onConfirm();
+  }
+
   return (
-    <dialog ref={dialogRef} aria-labelledby="delete-confirm-title" aria-describedby="delete-confirm-description"
+    <dialog ref={dialogRef} closedby={busy ? "none" : "closerequest"} aria-labelledby="delete-confirm-title" aria-describedby="delete-confirm-description"
       onClose={(event) => { if (!event.currentTarget.open) onCancel(); }}
       onCancel={(event) => { event.preventDefault(); if (!busy) onCancel(); }}
       className="m-auto w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg border border-chartreuse-green-86 bg-white p-6 text-grey-17 shadow-xl backdrop:bg-black/50">
@@ -50,8 +58,8 @@ export default function DeleteConfirmModal({ productName, busy, onCancel, onConf
         <strong className="text-grey-17">{productName}</strong>을(를) 관심 제품에서 삭제해요.
       </p>
       <div className="mt-6 grid grid-cols-2 gap-2">
-        <button ref={cancelRef} type="button" disabled={busy} onClick={onCancel} className="min-h-11 rounded border border-chartreuse-green-37 px-3 font-semibold text-chartreuse-green-37 enabled:hover:bg-grey-94-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37 disabled:opacity-50">취소</button>
-        <button type="button" disabled={busy} onClick={onConfirm} className="min-h-11 rounded bg-red-51 px-3 font-semibold text-white enabled:hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-51 disabled:opacity-50">{busy ? "삭제 중..." : "삭제"}</button>
+        <button ref={cancelRef} type="button" aria-disabled={busy} onClick={handleCancel} className="min-h-11 rounded border border-chartreuse-green-37 px-3 font-semibold text-chartreuse-green-37 aria-[disabled=false]:hover:bg-grey-94-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37 aria-disabled:opacity-50">취소</button>
+        <button type="button" aria-disabled={busy} onClick={handleConfirm} className="min-h-11 rounded bg-red-51 px-3 font-semibold text-white aria-[disabled=false]:hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-51 aria-disabled:opacity-50">{busy ? "삭제 중..." : "삭제"}</button>
       </div>
     </dialog>
   );
