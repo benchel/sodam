@@ -14,6 +14,7 @@ import styles from "./page.module.css";
 
 
 export interface User {
+  id: string;
   nickname: string;
   email: string;
   profileImage: string | null; // null = 기본 이미지
@@ -44,16 +45,41 @@ function formatDate(isoDate: string): string {
 }
 
 const ALLOWED_TYPES: string[] = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const PROFILE_BUCKET = "profile-images";
+const PROFILE_FILE_NAME = "avatar"; // 사용자마다 사진은 이 이름의 파일 하나만(새로 올리면 덮어씀)
 const supabase = createClient();
+
+/*
+버킷에서 이 사용자의 사진 정리하기
+ - 사진은 "사용자ID/avatar" 하나로 저장(사용자ID 폴더 안을 보면 내 사진만 있음).
+ - keepFileName: 남겨 둘 파일 이름. 기본 이미지로 돌아갈 때는 전부 삭제.
+ - 예전 방식(avatar-시간.확장자)으로 올린 파일이 남아 있어도 같이 정리됨.
+ - 지우다 실패해도 사진 변경 자체는 이미 끝났기 때문에 기록만 남김(화면X).
+*/
+
+async function removeOldProfileImages(userId: string, keepFileName?: string): Promise<void> {
+  const { data: files, error: listError } = await supabase.storage.from(PROFILE_BUCKET).list(userId);
+  if (listError) {
+    console.warn("예전 프로필 사진 목록을 불러오지 못했어요.", listError);
+    return;
+  }
+
+  const oldFilePaths = (files ?? [])
+    .filter((file) => file.name !== keepFileName)
+    .map((file) => `${userId}/${file.name}`);
+  if (oldFilePaths.length === 0) return;
+
+  const { error: removeError } = await supabase.storage.from(PROFILE_BUCKET).remove(oldFilePaths);
+  if (removeError) console.warn("예전 프로필 사진을 지우지 못했어요.", removeError);
+}
 
 export default function MyPageContent({ user }: MyPageContentProps) {
   const router = useRouter();
-  const [favorites, setFavorites] = useState<InterestProduct[]>([]); // 내 관심 제품(최신순)
+  const [favorites, setFavorites] = useState<InterestProduct[]>([]); // 내 관심 제품
   const [isFavoritesLoading, setIsFavoritesLoading] = useState<boolean>(true);
   const [favoritesError, setFavoritesError] = useState<string>("");
-  const [memos, setMemos] = useState<IngredientMemo[]>([]); // 내 성분 메모(최신순)
+  const [memos, setMemos] = useState<IngredientMemo[]>([]); // 내 성분 메모
   const [isMemosLoading, setIsMemosLoading] = useState<boolean>(true);
   const [memosError, setMemosError] = useState<string>("");
   const [profileImage, setProfileImage] = useState<string | null>(user.profileImage);
@@ -123,15 +149,15 @@ export default function MyPageContent({ user }: MyPageContentProps) {
     setErrorMessage("");
     setIsUploading(true);
 
-    // 1. 파일 이름 겹치지 않도록 생성
-    const extension = file.name.split(".").pop()?.toLowerCase() ?? "png";
-    const filePath = `profiles/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+    // 1. 항상 "사용자ID/avatar" 한 파일로 저장 -> 누구의 사진인지 폴더로 알 수 있음
+    //    (확장자를 붙이지 않는 이유: png 다음에 jpg를 올려도 같은 파일을 덮어쓰도록)
+    const filePath = `${user.id}/${PROFILE_FILE_NAME}`;
 
-    // 2. Supabase Storage 버킷에 업로드
+    // 2. Supabase Storage 버킷에 업로드 (upsert: true -> 이미 있으면 새 사진으로 덮어쓰기)
     const { error } = await supabase.storage.from(PROFILE_BUCKET).upload(filePath, file, {
       cacheControl: "3600",
-      contentType: file.type,
-      upsert: false,
+      contentType: file.type, // 확장자가 없으니 이미지 종류는 여기서 알려 줌
+      upsert: true,
     });
 
     if (error) {
@@ -142,22 +168,29 @@ export default function MyPageContent({ user }: MyPageContentProps) {
     }
 
     // 3. 업로드한 파일의 공개 URL -> <img src>에 사용
+    //    파일 주소가 늘 같아서 브라우저가 예전 사진을 기억해 보여 줄 수 있음
+    //    -> 주소 끝에 ?v=시간 을 붙여서 "새 주소"로 인식하게 함 (파일은 그대로 하나)
     const { data } = supabase.storage.from(PROFILE_BUCKET).getPublicUrl(filePath);
+    const imageUrl = `${data.publicUrl}?v=${Date.now()}`;
 
     // 4. 사진 주소를 로그인 정보에 저장 -> 새로고침해도 유지됨
     const { error: saveError } = await supabase.auth.updateUser({
-      data: { profile_image: data.publicUrl },
+      data: { profile_image: imageUrl },
     });
-
-    setIsUploading(false);
 
     if (saveError) {
       console.error(saveError);
       setErrorMessage("사진을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      // 덮어쓰기라서 여기서 파일을 지우면 안 됨 (지우면 지금 쓰던 사진까지 사라짐)
+      setIsUploading(false);
       return;
     }
 
-    setProfileImage(data.publicUrl);
+    setProfileImage(imageUrl);
+
+    // 5. 예전 방식으로 올린 사진이 남아 있으면 정리 ("avatar"는 남김)
+    await removeOldProfileImages(user.id, PROFILE_FILE_NAME);
+    setIsUploading(false);
     router.refresh(); // 헤더의 프로필 사진도 새 사진으로
   };
 
@@ -170,15 +203,18 @@ export default function MyPageContent({ user }: MyPageContentProps) {
       data: { profile_image: null },
     });
 
-    setIsUploading(false);
-
     if (error) {
       console.error(error);
       setErrorMessage("기본 이미지로 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setIsUploading(false);
       return;
     }
 
     setProfileImage(null);
+
+    // 올렸던 사진 삭제
+    await removeOldProfileImages(user.id);
+    setIsUploading(false);
     router.refresh(); // 헤더의 프로필 사진도 기본 이미지로
   };
 
@@ -188,7 +224,6 @@ export default function MyPageContent({ user }: MyPageContentProps) {
 
   return (
     <>
-
       <main className={styles.main}>
         <div className={styles.container}>
           <div className={styles.pageHead}>

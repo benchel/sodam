@@ -11,6 +11,7 @@ import MyPageContent from "./MyPageContent";
 - 로그인한 사용자 정보는 서버에서 한 번만 가져와서(getUser) 화면에 넘겨줌
 - 로그인 여부 확인은 proxy.ts가 먼저 해 줌
 */
+
 export default function MyPage() {
   return (
     // getUser()는 요청마다 실행되는 값.
@@ -30,6 +31,7 @@ async function MyPageLoader() {
   return (
     <MyPageContent
       user={{
+        id: user.id, // 프로필 사진을 "사용자ID/" 폴더에 저장할 때 사용
         nickname: user.user_metadata?.nickname ?? "",  // 회원가입 및 회원정보 변경 때 저장한 닉네임
         email: user.email ?? "",
         profileImage: user.user_metadata?.profile_image ?? null,  // 업로드한 프로필 사진(없으면 기본 이미지)
