@@ -84,34 +84,50 @@ export default function ComparisonContent({ userId }: Props) {
   }, [userId]);
 
   useEffect(() => {
+    // 요청 취소 객체
+    const controller = new AbortController();
     const fetchMemos = async () => {
 
       setIsMemoLoading(true);
       setMemoError("");
 
+      setMemos([]);
 
       try {
-        const response = await fetch("/api/ingredient/list");
+        const response = await fetch("/api/ingredient/list",{signal:controller.signal});
 
         if (!response.ok) {
           throw new Error("성분 메모를 불러오지 못했습니다.");
         }
 
         const data: ApiIngredientMemo[] = await response.json();
+        // 요청이 취소되었다면 함수 종료
+        if (controller.signal.aborted) {
+          return;
+        }
 
         setMemos(data);
 
       } catch (error) {
+        // 요청 취소 시 오류 처리 생략
+        if (controller.signal.aborted) {
+          return;
+        }
+
         console.error("성분 메모 조회 실패:", error);
         setMemoError('성분 메모를 불러오지 못했습니다.');
       } finally{
-        setIsMemoLoading(false);
+        if(!controller.signal.aborted) setIsMemoLoading(false);
       }
     };
 
     fetchMemos();
+    // Cleanup 함수 컴포넌트 정리 시 진행 중인 요청 취소
+    return () => {
+      controller.abort();
+    }
 
-  }, []);
+  }, [userId]);
 
   // 비교할 B 제품 (목록에서 고르거나, 직접 입력하거나)
   const compareProduct: Product = useMemo(() => {
@@ -166,7 +182,9 @@ export default function ComparisonContent({ userId }: Props) {
   };
 
   const getIngredientMemos = (ingredient: string): ApiIngredientMemo[] => {
-    return memos.filter((memo) => memo.ingredient_name === ingredient);
+    // 성분명 내 일반·특수 공백을 제거하여 메모 조회 오류 방지
+    const key = ingredient.replace(/\s/g, "");
+    return memos.filter((memo) => memo.ingredient_name.replace(/\s/g, "") === key);
   };
 
   /** 성분 칩 목록 + (열려 있으면) 그 아래 메모 목록 */
