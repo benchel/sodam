@@ -13,12 +13,14 @@ interface Props {
     handleSearch : (e:React.SubmitEvent) => void
     handleCategory : (e:React.ChangeEvent<HTMLInputElement>) => void;
     handleReset : () => void;
+    onInputChange : () => void; // 제품명·전성분이 바뀔 때 호출
 }
+
 
 
 export default function AnalysisForm(
     {prdNameRef, prdFullIngrRef, prdCat, fileRef
-        , handleSearch, handleCategory, handleReset}:Props) {
+        , handleSearch, handleCategory, handleReset, onInputChange}:Props) {
 
     // 전성분 입력 상태(KeyboardEvent.isComposing)
     const isComposing = useRef(false);
@@ -38,7 +40,8 @@ export default function AnalysisForm(
             if (prdFullIngrRef.current)  prdFullIngrRef.current.value = example.consumer.prdFullIngredient;
             break;
         }
-
+        // ref로 값을 바꾸면 onChange가 발생하지 않으므로 직접 호출
+        onInputChange();
     }
 
      // 이미지로 검색하기
@@ -50,9 +53,10 @@ export default function AnalysisForm(
         try {
             const result = await extractFromImage(file); // 아래 2번 또는 3번       // 빈 값만 채우기
 
-            if (prdFullIngrRef.current)
-            if (result.ingredients && !prdFullIngrRef.current.value) 
+            if (prdFullIngrRef.current && result.ingredients && !prdFullIngrRef.current.value) {
                 prdFullIngrRef.current.value = result.ingredients;
+                onInputChange();
+            }
         } catch (err) {
             alert('이미지에서 성분을 읽지 못했어요. 직접 입력해 주세요.');
             console.error(err);
@@ -65,15 +69,15 @@ export default function AnalysisForm(
 
     const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
         const next = e.target.value;
-
         if(prdFullIngrRef.current)
             prdFullIngrRef.current.value = isComposing.current ? next : filterInput(next);
+        onInputChange();
     };
 
     const handleCompositionEnd = (e: CompositionEvent<HTMLTextAreaElement>) => {
         isComposing.current = false;
         if(prdFullIngrRef.current)
-            filterInput(e.currentTarget.value)
+            prdFullIngrRef.current.value = filterInput(e.currentTarget.value);
     };
 
 
@@ -123,6 +127,7 @@ export default function AnalysisForm(
                 <label htmlFor="product-name" className="font-bold text-chartreuse-green-19 text-15">제품명<span className="text-red-42">*</span></label>
                 <input type="text" id="product-name" name="prdName"
                 className="border border-grey-53 text-chartreuse-green-37 rounded-4 px-[14] py-[12]"
+                onChange={onInputChange}
                 ref={prdNameRef} 
                 />
             </div>
