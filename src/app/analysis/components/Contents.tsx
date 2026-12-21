@@ -13,6 +13,7 @@ import AnalysisResult from "./AnalysisResult";
 import { addItem, removeItem } from "@/utils/sessionController";
 import { useIngredientLookup } from "../utils/useIngredient";
 import { parseFullIngr } from "../utils/parser";
+import { InterestProduct } from "@/types/interest";
 
 
 interface Props {
@@ -109,8 +110,49 @@ export default function Contents({user}:Props) {
 
         const controller = new AbortController();
 
-        // 관심제품 불러오기 fetch()
+        async function loadProduct() {
+            try {
+                const res = await fetch("/api/interest/list", {
+                    cache: "no-store",
+                    signal: controller.signal,
+                });
 
+                if (res.status === 401) {
+                    alert("로그인이 필요합니다.");
+                    return;
+                }
+                if (!res.ok) throw new Error("관심제품 조회 실패");
+
+                const products: InterestProduct[] = await res.json();
+                if (controller.signal.aborted) return;
+
+                const found = products.find((item) => item.id === interestId);
+                if (!found) {
+                    alert("관심 제품을 찾을 수 없습니다.");
+                    return;
+                }
+
+                const name = found.product_name;
+                const ingredients = found.ingredient_list ?? "";
+
+                // 입력창 채우기
+                if (prdNameRef.current) prdNameRef.current.value = name;
+                if (prdFullIngrRef.current) prdFullIngrRef.current.value = ingredients;
+
+                // 분석 결과 표시
+                setPrdCat(found.category);
+                setPrdName(name);
+                setIngrList(parseFullIngr(ingredients));
+                setAnalysed(true);
+                addItem("product", { name, ingredients });
+            } catch (err) {
+                if (controller.signal.aborted) return;
+                console.error(err);
+                alert("관심 제품을 불러오지 못했습니다.");
+            }
+        }
+
+        loadProduct();
         return () => controller.abort();
     }, [interestId]);
 

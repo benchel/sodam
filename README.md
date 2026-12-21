@@ -91,6 +91,61 @@ src/
     └── supabase/       # 브라우저/서버 클라이언트, 세션 유틸
 ```
 
+## 배포
+
+`main` 브랜치에 push(PR 병합 포함)하면 GitHub Actions가 자동으로 빌드해 Google Cloud VM(CentOS 10)에 배포합니다. Actions 탭에서 `Build & Deploy to VM`을 직접 실행할 수도 있습니다.
+
+1. GitHub Actions에서 `next build`를 실행해 standalone 결과물을 만듭니다.
+2. 결과물에 `public/`과 `.next/static/`을 합쳐 압축한 뒤 SSH로 VM에 보냅니다.
+3. VM의 `releases/`에 새 폴더로 풀고, `current`가 새 폴더를 가리키도록 바꿉니다.
+4. systemd 서비스 `sodam`을 재시작하고 응답을 확인합니다.
+
+워크플로 파일: [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)
+
+### 서버 저장 구조
+
+```
+/opt/sodam/
+├── .env                     ← 환경변수 (서버에서 직접 만든 파일)
+├── current → releases/20261221051230-a1b2c3d   ← 지금 실행 중인 버전 (바로가기)
+└── releases/                ← 최근 5개 배포만 보관
+    ├── 20261221050418-9f8e7d6/   ← 이전 배포
+    └── 20261221051230-a1b2c3d/   ← 최신 배포
+        ├── server.js        ← 앱 실행 파일
+        ├── .next/           ← 빌드된 페이지와 JS·CSS
+        ├── public/          ← 이미지 같은 정적 파일
+        ├── node_modules/    ← 실행에 꼭 필요한 패키지만
+        └── package.json
+```
+
+배포 폴더 이름은 `배포 시각(UTC)-커밋 해시 앞 7자리`입니다.
+
+### GitHub Secrets
+
+| 이름 | 설명 |
+|---|---|
+| `VM_HOST` | VM 고정 IP |
+| `VM_USER` | SSH 접속 계정 |
+| `VM_SSH_KEY` | SSH 개인키 |
+| `VM_PORT` | SSH 포트 (선택, 기본값 22) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
+
+`NEXT_PUBLIC_*` 값은 빌드할 때 번들에 포함되므로, 바꾸려면 GitHub Secrets를 수정하고 다시 배포해야 합니다. 나머지 환경 변수는 서버의 `/opt/sodam/.env`를 수정한 뒤 서비스를 재시작하면 반영됩니다.
+
+### 운영 명령 (VM에서 실행)
+
+```bash
+sudo systemctl status sodam       # 실행 상태
+sudo journalctl -u sodam -f       # 실시간 로그
+sudo systemctl restart sodam      # 재시작
+
+# 이전 버전으로 되돌리기
+ls /opt/sodam/releases
+ln -sfn /opt/sodam/releases/<되돌릴 폴더> /opt/sodam/current
+sudo systemctl restart sodam
+```
+
 ## 테이블
 
 ### `chemical`
