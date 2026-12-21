@@ -3,7 +3,7 @@
 import { login } from "../utils/actions";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
 import { LuLock, LuMail } from "react-icons/lu";
 import { isValidEmail } from "../utils/validation";
@@ -19,6 +19,15 @@ function LoginForm() {
 
   const [showPassword, setShowPassword] = useState(true);
   const [rememberEmail, setRememberEmail] = useState(false);
+
+  // cacheComponents(Activity) 환경에서는 페이지를 떠나도 DOM 값이 유지되므로
+  // 화면이 숨겨질 때 비밀번호 입력값을 비움
+  useLayoutEffect(() => {
+    const pwdInput = pwdRef.current;
+    return () => {
+      if (pwdInput) pwdInput.value = "";
+    };
+  }, []);
 
   useEffect(() => {
     const savedEmail = localStorage.getItem("sodamRememberEmail");
