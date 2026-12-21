@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { FiAlertCircle, FiCheck, FiChevronDown, FiLoader } from "react-icons/fi";
+import { FiAlertCircle, FiArrowRight, FiCheck, FiChevronDown, FiEdit2, FiLoader } from "react-icons/fi";
 import styles from "../page.module.css";
 import ComparisonNotice from "./ComparisonNotice";
 import IngredientChip from "./IngredientChip";
@@ -17,6 +17,7 @@ import { useAnalyzedProduct } from "../hooks/useAnalyzedProduct";
 import type { Product, InputMode } from "../types";
 import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
 import type { InterestProduct } from "@/types/interest";
+import Link from "next/link";
 
 // 서버에서 전달받는 사용자 ID
 interface Props {
@@ -215,6 +216,10 @@ export default function ComparisonContent({ userId }: Props) {
               방금 분석한 제품
             </p>
             <p className={styles.productName}>{analyzedProduct?.name ?? "분석한 제품이 없어요."}</p>
+            <Link href="/analysis" className={styles.outlineButton}>
+              성분 분석하러 가기
+              <FiArrowRight size={14} className={styles.outlineButtonIcon} aria-hidden />
+            </Link>
           </section>
 
           {/* B: 저장한 제품 / 직접 입력 */}
@@ -245,7 +250,8 @@ export default function ComparisonContent({ userId }: Props) {
                   </select>
                   <FiChevronDown size={16} className={styles.selectIcon} aria-hidden />
                 </div>
-                <button type="button" className={styles.textButton} onClick={() => handleModeChange("manual")}>
+                <button type="button" className={styles.outlineButton} onClick={() => handleModeChange("manual")}>
+                  <FiEdit2 size={13} className={styles.outlineButtonIcon} aria-hidden />
                   목록에 없는 예전 제품 직접 입력하기
                 </button>
               </>

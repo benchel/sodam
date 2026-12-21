@@ -175,6 +175,45 @@
   text-decoration: underline;
 }
 
+/* 카드 안 보조 버튼 (Link / button 공통) */
+.outlineButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 34px;
+  margin-top: 12px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  color: var(--color-point);
+  background: #fff;
+  border: 1px solid var(--color-point-light);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.outlineButton:hover {
+  background: color-mix(in srgb, var(--color-point-light) 20%, #fff);
+  border-color: var(--color-point);
+}
+
+.outlineButton:focus-visible {
+  outline: 2px solid var(--color-point);
+  outline-offset: 2px;
+}
+
+.outlineButtonIcon {
+  flex-shrink: 0;
+}
+
 /* ===== 비교 결과 ===== */
 .sectionHeading {
   font-size: 18px;
@@ -604,7 +643,8 @@
     grid-template-columns: 1fr;
   }
 
-  .moreButton {
+  .moreButton,
+  .outlineButton {
     min-height: 44px;
   }
 
