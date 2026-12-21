@@ -24,6 +24,7 @@ type CosmeticsResponse = {
 export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) {
 
     const router = useRouter();
+
     // 성분 조회 (생활화학제품 / 화장품)
     const consumer = useIngredientLookup<ConsumerChemicalIngr[]>();
     const cosmetics = useIngredientLookup<CosmeticsResponse>();
@@ -31,6 +32,8 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
     const [selectedIngr, setSelectedIngr] = useState<string | null>(null);
     // 포함 검색에 사용할 키워드(빈 문자열이면 버튼 숨김)
     const [containsKeyword, setContainsKeyword] = useState('');
+    // 관심 제품 등록 상태(연속 등록 방지용)
+    const [saving, setSaving] = useState(false);
 
     // 현재 분류의 조회 상태에서 화면용 값 계산
     const active = prdCat === '화장품' ? cosmetics.state : consumer.state;
@@ -79,6 +82,8 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
     // 관심제품 등록하기 
     async function regInterestPrd() {
 
+        if(saving) return;
+
         // 로그인 여부 확인
         if(!user) {
             alert('관심 제품 등록은 회원에게만 제공되는 기능입니다.\n로그인을 해주세요!'); 
@@ -92,10 +97,13 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
         };
 
         try {
+            
+            setSaving(true);
+
             const res = await fetch("/api/interest/regist", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" }, 
-            body: JSON.stringify(body),
+                method: "POST",
+                headers: { "Content-Type": "application/json" }, 
+                body: JSON.stringify(body),
             });
 
             if(res.ok) {
@@ -103,6 +111,8 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
             }
         } catch(error) {
             console.log(error);
+        } finally {
+            setSaving(false);
         }
     }
 
@@ -140,7 +150,7 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
                     <span className="text-24 font-bold">{prdName}</span>
                 </div>
                 <div className="flex flex-row gap-[8]">
-                    <button onClick={regInterestPrd}
+                    <button onClick={regInterestPrd} disabled={saving}
                     className="flex flex-row px-[16] py-[9] gap-[8] border border-grey-53 rounded-4 cursor-pointer">
                         <Image src="/images/empty-heart.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="관심제품 등록 아이콘"/>
                         <span className="font-bold">관심 제품 등록</span>
