@@ -1,0 +1,70 @@
+name: Build & Deploy to VM
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # Actions 탭에서 수동 실행도 가능
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # NEXT_PUBLIC_* 값은 빌드할 때 번들에 박히므로 빌드 단계에 넣어야 함
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+
+      # standalone 결과물에 정적 파일 합치기
+      - name: Package
+        run: |
+          cp -r public .next/standalone/public
+          cp -r .next/static .next/standalone/.next/static
+          tar -czf release.tar.gz -C .next/standalone .
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VM_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "${{ secrets.VM_PORT || 22 }}" "${{ secrets.VM_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Upload & switch release
+        env:
+          HOST: ${{ secrets.VM_HOST }}
+          USER: ${{ secrets.VM_USER }}
+          PORT: ${{ secrets.VM_PORT || 22 }}
+        run: |
+          RELEASE=$(date +%Y%m%d%H%M%S)-${GITHUB_SHA::7}
+          scp -P "$PORT" release.tar.gz "$USER@$HOST:/tmp/sodam-release.tar.gz"
+          ssh -p "$PORT" "$USER@$HOST" bash -s <<SCRIPT
+            set -e
+            APP=/opt/sodam
+            mkdir -p \$APP/releases/$RELEASE
+            tar -xzf /tmp/sodam-release.tar.gz -C \$APP/releases/$RELEASE
+            rm /tmp/sodam-release.tar.gz
+            ln -sfn \$APP/releases/$RELEASE \$APP/current
+            sudo systemctl restart sodam
+            # 최근 5개 릴리스만 남기기
+            ls -1dt \$APP/releases/* | tail -n +6 | xargs -r rm -rf
+          SCRIPT
+
+      - name: Health check
+        run: |
+          sleep 5
+          ssh -p "${{ secrets.VM_PORT || 22 }}" "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" \
+            "curl -fsS -o /dev/null -w '%{http_code}\n' http://localhost:3000/ || (sudo journalctl -u sodam -n 50 --no-pager; exit 1)"
