@@ -1,133 +1,30 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { FiAlertCircle, FiArrowRight, FiCheck, FiChevronDown, FiEdit2, FiLoader } from "react-icons/fi";
 import styles from "../page.module.css";
+import { useMemo, useState } from "react";
+import { FiAlertCircle, FiArrowRight, FiCheck, FiChevronDown, FiEdit2 } from "react-icons/fi";
+import { UNVERIFIED_INGREDIENTS } from "../data/mockData";
+import { useAnalyzedProduct } from "../hooks/useAnalyzedProduct";
+import { compareIngredients, parseIngredients } from "../utils/compareIngredients";
 import ComparisonNotice from "./ComparisonNotice";
-import IngredientChip from "./IngredientChip";
-import MemoPanel from "./MemoPanel";
 import ComparisonSummary from "./ComparisonSummary";
 import ExpandableChips from "./ExpandableChips";
-import { UNVERIFIED_INGREDIENTS } from "../data/mockData";
-import { parseIngredients, compareIngredients } from "../utils/compareIngredients";
-import PageLoading from "@/app/components/PageLoading";
-import LoginRequired from "@/app/components/LoginRequired";
-import { useAnalyzedProduct } from "../hooks/useAnalyzedProduct";
-
-import type { Product, InputMode } from "../types";
-import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
-import type { InterestProduct } from "@/types/interest";
+import IngredientChip from "./IngredientChip";
+import MemoPanel from "./MemoPanel";
 import Link from "next/link";
 
-// 서버에서 전달받는 사용자 ID
-interface Props {
-  userId: string;
-}
+import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
+import type { ComparisonContentProps, InputMode, Product } from "../types";
 
-export default function ComparisonContent({ userId }: Props) {
+export default function ComparisonContent({ userId, savedProducts, memos, error, memoError }: ComparisonContentProps) {
   const analyzedProduct = useAnalyzedProduct(userId);
-  const [readyOwner, setReadyOwner] = useState<string | null>(null);
-  const lastOwner = useRef<string | null>(null);
-  const [unauthorized, setUnauthorized] = useState(false);
 
-  const [savedProducts, setSavedProducts] = useState<InterestProduct[]>([]);
-  const [memos, setMemos] = useState<ApiIngredientMemo[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isMemoLoading, setIsMemoLoading] = useState<boolean>(true);
-  const [memoError, setMemoError] = useState<string>("");
-
-  const [error, setError] = useState<string>("");
   const [inputMode, setInputMode] = useState<InputMode>("select");
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [manualName, setManualName] = useState<string>("");
   const [manualIngredients, setManualIngredients] = useState<string>("");
   const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
-  useLayoutEffect(() => () => { setReadyOwner(null); }, []);
 
-  useEffect(() => {
-
-    const controller = new AbortController();
-    const load = async () => {
-      await Promise.resolve();
-      if (controller.signal.aborted) return;
-      const changedOwner = lastOwner.current !== userId;
-      lastOwner.current = userId;
-      if (changedOwner) {
-        setSavedProducts([]);
-        setSelectedProductId("");
-        setInputMode("select");
-        setManualName("");
-        setManualIngredients("");
-        setOpenMemoIngredient(null);
-      }
-      setUnauthorized(false); setError(""); setIsLoading(true);
-      try {
-        
-        const response = await fetch("/api/interest/list", { cache: "no-store", signal: controller.signal });
-        if (controller.signal.aborted) return;
-        if (response.status === 401) { setUnauthorized(true); setSavedProducts([]); return; }
-        if (!response.ok) throw new Error("load failed");
-        const products: InterestProduct[] = await response.json();
-        if (controller.signal.aborted) return;
-        setSavedProducts(products);
-        setSelectedProductId((id) => id && !products.some((item) => item.id === id) ? "" : id);
-      } catch {
-        if (controller.signal.aborted) return;
-        setSavedProducts([]);
-        setError("관심 제품을 불러오지 못했습니다.");
-      } finally {
-        if (!controller.signal.aborted) { setIsLoading(false); setReadyOwner(userId); }
-      }
-    };
-    void load();
-    return () => controller.abort();
-  }, [userId]);
-
-  useEffect(() => {
-    // 요청 취소 객체
-    const controller = new AbortController();
-    const fetchMemos = async () => {
-
-      setIsMemoLoading(true);
-      setMemoError("");
-
-      setMemos([]);
-
-      try {
-        const response = await fetch("/api/ingredient/list",{signal:controller.signal});
-
-        if (!response.ok) {
-          throw new Error("성분 메모를 불러오지 못했습니다.");
-        }
-
-        const data: ApiIngredientMemo[] = await response.json();
-        // 요청이 취소되었다면 함수 종료
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        setMemos(data);
-
-      } catch (error) {
-        // 요청 취소 시 오류 처리 생략
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        console.error("성분 메모 조회 실패:", error);
-        setMemoError('성분 메모를 불러오지 못했습니다.');
-      } finally{
-        if(!controller.signal.aborted) setIsMemoLoading(false);
-      }
-    };
-
-    fetchMemos();
-    // Cleanup 함수 컴포넌트 정리 시 진행 중인 요청 취소
-    return () => {
-      controller.abort();
-    }
-
-  }, [userId]);
 
   // 비교할 B 제품 (목록에서 고르거나, 직접 입력하거나)
   const compareProduct: Product = useMemo(() => {
@@ -211,9 +108,6 @@ export default function ComparisonContent({ userId }: Props) {
     );
   };
 
-  // API 401 및 데이터 준비 상태만 확인
-  if (unauthorized) return <LoginRequired />;
-  if (readyOwner !== userId) return <PageLoading message="비교 정보를 확인하고 있어요." />;
 
   return (
     <main className={styles.main}>
@@ -257,7 +151,7 @@ export default function ComparisonContent({ userId }: Props) {
                     aria-label="비교할 저장 제품 선택"
                   >
                     <option value="">
-                      {isLoading ? "저장한 제품을 불러오는 중..." : "비교할 제품을 선택해 주세요."}
+                      비교할 제품을 선택해 주세요.
                     </option>
 
                     {savedProducts.map((product) => (
@@ -304,14 +198,6 @@ export default function ComparisonContent({ userId }: Props) {
 
         {/* ===================== 비교 결과 ===================== */}
         <h2 className={styles.sectionHeading}>비교 결과</h2>
-
-        {/* 성분 메모 로딩 안내: 스피너 + 문구 */}
-        {isMemoLoading && (
-          <p role="status" className={`${styles.memoStatus} ${styles.memoStatusLoading}`}>
-            <FiLoader size={14} className={styles.memoSpinner} aria-hidden />
-            성분 메모를 불러오는 중이에요.
-          </p>
-        )}
 
         {/* 성분 메모 오류 안내: 비교 기능은 계속 쓸 수 있다는 보조 문구 포함 */}
         {memoError && (
