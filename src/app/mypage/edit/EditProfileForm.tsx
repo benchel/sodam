@@ -217,12 +217,13 @@ export default function EditProfileForm({ initialNickname, initialEmail }: EditP
                   maxLength={12}
                   className={styles.input}
                   aria-invalid={!!nicknameError}
+                  aria-describedby={nicknameError ? "nicknameError" : "nicknameHelp"} // 안내 및 오류 문구 같이 읽어 주기
                 />
               </div>
               {nicknameError ? (
-                <p className={styles.errorText} role="alert">{nicknameError}</p>
+                <p id="nicknameError" className={styles.errorText} role="alert">{nicknameError}</p>
               ) : (
-                <p className={styles.helpText}>2~12자로 입력해 주세요.</p>
+                <p id="nicknameHelp" className={styles.helpText}>2~12자로 입력해 주세요.</p>
               )}
             </div>
 
@@ -241,10 +242,11 @@ export default function EditProfileForm({ initialNickname, initialEmail }: EditP
                   autoComplete="email"
                   className={styles.input}
                   aria-invalid={!!emailError}
+                  aria-describedby={emailError ? "emailError" : undefined}
                 />
               </div>
               {emailError && (
-                <p className={styles.errorText} role="alert">{emailError}</p>
+                <p id="emailError" className={styles.errorText} role="alert">{emailError}</p>
               )}
             </div>
 
@@ -263,10 +265,11 @@ export default function EditProfileForm({ initialNickname, initialEmail }: EditP
                   autoComplete="new-password"
                   className={styles.input}
                   aria-invalid={!!newPasswordError}
+                  aria-describedby={newPasswordError ? "newPasswordError" : undefined}
                 />
               </div>
               {newPasswordError && (
-                <p className={styles.errorText} role="alert">{newPasswordError}</p>
+                <p id="newPasswordError" className={styles.errorText} role="alert">{newPasswordError}</p>
               )}
             </div>
 
@@ -285,10 +288,11 @@ export default function EditProfileForm({ initialNickname, initialEmail }: EditP
                   autoComplete="new-password"
                   className={styles.input}
                   aria-invalid={!!showPasswordConfirmError}
+                  aria-describedby={showPasswordConfirmError ? "newPasswordConfirmError" : undefined}
                 />
               </div>
               {showPasswordConfirmError && (
-                <p className={styles.errorText} role="alert">{showPasswordConfirmError}</p>
+                <p id="newPasswordConfirmError" className={styles.errorText} role="alert">{showPasswordConfirmError}</p>
               )}
             </div>
 
