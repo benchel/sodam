@@ -3,9 +3,12 @@ import type { ComparisonContentProps, InputMode, Product } from "../types";
 import { parseIngredients } from "../utils/compareIngredients";
 
 
-export function useCompareProduct(savedProducts: ComparisonContentProps["savedProducts"]) {
+export function useCompareProduct(
+  savedProducts: ComparisonContentProps["savedProducts"],
+  initialProductId: string
+) {
   const [inputMode, setInputMode] = useState<InputMode>("select");
-  const [selectedProductId, setSelectedProductId] = useState<string>("");
+  const [selectedProductId, setSelectedProductId] = useState<string>(initialProductId);
   const [manualName, setManualName] = useState<string>("");
   const [manualIngredients, setManualIngredients] = useState<string>("");
 
@@ -41,11 +44,11 @@ export function useCompareProduct(savedProducts: ComparisonContentProps["savedPr
     // cleanup 함수
     return () => {
       setInputMode("select");
-      setSelectedProductId("");
+      setSelectedProductId(initialProductId);
       setManualName("");
       setManualIngredients("");
     }
-  },[])
+  },[initialProductId])
 
   // 외부에서 사용할 상태 및 함수 반환
   return{

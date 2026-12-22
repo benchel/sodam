@@ -18,10 +18,10 @@ import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
 import type { ComparisonContentProps, InputMode } from "../types";
 import CompareProductCard from "./CompareProductCard";
 
-export default function ComparisonContent({ userId, savedProducts, memos, error, memoError }: ComparisonContentProps) {
+export default function ComparisonContent({ userId, savedProducts, memos, error, memoError, initialProductId }: ComparisonContentProps) {
   const analyzedProduct = useAnalyzedProduct(userId);
   // 제품 B 상태 및 비교 제품 관리
-  const { inputMode, setInputMode, selectedProductId, setSelectedProductId, manualName, setManualName, manualIngredients, setManualIngredients, compareProduct } = useCompareProduct(savedProducts);
+  const { inputMode, setInputMode, selectedProductId, setSelectedProductId, manualName, setManualName, manualIngredients, setManualIngredients, compareProduct } = useCompareProduct(savedProducts, initialProductId);
   const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
 
   const result = useMemo(

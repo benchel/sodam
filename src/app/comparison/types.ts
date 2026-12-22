@@ -28,6 +28,8 @@ export interface ComparisonContentProps {
   memos: ApiIngredientMemo[];
   error: string;
   memoError: string;
+  // 관심 제품에서 전달받은 초기 선택 제품 ID
+  initialProductId: string;
 }
 
 // 제품 A 카드 Props 타입
