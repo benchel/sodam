@@ -1,26 +1,27 @@
 "use client";
 
 import styles from "../page.module.css";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo } from "react";
 import { UNVERIFIED_INGREDIENTS } from "../data/mockData";
 import { useAnalyzedProduct } from "../hooks/useAnalyzedProduct";
 import { useCompareProduct } from "../hooks/useCompareProduct";
+import { useIngredientMemos } from "../hooks/useIngredientMemos";
 import { compareIngredients, parseIngredients } from "../utils/compareIngredients";
 import AnalyzedProductCard from "./AnalyzedProductCard";
+import CompareProductCard from "./CompareProductCard";
 import ComparisonNotice from "./ComparisonNotice";
+import ComparisonResult from "./ComparisonResult";
 import IngredientChip from "./IngredientChip";
 import MemoPanel from "./MemoPanel";
-import CompareProductCard from "./CompareProductCard";
-import ComparisonResult from "./ComparisonResult";
 
-import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
 import type { ComparisonContentProps, InputMode } from "../types";
 
 export default function ComparisonContent({ userId, savedProducts, memos, error, memoError, initialProductId }: ComparisonContentProps) {
   const analyzedProduct = useAnalyzedProduct(userId);
   // 제품 B 상태 및 비교 제품 관리
   const { inputMode, setInputMode, selectedProductId, setSelectedProductId, manualName, setManualName, manualIngredients, setManualIngredients, compareProduct } = useCompareProduct(savedProducts, initialProductId);
-  const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
+  //memo
+  const {openMemoIngredient, setOpenMemoIngredient, toggleMemo, getIngredientMemos} = useIngredientMemos(memos);
 
   const result = useMemo(
     () => compareIngredients(parseIngredients(analyzedProduct?.ingredients ?? ''), compareProduct.ingredients),
@@ -41,16 +42,6 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
   const handleModeChange = (mode: InputMode) => {
     setInputMode(mode);
     setOpenMemoIngredient(null);
-  };
-
-  const toggleMemo = (ingredient: string) => {
-    setOpenMemoIngredient((prev) => (prev === ingredient ? null : ingredient));
-  };
-
-  const getIngredientMemos = (ingredient: string): ApiIngredientMemo[] => {
-    // 성분명 내 일반·특수 공백을 제거하여 메모 조회 오류 방지
-    const key = ingredient.replace(/\s/g, "");
-    return memos.filter((memo) => memo.ingredient_name.replace(/\s/g, "") === key);
   };
 
   /** 성분 칩 목록 + (열려 있으면) 선택한 성분 바로 아래 메모 목록 */
@@ -80,7 +71,6 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
     setOpenMemoIngredient(null);
   };
 
-
   return (
     <main className={styles.main}>
       <div className={styles.container}>
@@ -94,7 +84,7 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
         {error && <p role="alert" className="text-red-51">{error}</p>}
         <div className={styles.productGrid}>
           {/* A: 방금 분석한 제품 */}
-          <AnalyzedProductCard productName={analyzedProduct?.name ?? null}></AnalyzedProductCard>
+          <AnalyzedProductCard productName={analyzedProduct?.name ?? null} />
 
           {/* B: 저장한 제품 / 직접 입력 */}
           <CompareProductCard
