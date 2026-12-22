@@ -19,7 +19,7 @@ function LoginForm() {
 
   const [showPassword, setShowPassword] = useState(true);
   const [rememberEmail, setRememberEmail] = useState(false);
-
+  
   // cacheComponents(Activity) 환경에서는 페이지를 떠나도 DOM 값이 유지되므로
   // 화면이 숨겨질 때 비밀번호 입력값을 비움
   useLayoutEffect(() => {
@@ -34,11 +34,8 @@ function LoginForm() {
 
     if(!emailRef.current) return;
 
-    if(!savedEmail) {
-      emailRef.current.value = ''; 
-    } else {
-      emailRef.current.value = savedEmail;
-    }
+    emailRef.current.value = savedEmail ?? "";   // 저장값이 없으면 빈 문자열
+    setRememberEmail(Boolean(savedEmail));        // 체크 여부는 state로 맞춤
   }, []); 
 
 
