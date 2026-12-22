@@ -6,6 +6,7 @@ import { FiAlertCircle, FiArrowRight, FiCheck, FiChevronDown, FiEdit2 } from "re
 import { UNVERIFIED_INGREDIENTS } from "../data/mockData";
 import { useAnalyzedProduct } from "../hooks/useAnalyzedProduct";
 import { compareIngredients, parseIngredients } from "../utils/compareIngredients";
+import { useCompareProduct } from "../hooks/useCompareProduct";
 import ComparisonNotice from "./ComparisonNotice";
 import ComparisonSummary from "./ComparisonSummary";
 import ExpandableChips from "./ExpandableChips";
@@ -14,44 +15,13 @@ import MemoPanel from "./MemoPanel";
 import Link from "next/link";
 
 import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
-import type { ComparisonContentProps, InputMode, Product } from "../types";
+import type { ComparisonContentProps, InputMode } from "../types";
 
 export default function ComparisonContent({ userId, savedProducts, memos, error, memoError }: ComparisonContentProps) {
   const analyzedProduct = useAnalyzedProduct(userId);
-
-  const [inputMode, setInputMode] = useState<InputMode>("select");
-  const [selectedProductId, setSelectedProductId] = useState<string>("");
-  const [manualName, setManualName] = useState<string>("");
-  const [manualIngredients, setManualIngredients] = useState<string>("");
+  // 제품 B 상태 및 비교 제품 관리
+  const { inputMode, setInputMode, selectedProductId, setSelectedProductId, manualName, setManualName, manualIngredients, setManualIngredients, compareProduct } = useCompareProduct(savedProducts);
   const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
-
-
-  // 비교할 B 제품 (목록에서 고르거나, 직접 입력하거나)
-  const compareProduct: Product = useMemo(() => {
-    if (inputMode === "manual") {
-      return {
-        id: "",
-        name: manualName.trim() || "직접 입력한 제품",
-        category: "",
-        ingredients: parseIngredients(manualIngredients),
-      };
-    }
-    const selectedProduct =  savedProducts.find((product) => product.id === selectedProductId);
-    if(!selectedProduct){
-      return {
-        id: "",
-        name: "",
-        category: "",
-        ingredients:[]
-      }
-    }
-    return {
-      id: selectedProduct.id,
-      name: selectedProduct.product_name,
-      category: selectedProduct.category,
-      ingredients: parseIngredients(selectedProduct.ingredient_list ?? ""),
-    };
-    }, [inputMode, selectedProductId, manualName, manualIngredients, savedProducts]);
 
   const result = useMemo(
     () => compareIngredients(parseIngredients(analyzedProduct?.ingredients ?? ''), compareProduct.ingredients),
