@@ -28,4 +28,31 @@ export interface ComparisonContentProps {
   memos: ApiIngredientMemo[];
   error: string;
   memoError: string;
+  // 관심 제품에서 전달받은 초기 선택 제품 ID
+  initialProductId: string;
 }
+
+// 제품 A 카드 Props 타입
+export type AnalyzedProductCardProps = {
+  productName: string | null;
+}
+
+// 제품 B 카드 Props 타입
+export type CompareProductCardProps = {
+  // 입력 방식
+  inputMode: InputMode;
+
+  // 관심 제품 목록 및 선택한 제품
+  savedProducts: ComparisonContentProps["savedProducts"];
+  selectedProductId: string;
+
+  // 직접 입력한 제품 정보
+  manualName: string;
+  manualIngredients: string;
+
+  // 이벤트 처리 함수
+  handleProductChange: (id: string) => void;
+  handleModeChange: (mode: InputMode) => void;
+  setManualName: (name: string) => void;
+  handleManualIngredientsChange: (ingredients: string) => void;
+};

@@ -1,57 +1,28 @@
 "use client";
 
 import styles from "../page.module.css";
-import { useMemo, useState } from "react";
-import { FiAlertCircle, FiArrowRight, FiCheck, FiChevronDown, FiEdit2 } from "react-icons/fi";
+import { Fragment, useMemo, useState } from "react";
+import { FiAlertCircle, FiCheck } from "react-icons/fi";
 import { UNVERIFIED_INGREDIENTS } from "../data/mockData";
 import { useAnalyzedProduct } from "../hooks/useAnalyzedProduct";
+import { useCompareProduct } from "../hooks/useCompareProduct";
 import { compareIngredients, parseIngredients } from "../utils/compareIngredients";
+import AnalyzedProductCard from "./AnalyzedProductCard";
 import ComparisonNotice from "./ComparisonNotice";
 import ComparisonSummary from "./ComparisonSummary";
 import ExpandableChips from "./ExpandableChips";
 import IngredientChip from "./IngredientChip";
 import MemoPanel from "./MemoPanel";
-import Link from "next/link";
 
 import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
-import type { ComparisonContentProps, InputMode, Product } from "../types";
+import type { ComparisonContentProps, InputMode } from "../types";
+import CompareProductCard from "./CompareProductCard";
 
-export default function ComparisonContent({ userId, savedProducts, memos, error, memoError }: ComparisonContentProps) {
+export default function ComparisonContent({ userId, savedProducts, memos, error, memoError, initialProductId }: ComparisonContentProps) {
   const analyzedProduct = useAnalyzedProduct(userId);
-
-  const [inputMode, setInputMode] = useState<InputMode>("select");
-  const [selectedProductId, setSelectedProductId] = useState<string>("");
-  const [manualName, setManualName] = useState<string>("");
-  const [manualIngredients, setManualIngredients] = useState<string>("");
+  // 제품 B 상태 및 비교 제품 관리
+  const { inputMode, setInputMode, selectedProductId, setSelectedProductId, manualName, setManualName, manualIngredients, setManualIngredients, compareProduct } = useCompareProduct(savedProducts, initialProductId);
   const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
-
-
-  // 비교할 B 제품 (목록에서 고르거나, 직접 입력하거나)
-  const compareProduct: Product = useMemo(() => {
-    if (inputMode === "manual") {
-      return {
-        id: "",
-        name: manualName.trim() || "직접 입력한 제품",
-        category: "",
-        ingredients: parseIngredients(manualIngredients),
-      };
-    }
-    const selectedProduct =  savedProducts.find((product) => product.id === selectedProductId);
-    if(!selectedProduct){
-      return {
-        id: "",
-        name: "",
-        category: "",
-        ingredients:[]
-      }
-    }
-    return {
-      id: selectedProduct.id,
-      name: selectedProduct.product_name,
-      category: selectedProduct.category,
-      ingredients: parseIngredients(selectedProduct.ingredient_list ?? ""),
-    };
-    }, [inputMode, selectedProductId, manualName, manualIngredients, savedProducts]);
 
   const result = useMemo(
     () => compareIngredients(parseIngredients(analyzedProduct?.ingredients ?? ''), compareProduct.ingredients),
@@ -84,16 +55,13 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
     return memos.filter((memo) => memo.ingredient_name.replace(/\s/g, "") === key);
   };
 
-  /** 성분 칩 목록 + (열려 있으면) 그 아래 메모 목록 */
+  /** 성분 칩 목록 + (열려 있으면) 선택한 성분 바로 아래 메모 목록 */
   const renderChips = (ingredients: string[], isCommon: boolean) => {
-    const memoTarget = openMemoIngredient && ingredients.includes(openMemoIngredient) ? openMemoIngredient : null;
-
     return (
-      <>
-        <div className={styles.chipList}>
-          {ingredients.map((name) => (
+      <div className={styles.chipList}>
+        {ingredients.map((name) => (
+          <Fragment key={name}>
             <IngredientChip
-              key={name}
               name={name}
               isCommon={isCommon}
               memoCount={getIngredientMemos(name).length}
@@ -101,11 +69,17 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
               unverifiedReason={UNVERIFIED_INGREDIENTS[name]}
               onMemoClick={() => toggleMemo(name)}
             />
-          ))}
-        </div>
-        {memoTarget && <MemoPanel ingredient={memoTarget} memos={getIngredientMemos(memoTarget)} />}
-      </>
+            {openMemoIngredient === name && <MemoPanel ingredient={name} memos={getIngredientMemos(name)} />}
+          </Fragment>
+        ))}
+      </div>
     );
+  };
+
+  // 직접 입력한 성분 변경 처리
+  const handleManualIngredientsChange = (ingredients: string) => {
+    setManualIngredients(ingredients);
+    setOpenMemoIngredient(null);
   };
 
 
@@ -122,78 +96,20 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
         {error && <p role="alert" className="text-red-51">{error}</p>}
         <div className={styles.productGrid}>
           {/* A: 방금 분석한 제품 */}
-          <section className={`${styles.card} ${styles.productCard}`}>
-            <p className={styles.productLabel}>
-              <span className={`${styles.letterBadge} ${styles.letterBadgeA}`}>A</span>
-              방금 분석한 제품
-            </p>
-            <p className={styles.productName}>{analyzedProduct?.name ?? "분석한 제품이 없어요."}</p>
-            <Link href="/analysis" className={styles.outlineButton}>
-              성분 분석하러 가기
-              <FiArrowRight size={14} className={styles.outlineButtonIcon} aria-hidden />
-            </Link>
-          </section>
+          <AnalyzedProductCard productName={analyzedProduct?.name ?? null}></AnalyzedProductCard>
 
           {/* B: 저장한 제품 / 직접 입력 */}
-          <section className={`${styles.card} ${styles.productCard}`}>
-            <p className={styles.productLabel}>
-              <span className={`${styles.letterBadge} ${styles.letterBadgeB}`}>B</span>
-              {inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}
-            </p>
-
-            {inputMode === "select" ? (
-              <>
-                <div className={styles.selectBox}>
-                  <select
-                    value={selectedProductId}
-                    onChange={(e) => handleProductChange(e.target.value)}
-                    className={styles.select}
-                    aria-label="비교할 저장 제품 선택"
-                  >
-                    <option value="">
-                      비교할 제품을 선택해 주세요.
-                    </option>
-
-                    {savedProducts.map((product) => (
-                      <option key={product.id} value={product.id}>
-                        {product.product_name} ({product.category})
-                      </option>
-                    ))}
-                  </select>
-                  <FiChevronDown size={16} className={styles.selectIcon} aria-hidden />
-                </div>
-                <button type="button" className={styles.outlineButton} onClick={() => handleModeChange("manual")}>
-                  <FiEdit2 size={13} className={styles.outlineButtonIcon} aria-hidden />
-                  목록에 없는 예전 제품 직접 입력하기
-                </button>
-              </>
-            ) : (
-              <>
-                <input
-                  type="text"
-                  value={manualName}
-                  onChange={(e) => setManualName(e.target.value)}
-                  placeholder="제품 이름 (선택)"
-                  className={styles.textInput}
-                  aria-label="직접 입력할 제품 이름"
-                />
-                <textarea
-                  value={manualIngredients}
-                  onChange={(e) => {
-                    setManualIngredients(e.target.value);
-                    setOpenMemoIngredient(null);
-                  }}
-                  placeholder={"전성분을 쉼표(,)나 줄바꿈으로 구분해 입력해 주세요.\n예) 정제수, 글리세린, 판테놀"}
-                  className={styles.textarea}
-                  rows={4}
-                  aria-label="직접 입력할 전성분"
-                />
-                <button type="button" className={styles.textButton} onClick={() => handleModeChange("select")}>
-                  저장한 제품에서 고르기
-                </button>
-              </>
-            )}
-          </section>
+          <CompareProductCard
+            inputMode={inputMode}
+            savedProducts={savedProducts}
+            selectedProductId={selectedProductId}
+            manualName={manualName}
+            manualIngredients={manualIngredients}
+            handleProductChange={handleProductChange}
+            handleModeChange={handleModeChange}
+            setManualName={setManualName}
+            handleManualIngredientsChange={handleManualIngredientsChange}
+          ></CompareProductCard>
         </div>
 
         {/* ===================== 비교 결과 ===================== */}

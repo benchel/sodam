@@ -2,6 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import type { Product as AnalyzedProduct } from "@/types/product";
+import { isValidProduct } from "../utils/validateProduct";
 
 // ========================================
 // 외부 저장소 관련 함수 (Hook 외부에 유지)
@@ -35,9 +36,7 @@ function getOwnerSnapshot() {
 // 분석 제품 조회 Custom Hook
 // ========================================
 
-export function useAnalyzedProduct(
-  userId: string | null
-): AnalyzedProduct | null {
+export function useAnalyzedProduct( userId: string | null ): AnalyzedProduct | null {
 
   // 제품 데이터 조회
   const productSnapshot = useSyncExternalStore(
@@ -56,9 +55,16 @@ export function useAnalyzedProduct(
   // 제품 데이터 변환 및 예외 처리
   const parsedProduct = useMemo(() => {
     try {
-      return productSnapshot
-        ? JSON.parse(productSnapshot)
-        : null;
+      if(!productSnapshot){
+        return null;
+      }
+      const data: unknown = JSON.parse(productSnapshot);
+
+      if(!isValidProduct(data)){
+        return null;
+      }
+
+      return data;
     } catch {
       return null;
     }
@@ -67,9 +73,7 @@ export function useAnalyzedProduct(
   // 사용자 ID 변환 및 예외 처리
   const parsedOwner = useMemo(() => {
     try {
-      return ownerSnapshot
-        ? JSON.parse(ownerSnapshot)
-        : null;
+      return ownerSnapshot ? JSON.parse(ownerSnapshot) : null;
     } catch {
       return null;
     }
@@ -80,8 +84,7 @@ export function useAnalyzedProduct(
     userId !== null && userId === parsedOwner;
 
   // 이검증된 분석 제품 데이터
-  const analyzedProduct: AnalyzedProduct | null =
-    isSameOwner ? parsedProduct : null;
+  const analyzedProduct: AnalyzedProduct | null = isSameOwner ? parsedProduct : null;
 
   // 분석 제품 데이터 반환
   return analyzedProduct;
