@@ -34,8 +34,9 @@ export async function GET(
           from chemical c
           left join chemical_hazardous_info chi
                 on chi.cas_num = c.cas_num
-          where c.kr_name = $1 
-            and c.cas_num <> '-'
+          where c.cas_num <> '-'
+            and c.kr_name = $1 
+            or c.en_name = $1
       ) res
       left join lateral (
           select string_agg(coalesce(hr.word, '-'), '|' order by t.ord) as hazardous_words
