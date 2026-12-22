@@ -1,5 +1,6 @@
 "use client"
 
+import { clearLocalUserData, isLocalStorageValue } from "@/utils/auth/clear";
 import { createClient } from "@/utils/supabase/client";
 import { useRouter } from "next/navigation";
 import { LuLogOut } from "react-icons/lu"
@@ -20,12 +21,15 @@ function LogoutButton() {
         console.log(error);
       }else{
         alert('로그아웃 성공');
+        const withEmail = isLocalStorageValue('sodamRememberEmail');
+        clearLocalUserData({withEmail});        
         router.refresh();
       }
     } catch (error) {
       console.error(error);
       alert("로그아웃 중 문제가 발생했습니다. 다시 시도해 주세요.");
     }
+
   }
 
   return (
