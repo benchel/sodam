@@ -1,49 +1,68 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FiTrash2 } from "react-icons/fi";
+import type { IngredientMemo } from "@/types/ingredient";
 import styles from "./page.module.css";
 
-
-
-interface IngredientMemo {
-  id: number;
-  ingredient: string; // 성분 이름
-  content: string;    // 메모 내용
-  createdAt: string;  // 작성일
-}
-
-/* 임시 데이터 */
-const MOCK_MEMOS: IngredientMemo[] = [
-  { id: 1, ingredient: "알란토인", content: "자극받은 부위에 발랐을 때 진정되는 느낌이 들었다.", createdAt: "2026-12-14" },
-  { id: 2, ingredient: "판테놀", content: "저녁에 바른 다음 날 아침까지 당김이 덜했다.", createdAt: "2026-12-02" },
-  { id: 3, ingredient: "알란토인", content: "건조한 날에도 각질이 덜 일어났다.", createdAt: "2026-11-30" },
-  { id: 4, ingredient: "향료", content: "향이 진한 제품은 아침보다 저녁에 쓰는 편이 더 편했다.", createdAt: "2026-11-29" },
-];
+/* 
+성분 메모 페이지(메모 조회 / 등록 / 삭제)
+ 1. 조회: GET    /api/ingredient/list   (최신순)
+ 2. 등록: POST   /api/ingredient/regist { ingredient_name, memo }
+ 3. 삭제: DELETE /api/ingredient/delete { id }
+*/
 
 const MAX_MEMO_LENGTH = 500; // 메모 글자 수 제한
 const ALL_TAB = "전체";
 
-function getToday(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
+type LoadStatus = "loading" | "error" | "ready";
+
+function formatMemoDate(isoDate: string): string {
+  const parts = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(isoDate));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 export default function IngredientMemosPage() {
-  const [memos, setMemos] = useState<IngredientMemo[]>(MOCK_MEMOS);
+  const [memos, setMemos] = useState<IngredientMemo[]>([]);
+  const [loadStatus, setLoadStatus] = useState<LoadStatus>("loading");
   const [selectedTab, setSelectedTab] = useState<string>(ALL_TAB);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [savingIngredient, setSavingIngredient] = useState<string>("");
+  const [deletingId, setDeletingId] = useState<string>("");
 
+  // 페이지 접속 시 메모 목록 불러오기
+  useEffect(() => {
+    async function loadMemos() {
+      try {
+        const response = await fetch("/api/ingredient/list", { cache: "no-store" });
+        if (!response.ok) throw new Error(`성분 메모 목록 응답 오류: ${response.status}`);
+
+        const data: IngredientMemo[] = await response.json();
+        setMemos(data);
+        setLoadStatus("ready");
+      } catch (error) {
+        console.error(error);
+        setLoadStatus("error");
+      }
+    }
+
+    loadMemos();
+  }, []);
+
+  // 같은 성분끼리 묶기
   const groups = useMemo(() => {
-    const sorted = [...memos].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
     const map = new Map<string, IngredientMemo[]>();
-    for (const memo of sorted) {
-      const list = map.get(memo.ingredient) ?? [];
+    for (const memo of memos) {
+      const list = map.get(memo.ingredient_name) ?? [];
       list.push(memo);
-      map.set(memo.ingredient, list);
+      map.set(memo.ingredient_name, list);
     }
     return Array.from(map, ([ingredient, items]) => ({ ingredient, items }));
   }, [memos]);
@@ -55,32 +74,59 @@ export default function IngredientMemosPage() {
     setDrafts((prev) => ({ ...prev, [ingredient]: value.slice(0, MAX_MEMO_LENGTH) }));
   };
 
-  const handleSave = (ingredient: string) => {
+  // 메모 저장(DB에 등록하고, 돌려받은 메모를 목록 맨 앞에 추가)
+  const handleSave = async (ingredient: string) => {
     const content = (drafts[ingredient] ?? "").trim();
     if (!content) {
       alert("메모 내용을 입력해 주세요.");
       return;
     }
 
-    const newMemo: IngredientMemo = {
-      id: Date.now(),
-      ingredient,
-      content,
-      createdAt: getToday(),
-    };
-    setMemos((prev) => [newMemo, ...prev]);
-    setDrafts((prev) => ({ ...prev, [ingredient]: "" }));
+    setSavingIngredient(ingredient);
+    try {
+      const response = await fetch("/api/ingredient/regist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ingredient_name: ingredient, memo: content }),
+      });
+      if (!response.ok) throw new Error(`성분 메모 등록 응답 오류: ${response.status}`);
+
+      const newMemo: IngredientMemo = await response.json();
+      setMemos((prev) => [newMemo, ...prev]);
+      setDrafts((prev) => ({ ...prev, [ingredient]: "" }));
+    } catch (error) {
+      console.error(error);
+      alert("메모를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setSavingIngredient("");
+    }
   };
 
-  const handleDelete = (memoId: number) => {
+  // 메모 삭제(DB에서 지우고, 성공하면 페이지에서도 제거)
+  const handleDelete = async (memo: IngredientMemo) => {
     if (!confirm("이 메모를 삭제할까요?")) return;
 
-    const deleted = memos.find((memo) => memo.id === memoId);
-    const remaining = memos.filter((memo) => memo.id !== memoId);
-    setMemos(remaining);
+    setDeletingId(memo.id);
+    try {
+      const response = await fetch("/api/ingredient/delete", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: memo.id }),
+      });
+      if (!response.ok) throw new Error(`성분 메모 삭제 응답 오류: ${response.status}`);
 
-    if (deleted && !remaining.some((memo) => memo.ingredient === deleted.ingredient)) {
-      setSelectedTab(ALL_TAB);
+      const remaining = memos.filter((item) => item.id !== memo.id);
+      setMemos(remaining);
+
+      // 그 성분의 마지막 메모를 지웠으면 전체보기로 돌아가기
+      if (!remaining.some((item) => item.ingredient_name === memo.ingredient_name)) {
+        setSelectedTab(ALL_TAB);
+      }
+    } catch (error) {
+      console.error(error);
+      alert("메모를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setDeletingId("");
     }
   };
 
@@ -118,7 +164,16 @@ export default function IngredientMemosPage() {
           ))}
         </div>
 
-        {visibleGroups.length === 0 ? (
+        {loadStatus === "loading" ? (
+          <div className={`${styles.card} ${styles.empty}`} role="status">
+            <p>성분 메모를 불러오는 중이에요...</p>
+          </div>
+        ) : loadStatus === "error" ? (
+          <div className={`${styles.card} ${styles.empty}`} role="alert">
+            <p>성분 메모를 불러오지 못했어요.</p>
+            <p className={styles.emptySub}>잠시 후 다시 시도해 주세요.</p>
+          </div>
+        ) : visibleGroups.length === 0 ? (
           <div className={`${styles.card} ${styles.empty}`}>
             <p>아직 작성한 성분 메모가 없어요.</p>
             <p className={styles.emptySub}>성분 분석 결과에서 궁금한 성분에 메모를 남겨 보세요.</p>
@@ -140,16 +195,17 @@ export default function IngredientMemosPage() {
                   <ul className={styles.memoList}>
                     {group.items.map((memo) => (
                       <li key={memo.id} className={styles.memoItem}>
-                        <p className={styles.memoDate}>{memo.createdAt}</p>
+                        <p className={styles.memoDate}>{formatMemoDate(memo.created_at)}</p>
                         <div className={styles.memoBody}>
-                          <p className={styles.memoContent}>{memo.content}</p>
+                          <p className={styles.memoContent}>{memo.memo}</p>
                           <button
                             type="button"
                             className={styles.deleteButton}
-                            onClick={() => handleDelete(memo.id)}
-                            aria-label={`${group.ingredient} 메모 삭제 (${memo.createdAt} 작성)`}
+                            onClick={() => handleDelete(memo)}
+                            disabled={deletingId === memo.id}
+                            aria-label={`${group.ingredient} 메모 삭제 (${formatMemoDate(memo.created_at)} 작성)`}
                           >
-                            <FiTrash2 size={14} aria-hidden /> 삭제
+                            <FiTrash2 size={14} aria-hidden /> {deletingId === memo.id ? "삭제 중..." : "삭제"}
                           </button>
                         </div>
                       </li>
@@ -168,7 +224,7 @@ export default function IngredientMemosPage() {
                       placeholder="예: 이 성분이 포함된 제품을 사용했을 때 촉촉한 느낌이 좋았다."
                       maxLength={MAX_MEMO_LENGTH}
                       rows={4}
-                      aria-describedby={counterId} // 최대 글자 수 읽기
+                      aria-describedby={counterId}
                     />
                     <div className={styles.writeFooter}>
                       <span id={counterId} className={styles.counter}>
@@ -179,10 +235,10 @@ export default function IngredientMemosPage() {
                         type="button"
                         className={styles.saveButton}
                         onClick={() => handleSave(group.ingredient)}
-                        disabled={!draft.trim()}
+                        disabled={!draft.trim() || savingIngredient === group.ingredient}
                         aria-label={`${group.ingredient} 메모 저장`}
                       >
-                        메모 저장
+                        {savingIngredient === group.ingredient ? "저장 중..." : "메모 저장"}
                       </button>
                     </div>
                   </div>

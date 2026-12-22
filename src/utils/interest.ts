@@ -10,19 +10,4 @@ export function formatRegistrationDate(value: string): string {
   return `${part("year")}.${part("month")}.${part("day")} 등록`;
 }
 
-export function parseIngredients(value: string | null): string[] {
-  if (!value) return [];
-  const result: string[] = [];
-  let current = "";
-  let quoted = false;
-  const push = () => { const item = current.trim().replace(/^'|'$/g, "").trim(); if (item) result.push(item); current = ""; };
-  for (let i = 0; i < value.length; i++) {
-    const character = value[i];
-    if (character === "'" && (quoted || !current.trim())) quoted = !quoted;
-    const numericComma = character === "," && /\d/.test(value[i - 1] ?? "") && /\d/.test(value[i + 1] ?? "");
-    if (!quoted && (character === "\n" || character === "\r" || (character === "," && !numericComma))) push();
-    else current += character;
-  }
-  push();
-  return result;
-}
+export { parseIngredients } from "./parser";

@@ -209,6 +209,12 @@ export default function FavoritesClient() {
     if (product.category === "화장품" || product.category === "생활화학제품") counts[product.category]++;
   }
   const filtered = filter === "전체" ? products : products.filter((product) => product.category === filter);
+  let filterStatusMessage = "";
+  if (state.status === "ready") {
+    filterStatusMessage = filtered.length === 0
+      ? `${filter} 분류의 관심 제품이 없어요.`
+      : `${filter} 분류 관심 제품 ${filtered.length}개예요.`;
+  }
   const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded border border-chartreuse-green-37 bg-chartreuse-green-37 px-4 text-sm font-semibold text-white hover:bg-chartreuse-green-19 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37";
 
   return (
@@ -223,6 +229,10 @@ export default function FavoritesClient() {
           새 제품 분석하기
         </Link>
       </div>
+
+      <p role="status" aria-atomic="true" className="sr-only">
+        {filterStatusMessage}
+      </p>
 
       {state.status === "loading" && (
         <PageLoading section size={48} message="관심 제품을 불러오고 있어요." />

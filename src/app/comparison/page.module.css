@@ -175,6 +175,45 @@
   text-decoration: underline;
 }
 
+/* 카드 안 보조 버튼 (Link / button 공통) */
+.outlineButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 34px;
+  margin-top: 12px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  color: var(--color-point);
+  background: #fff;
+  border: 1px solid var(--color-point-light);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.outlineButton:hover {
+  background: color-mix(in srgb, var(--color-point-light) 20%, #fff);
+  border-color: var(--color-point);
+}
+
+.outlineButton:focus-visible {
+  outline: 2px solid var(--color-point);
+  outline-offset: 2px;
+}
+
+.outlineButtonIcon {
+  flex-shrink: 0;
+}
+
 /* ===== 비교 결과 ===== */
 .sectionHeading {
   font-size: 18px;
@@ -530,7 +569,7 @@
   color: #666;
 }
 
-/* [추가] ===== 성분 메모 로딩·오류 안내 ===== */
+/* [추가] ===== 성분 메모 오류 안내 ===== */
 .memoStatus {
   display: flex;
   align-items: flex-start;
@@ -542,13 +581,6 @@
   border: 1px solid transparent;
   border-radius: 6px;
   overflow-wrap: anywhere; /* 작은 화면에서 가로 스크롤 방지 */
-}
-
-.memoStatusLoading {
-  align-items: center;
-  color: var(--color-point);
-  background: color-mix(in srgb, var(--color-point-light) 18%, #fff);
-  border-color: color-mix(in srgb, var(--color-point-light) 45%, #fff);
 }
 
 .memoStatusError {
@@ -573,30 +605,6 @@
   color: #6b4a44;
 }
 
-.memoSpinner {
-  flex-shrink: 0;
-  animation: memoSpin 1s linear infinite;
-}
-
-@keyframes memoSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* 움직임 줄이기 설정 시 회전 대신 은은한 깜빡임 */
-@media (prefers-reduced-motion: reduce) {
-  .memoSpinner {
-    animation: memoPulse 2s ease-in-out infinite;
-  }
-
-  @keyframes memoPulse {
-    50% {
-      opacity: 0.4;
-    }
-  }
-}
-
 /* ===== 반응형 ===== */
 @media (max-width: 768px) {
   .productGrid,
@@ -604,7 +612,8 @@
     grid-template-columns: 1fr;
   }
 
-  .moreButton {
+  .moreButton,
+  .outlineButton {
     min-height: 44px;
   }
 

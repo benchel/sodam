@@ -168,12 +168,12 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
                 <span>성분 목록</span>
                 <ul className="flex flex-row flex-wrap">
                     {ingrList && ingrList.map((val, i) => 
-                        <li key={`${val}-${i}`} 
+                        <li key={`${val}-${i+1}`} 
                         className={`border border-grey-97 rounded-4 px-[10] py-[7] flex flex-row gap-[6]
                         ${selectedIngr === val ? 'bg-chartreuse-green-85' : ''}`}
                         >
                             <span 
-                            className={`${selectedIngr === val ? '': 'bg-grey-96'}`}>{i}</span>
+                            className={`${selectedIngr === val ? '': 'bg-grey-96'}`}>{i+1}</span>
                             <button type="button" 
                             className="cursor-pointer" 
                             onClick={()=> handleIngredient(val)}>{val}</button>
