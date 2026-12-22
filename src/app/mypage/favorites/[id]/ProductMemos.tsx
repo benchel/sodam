@@ -62,9 +62,10 @@ export default function ProductMemos({ ownerId, productId, ingredientList }: Pro
         const memos: IngredientMemo[] = await response.json();
         // 취소된 요청이 늦게 끝나도 이전 사용자의 메모를 표시하지 않는다.
         if (controller.signal.aborted) return;
-        const ingredients = new Set(parseIngredients(ingredientList));
+        // 성분 분석 화면은 공백을 제거한 성분명으로 메모를 저장하므로 양쪽 공백을 모두 제거해 비교한다.
+        const ingredients = new Set(parseIngredients(ingredientList).map((name) => name.replace(/\s/g, "")));
         const matchingMemos = memos
-          .filter((memo) => ingredients.has(memo.ingredient_name))
+          .filter((memo) => ingredients.has(memo.ingredient_name.replace(/\s/g, "")))
           .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
         setState({ status: "ready", memos: matchingMemos });
       } catch {
