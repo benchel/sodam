@@ -1,7 +1,7 @@
 "use client";
 
 import styles from "../page.module.css";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { FiAlertCircle, FiArrowRight, FiCheck, FiChevronDown, FiEdit2 } from "react-icons/fi";
 import { UNVERIFIED_INGREDIENTS } from "../data/mockData";
 import { useAnalyzedProduct } from "../hooks/useAnalyzedProduct";
@@ -54,16 +54,13 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
     return memos.filter((memo) => memo.ingredient_name.replace(/\s/g, "") === key);
   };
 
-  /** 성분 칩 목록 + (열려 있으면) 그 아래 메모 목록 */
+  /** 성분 칩 목록 + (열려 있으면) 선택한 성분 바로 아래 메모 목록 */
   const renderChips = (ingredients: string[], isCommon: boolean) => {
-    const memoTarget = openMemoIngredient && ingredients.includes(openMemoIngredient) ? openMemoIngredient : null;
-
     return (
-      <>
-        <div className={styles.chipList}>
-          {ingredients.map((name) => (
+      <div className={styles.chipList}>
+        {ingredients.map((name) => (
+          <Fragment key={name}>
             <IngredientChip
-              key={name}
               name={name}
               isCommon={isCommon}
               memoCount={getIngredientMemos(name).length}
@@ -71,10 +68,10 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
               unverifiedReason={UNVERIFIED_INGREDIENTS[name]}
               onMemoClick={() => toggleMemo(name)}
             />
-          ))}
-        </div>
-        {memoTarget && <MemoPanel ingredient={memoTarget} memos={getIngredientMemos(memoTarget)} />}
-      </>
+            {openMemoIngredient === name && <MemoPanel ingredient={name} memos={getIngredientMemos(name)} />}
+          </Fragment>
+        ))}
+      </div>
     );
   };
 
