@@ -7,8 +7,9 @@ import { Suspense } from "react"
 import styles from "./page.module.css"
 
 export const metadata: Metadata = {
-  title: 'SODAM | LOGIN'
-}
+  title: "로그인",
+  description: "소담에 로그인하고 성분 분석과 제품 비교 서비스를 이용할 수 있습니다.",
+};
 
 async function Page() {
 

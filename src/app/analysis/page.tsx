@@ -4,6 +4,12 @@ import PageLoading from "../components/PageLoading";
 import Contents from "./components/Contents";
 import { InterestProduct, InterestProductRow } from "@/types/interest";
 import { pool } from "@/utils/db/postgre-sql";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+    title: "성분 분석",
+    description: "성분의 특성과 용도 등 상세 정보를 확인할 수 있습니다."
+};
 
 interface PageProps {
     searchParams: Promise<{ interestId?: string | string[] }>;

@@ -3,9 +3,9 @@ import Link from "next/link";
 import { LuMailCheck, LuArrowLeft } from "react-icons/lu";
 import styles from "./page.module.css";
 
-// [추가] 페이지 메타데이터
 export const metadata: Metadata = {
-  title: "SODAM | CHECK EMAIL",
+  title: "이메일 확인",
+  description: "비밀번호 재설정을 위해 발송된 이메일을 확인해 주세요.",
 };
 
 function Page() {

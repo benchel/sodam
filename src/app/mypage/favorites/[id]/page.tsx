@@ -6,6 +6,12 @@ import type { InterestProductRow } from "@/types/interest";
 import DetailClient from "./DetailClient";
 import PageLoading from "@/app/components/PageLoading";
 import { isValidInterestId } from "@/utils/interest";
+import { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "관심 제품 상세",
+  description: "저장한 관심 제품의 상세 정보와 성분을 확인할 수 있습니다.",
+};
 
 export const instant = false;
 

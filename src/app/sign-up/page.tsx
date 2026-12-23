@@ -5,7 +5,8 @@ import { LuCheck } from "react-icons/lu";
 import SignUpForm from "./components/SignUpForm";
 
 export const metadata: Metadata = {
-  title: "SODAM | SIGN-UP",
+  title: "회원가입",
+  description: "소담에 가입하고 관심 제품과 성분 메모를 관리할 수 있습니다.",
 };
 
 function Page() {

@@ -3,8 +3,12 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getUser } from "@/utils/supabase/getUser";
 import MyPageContent from "./MyPageContent";
+import { Metadata } from "next";
 
-
+export const metadata: Metadata = {
+  title: "마이페이지",
+  description: "회원 정보와 관심 제품, 성분 메모를 확인하고 관리할 수 있습니다.",
+};
 
 /*
 마이페이지 (서버 컴포넌트)
