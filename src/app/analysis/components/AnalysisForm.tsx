@@ -87,42 +87,44 @@ export default function AnalysisForm(
                 <span className="text-grey-17 font-bold py-[5]">제품 성분 분석</span>
                 <div className="flex flex-row gap-[10]">
                     <button type="button" onClick={handleTrial}
-                        className="text-chartreuse-green-37 border flex flex-row gap-[8] px-[12] py-[5] rounded-4 cursor-pointer">
-                        <Image src="/images/eye.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="예시로 체험하기"/>
+                        className="text-chartreuse-green-37 border flex flex-row items-center gap-[8] px-[12] py-[5] rounded-4 cursor-pointer">
+                        <Image src="/images/eye.svg" width={18} height={18} className="shrink-0" alt=""/>
                         예시로 체험하기
                     </button>
                     <button type="button" onClick={() => fileRef.current?.click()} disabled={imgLoading} 
-                        className="text-chartreuse-green-37 border flex flex-row gap-[8] px-[12] py-[5] rounded-4 cursor-pointer">
-                        <Image src="/images/image-search.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="이미지 검색"/>
+                        className="text-chartreuse-green-37 border flex flex-row items-center gap-[8] px-[12] py-[5] rounded-4 cursor-pointer">
+                        <Image src="/images/image-search.svg" width={18} height={18} className="shrink-0" alt=""/>
                         {imgLoading ? '읽는 중…' : '이미지로 검색하기'}
                     </button>
                 </div>
             </div>
             <input type="file" id="imgSearch" accept="image/*" hidden ref={fileRef} onChange={handleFile}/>
-            <div className="flex flex-col">
-                <span className="font-bold text-chartreuse-green-19 text-15">제품 분류</span>
+            <fieldset className="flex flex-col">
+                <legend className="font-bold text-chartreuse-green-19 text-15">제품 분류</legend>
                 <div className="flex flex-row text-grey-17 text-15 gap-[8]">
-                    <label htmlFor="category1" 
-                    className={`flex-1 border rounded-4 flex flex-row gap-[8] py-[10] justify-center cursor-pointer 
-                    ${prdCat === '화장품' ? 'border-chartreuse-green-37 bg-chartreuse-green-86 border-2 font-bold' 
+                    <label
+                    className={`relative flex-1 min-w-0 border rounded-4 flex flex-row items-center gap-[8] px-[8] py-[10] justify-center cursor-pointer
+                    has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-chartreuse-green-37
+                    ${prdCat === '화장품' ? 'border-chartreuse-green-37 bg-chartreuse-green-86 border-2 font-bold'
                         : 'border-grey-17 bg-white'}`}>
-                        {prdCat === '화장품' && <Image src="/images/check.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="체크 표시"/>}
-                        <Image src="/images/water-drop.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="물방울그림"/>
-                        화장품
+                        <input type="radio" name="category" onChange={handleCategory} value="화장품" checked={prdCat === '화장품'} className="sr-only"/>
+                        {prdCat === '화장품' && <Image src="/images/check.svg" width={18} height={18} className="shrink-0" alt=""/>}
+                        <Image src="/images/water-drop.svg" width={18} height={18} className="shrink-0" alt=""/>
+                        <span className="min-w-0 break-keep text-center">화장품</span>
                     </label>
-                    <input type="radio" id="category1" name="category" onChange={handleCategory} value="화장품" checked={prdCat === '화장품'} hidden/>
 
-                    <label htmlFor="category2" 
-                    className={`flex-1 border rounded-4 flex flex-row gap-[8] py-[10] justify-center cursor-pointer 
-                    ${prdCat === '생활화학제품' ? 'border-chartreuse-green-37 bg-chartreuse-green-86 border-2 font-bold' 
+                    <label
+                    className={`relative flex-1 min-w-0 border rounded-4 flex flex-row items-center gap-[8] px-[8] py-[10] justify-center cursor-pointer
+                    has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-chartreuse-green-37
+                    ${prdCat === '생활화학제품' ? 'border-chartreuse-green-37 bg-chartreuse-green-86 border-2 font-bold'
                     : 'border-grey-17 bg-white'}`}>
-                        {prdCat === '생활화학제품' && <Image src="/images/check.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="체크 표시"/>}
-                        <Image src="/images/empty-home.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="단순한 집모양"/>
-                        생활화학제품
+                        <input type="radio" name="category" onChange={handleCategory} value="생활화학제품" checked={prdCat === '생활화학제품'} className="sr-only"/>
+                        {prdCat === '생활화학제품' && <Image src="/images/check.svg" width={18} height={18} className="shrink-0" alt=""/>}
+                        <Image src="/images/empty-home.svg" width={18} height={18} className="shrink-0" alt=""/>
+                        <span className="min-w-0 break-keep text-center">생활화학제품</span>
                     </label>
-                    <input type="radio" id="category2" name="category" onChange={handleCategory} value="생활화학제품"  checked={prdCat === '생활화학제품'}  hidden/>
                 </div>
-            </div>
+            </fieldset>
             <div className="flex flex-col">
                 <label htmlFor="product-name" className="font-bold text-chartreuse-green-19 text-15">제품명<span className="text-red-42">*</span></label>
                 <input type="text" id="product-name" name="prdName"
@@ -132,7 +134,7 @@ export default function AnalysisForm(
                 />
             </div>
             <div className="flex flex-col">
-                <label htmlFor="" className="font-bold text-chartreuse-green-19 text-15">전성분<span className="text-red-42">*</span></label>
+                <label htmlFor="prdIngredient" className="font-bold text-chartreuse-green-19 text-15">전성분<span className="text-red-42">*</span></label>
                 <textarea name="prdFullIngr" id="prdIngredient"
                 className="border border-grey-53 text-chartreuse-green-37 rounded-4 px-[14] py-[12] field-sizing-content resize-none" 
                 onChange={handleChange}
@@ -147,8 +149,8 @@ export default function AnalysisForm(
             </div>
             <div className="flex flex-col">
                 <button type="submit" 
-                className="flex flex-row gap-[2] justify-center text-white-solid bg-chartreuse-green-37 border rounded-4 px-[18] py-[12]">
-                <Image src="/images/magnifier.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="돋보기 그림"/>    
+                className="flex flex-row items-center gap-[2] justify-center text-white-solid bg-chartreuse-green-37 border rounded-4 px-[18] py-[12]">
+                <Image src="/images/magnifier.svg" width={18} height={18} className="shrink-0" alt=""/>    
                     성분 분석하기</button>
             </div>
         </form>        
