@@ -22,13 +22,8 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
   const {
     productNameA,
     productIngredientsA,
-    selectedProductId: selectedProductIdA,
-    isSelectingProduct,
     handleResetProductA,
-    handleSelectProductA,
-    handleOpenProductSelect,
-    handleCloseProductSelect,
-  } = useBaseProduct(userId, savedProducts, initialProductId);
+  } = useBaseProduct(userId);
 
   // 제품 B 상태 및 비교 제품 관리
   const {
@@ -40,7 +35,7 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
     setManualName,
     manualIngredients,
     setManualIngredients,
-    compareProduct } = useCompareProduct(savedProducts);
+    compareProduct } = useCompareProduct(savedProducts, initialProductId);
 
   //memo
   const {openMemoIngredient, setOpenMemoIngredient, toggleMemo, getIngredientMemos} = useIngredientMemos(memos);
@@ -61,6 +56,12 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
 
   const handleProductChange = (id: string) => {
     setSelectedProductId(id);
+    setOpenMemoIngredient(null);
+  };
+
+  // 제품 A 초기화 및 열린 메모 닫기
+  const handleResetA = () => {
+    handleResetProductA();
     setOpenMemoIngredient(null);
   };
 
@@ -115,13 +116,7 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
           {/* A: 알아보고 싶은 제품 */}
           <AnalyzedProductCard
             productName={productNameA}
-            savedProducts={savedProducts}
-            selectedProductId={selectedProductIdA}
-            isSelectingProduct={isSelectingProduct}
-            handleResetProductA={handleResetProductA}
-            handleSelectProductA={handleSelectProductA}
-            handleOpenProductSelect={handleOpenProductSelect}
-            handleCloseProductSelect={handleCloseProductSelect}
+            handleResetProductA={handleResetA}
           />
 
           {/* B: 저장한 제품 / 직접 입력 */}

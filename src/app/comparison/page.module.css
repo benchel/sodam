@@ -101,12 +101,11 @@
 
 /* 제품이 없을 때 안내 */
 .productEmpty {
-  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  gap: 8px;
+  margin-top: auto; /* 아래 버튼과 한 묶음으로 카드 가운데에 배치 */
   text-align: center;
 }
 
@@ -129,10 +128,11 @@
   margin-top: 12px;
 }
 
-/* 버튼 두 개를 같은 너비·높이로 배치 */
-.productActionsPair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* 제품이 없을 때 안내 바로 아래의 버튼 (A 카드 전용) */
+.productEmpty + .productActions {
+  justify-content: center;
+  margin-top: 14px;
+  margin-bottom: auto;
 }
 
 .letterBadge {
@@ -284,14 +284,15 @@
   flex-shrink: 0;
 }
 
-/* 카드 안 강조 버튼 */
-.primaryButton {
+/* A 카드의 성분 분석하러 가기 버튼 */
+.productEmpty + .productActions .outlineButton {
+  padding-inline: 20px;
   color: #fff;
   background: var(--color-point);
   border-color: var(--color-point);
 }
 
-.primaryButton:hover {
+.productEmpty + .productActions .outlineButton:hover {
   background: color-mix(in srgb, var(--color-point) 85%, #000);
 }
 
@@ -774,8 +775,8 @@
     flex: 1 1 auto;
   }
 
-  .productActionsPair .outlineButton {
-    padding-inline: 6px;
+  .productEmpty + .productActions {
+    margin-top: 10px;
   }
 
   .productCard {
