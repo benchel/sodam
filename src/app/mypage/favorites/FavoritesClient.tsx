@@ -27,6 +27,7 @@ type FavoritesClientProps = {
 
 const categories = ["전체", "화장품", "생활화학제품"] as const;
 type CategoryFilter = (typeof categories)[number];
+const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded border border-chartreuse-green-37 bg-chartreuse-green-37 px-4 text-sm font-semibold text-white hover:bg-chartreuse-green-19 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37";
 
 export default function FavoritesClient({ ownerId, initialState }: FavoritesClientProps) {
   // 목록 조회 상태
@@ -71,7 +72,8 @@ export default function FavoritesClient({ ownerId, initialState }: FavoritesClie
         setToast(null);
         setFilter("전체");
       }
-      if (consumeDeletedProduct(nextUserId) && nextUserId) {
+      const deletedFromDetail = consumeDeletedProduct(nextUserId) && nextUserId !== null;
+      if (deletedFromDetail) {
         setToast((previous) => (previous ?? 0) + 1);
       }
       lastUserId.current = nextUserId;
@@ -83,14 +85,16 @@ export default function FavoritesClient({ ownerId, initialState }: FavoritesClie
       revalidateAfterDelete.current = false;
       setDeleting(null);
       setSelection(null);
-      setFocusOwner(null);
+      // 상세에서 삭제하고 돌아오면 사라진 삭제 버튼 대신 목록에서 삭제할 때처럼 제목으로 포커스를 옮긴다.
+      setFocusOwner(deletedFromDetail ? { owner: nextUserId } : null);
       setDeleteError("");
 
       // 서버가 같은 사용자로 조회한 목록을 아직 사용하지 않았으면 목록을 다시 요청하지 않는다.
+      // 단, 상세에서 삭제하고 돌아온 경우 서버 목록이 삭제 이전 결과일 수 있어 목록 API로 다시 확인한다.
       const { ownerId: serverOwnerId, initialState: serverState } = serverData.current;
       const isUnusedServerState = usedServerState.current !== serverState;
       usedServerState.current = serverState;
-      if (isUnusedServerState && nextUserId === serverOwnerId) {
+      if (isUnusedServerState && nextUserId === serverOwnerId && !deletedFromDetail) {
         setState(serverState);
         setViewerId(nextUserId);
         return;
@@ -117,11 +121,17 @@ export default function FavoritesClient({ ownerId, initialState }: FavoritesClie
     if (userId.current === undefined) return;
 
     // 화면에 보이는 중 받은 props는 삭제 이전 결과일 수 있어 직접 반영하지 않고 목록 API로 다시 확인한다.
-    // 삭제 중이면 삭제가 끝난 뒤 확인하고, 이미 목록 요청이 진행 중이면 그 결과를 사용한다.
+    // 삭제 중이면 삭제가 끝난 뒤 확인한다.
     usedServerState.current = initialState;
     if (!userId.current || userId.current !== ownerId) return;
-    if (deleteRequest.current) revalidateAfterDelete.current = true;
-    else if (!activeRequest.current) setAttempt((value) => value + 1);
+    if (deleteRequest.current) {
+      revalidateAfterDelete.current = true;
+      return;
+    }
+    // 진행 중인 요청은 새 props보다 먼저 시작돼 최신 변경을 놓칠 수 있으므로 취소하고 다시 요청한다.
+    activeRequest.current?.abort();
+    activeRequest.current = null;
+    setAttempt((value) => value + 1);
   }, [ownerId, initialState]);
 
   // Activity가 페이지를 숨길 때 이전 사용자의 목록을 지운다.
@@ -272,7 +282,6 @@ export default function FavoritesClient({ ownerId, initialState }: FavoritesClie
       ? `${filter} 분류의 관심 제품이 없어요.`
       : `${filter} 분류 관심 제품 ${filtered.length}개예요.`;
   }
-  const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded border border-chartreuse-green-37 bg-chartreuse-green-37 px-4 text-sm font-semibold text-white hover:bg-chartreuse-green-19 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37";
 
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-10 sm:px-8 sm:pb-16">

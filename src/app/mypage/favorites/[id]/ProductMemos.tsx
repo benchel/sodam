@@ -17,13 +17,16 @@ interface ProductMemosProps {
   ingredientList: string | null;
 }
 
+// 포맷터 생성 비용이 커서 메모마다 새로 만들지 않고 하나를 재사용한다.
+const memoDateFormatter = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 function formatMemoDate(value: string) {
-  return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(value));
+  return memoDateFormatter.format(new Date(value));
 }
 
 // 제품의 전체 성분에 해당하는 메모를 최신순으로 표시한다.

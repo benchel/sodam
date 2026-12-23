@@ -1,6 +1,8 @@
 // 공통 타입 가져오기
 import type { InterestProduct } from "@/types/interest";
 import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
+// 성분 비교 함수의 반환 타입 재사용
+import type { compareIngredients } from "./utils/compareIngredients";
 
 // 제품 정보
 export interface Product {
@@ -34,7 +36,10 @@ export interface ComparisonContentProps {
 
 // 제품 A 카드 Props 타입
 export type AnalyzedProductCardProps = {
+  // 제품 이름
   productName: string | null;
+  // 제품 초기화 및 선택
+  handleResetProductA: () => void;
 }
 
 // 제품 B 카드 Props 타입
@@ -55,4 +60,21 @@ export type CompareProductCardProps = {
   handleModeChange: (mode: InputMode) => void;
   setManualName: (name: string) => void;
   handleManualIngredientsChange: (ingredients: string) => void;
+};
+
+// 제품 비교 결과 컴포넌트 Props 타입
+export type ComparisonResultProps = {
+  memoError: string;
+  hasCompareTarget: boolean;
+  resetKey: string;
+
+  // 성분 비교 결과 타입
+  result: ReturnType<typeof compareIngredients>;
+
+  // 제품 A 및 B 이름
+  productNameA: string | null;
+  productNameB: string;
+
+  // 성분 칩 및 메모 렌더링 함수
+  renderChips: (ingredients: string[], isCommon: boolean) => React.ReactNode;
 };

@@ -1,36 +1,55 @@
 "use client";
 
 import styles from "../page.module.css";
-import { Fragment, useMemo, useState } from "react";
-import { FiAlertCircle, FiCheck } from "react-icons/fi";
+import { Fragment, useMemo } from "react";
 import { UNVERIFIED_INGREDIENTS } from "../data/mockData";
-import { useAnalyzedProduct } from "../hooks/useAnalyzedProduct";
+import { useBaseProduct } from "../hooks/useBaseProduct";
 import { useCompareProduct } from "../hooks/useCompareProduct";
+import { useIngredientMemos } from "../hooks/useIngredientMemos";
 import { compareIngredients, parseIngredients } from "../utils/compareIngredients";
 import AnalyzedProductCard from "./AnalyzedProductCard";
+import CompareProductCard from "./CompareProductCard";
 import ComparisonNotice from "./ComparisonNotice";
-import ComparisonSummary from "./ComparisonSummary";
-import ExpandableChips from "./ExpandableChips";
+import ComparisonResult from "./ComparisonResult";
 import IngredientChip from "./IngredientChip";
 import MemoPanel from "./MemoPanel";
 
-import type { IngredientMemo as ApiIngredientMemo } from "@/types/ingredient";
 import type { ComparisonContentProps, InputMode } from "../types";
-import CompareProductCard from "./CompareProductCard";
 
 export default function ComparisonContent({ userId, savedProducts, memos, error, memoError, initialProductId }: ComparisonContentProps) {
-  const analyzedProduct = useAnalyzedProduct(userId);
+
+  // 제품 A 상태 및 기준 제품 관리
+  const {
+    productNameA,
+    productIngredientsA,
+    handleResetProductA,
+  } = useBaseProduct(userId);
+
   // 제품 B 상태 및 비교 제품 관리
-  const { inputMode, setInputMode, selectedProductId, setSelectedProductId, manualName, setManualName, manualIngredients, setManualIngredients, compareProduct } = useCompareProduct(savedProducts, initialProductId);
-  const [openMemoIngredient, setOpenMemoIngredient] = useState<string | null>(null);
+  const {
+    inputMode,
+    setInputMode,
+    selectedProductId,
+    setSelectedProductId,
+    manualName,
+    setManualName,
+    manualIngredients,
+    setManualIngredients,
+    compareProduct } = useCompareProduct(savedProducts, initialProductId);
+
+  //memo
+  const {openMemoIngredient, setOpenMemoIngredient, toggleMemo, getIngredientMemos} = useIngredientMemos(memos);
+
+  // 제품 A의 성분이 변경될 때만 파싱하고 기존 계산 결과 재사용
+  const ingredientsA = useMemo(
+    () => parseIngredients(productIngredientsA),
+    [productIngredientsA]);
+  const ingredientsB = compareProduct.ingredients;
 
   const result = useMemo(
-    () => compareIngredients(parseIngredients(analyzedProduct?.ingredients ?? ''), compareProduct.ingredients),
-    [analyzedProduct, compareProduct],
+    () => compareIngredients(ingredientsA, ingredientsB),
+    [ingredientsA, ingredientsB]
   );
-
-  const ingredientsA = parseIngredients(analyzedProduct?.ingredients ?? "");
-  const ingredientsB = compareProduct.ingredients;
 
   const hasCompareTarget = ingredientsA.length > 0 && ingredientsB.length > 0;
   const resetKey = `${inputMode}:${selectedProductId}`;
@@ -40,38 +59,38 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
     setOpenMemoIngredient(null);
   };
 
-  const handleModeChange = (mode: InputMode) => {
-    setInputMode(mode);
+  // 제품 A 초기화 및 열린 메모 닫기
+  const handleResetA = () => {
+    handleResetProductA();
     setOpenMemoIngredient(null);
   };
 
-  const toggleMemo = (ingredient: string) => {
-    setOpenMemoIngredient((prev) => (prev === ingredient ? null : ingredient));
-  };
-
-  const getIngredientMemos = (ingredient: string): ApiIngredientMemo[] => {
-    // 성분명 내 일반·특수 공백을 제거하여 메모 조회 오류 방지
-    const key = ingredient.replace(/\s/g, "");
-    return memos.filter((memo) => memo.ingredient_name.replace(/\s/g, "") === key);
+  const handleModeChange = (mode: InputMode) => {
+    setInputMode(mode);
+    setOpenMemoIngredient(null);
   };
 
   /** 성분 칩 목록 + (열려 있으면) 선택한 성분 바로 아래 메모 목록 */
   const renderChips = (ingredients: string[], isCommon: boolean) => {
     return (
       <div className={styles.chipList}>
-        {ingredients.map((name) => (
-          <Fragment key={name}>
-            <IngredientChip
-              name={name}
-              isCommon={isCommon}
-              memoCount={getIngredientMemos(name).length}
-              isMemoOpen={openMemoIngredient === name}
-              unverifiedReason={UNVERIFIED_INGREDIENTS[name]}
-              onMemoClick={() => toggleMemo(name)}
-            />
-            {openMemoIngredient === name && <MemoPanel ingredient={name} memos={getIngredientMemos(name)} />}
-          </Fragment>
-        ))}
+        {ingredients.map((name) => {
+          // 성분별 메모 검색 결과 재사용
+          const ingredientMemos = getIngredientMemos(name);
+          return(
+            <Fragment key={name}>
+              <IngredientChip
+                name={name}
+                isCommon={isCommon}
+                memoCount={ingredientMemos.length}
+                isMemoOpen={openMemoIngredient === name}
+                unverifiedReason={UNVERIFIED_INGREDIENTS[name]}
+                onMemoClick={() => toggleMemo(name)}
+              />
+              {openMemoIngredient === name && <MemoPanel ingredient={name} memos={ingredientMemos} />}
+            </Fragment>
+          )
+        })}
       </div>
     );
   };
@@ -81,7 +100,6 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
     setManualIngredients(ingredients);
     setOpenMemoIngredient(null);
   };
-
 
   return (
     <main className={styles.main}>
@@ -95,8 +113,11 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
         {/* ===================== 비교할 두 제품 ===================== */}
         {error && <p role="alert" className="text-red-51">{error}</p>}
         <div className={styles.productGrid}>
-          {/* A: 방금 분석한 제품 */}
-          <AnalyzedProductCard productName={analyzedProduct?.name ?? null}></AnalyzedProductCard>
+          {/* A: 알아보고 싶은 제품 */}
+          <AnalyzedProductCard
+            productName={productNameA}
+            handleResetProductA={handleResetA}
+          />
 
           {/* B: 저장한 제품 / 직접 입력 */}
           <CompareProductCard
@@ -112,114 +133,16 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
           ></CompareProductCard>
         </div>
 
-        {/* ===================== 비교 결과 ===================== */}
-        <h2 className={styles.sectionHeading}>비교 결과</h2>
-
-        {/* 성분 메모 오류 안내: 비교 기능은 계속 쓸 수 있다는 보조 문구 포함 */}
-        {memoError && (
-          <div role="alert" className={`${styles.memoStatus} ${styles.memoStatusError}`}>
-            <FiAlertCircle size={15} className={styles.memoStatusIcon} aria-hidden />
-            <div>
-              <p className={styles.memoStatusTitle}>성분 메모를 불러오지 못했어요.</p>
-              <p className={styles.memoStatusDesc}>제품 비교는 계속 이용할 수 있어요.</p>
-            </div>
-          </div>
-        )}
-
-
-        {!hasCompareTarget ? (
-          <div className={`${styles.card} ${styles.emptyResult}`}>비교할 제품의 전성분을 입력하면 결과가 나와요.</div>
-        ) : (
-          <>
-            {/* 요약 + 차트 */}
-            <ComparisonSummary
-              result={result}
-              labelA="방금 분석한 제품"
-              labelB={inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}
-            />
-
-            {/* 성분 3단 비교 */}
-            <div className={styles.resultGrid}>
-              {/* 공통 성분 */}
-              <section className={`${styles.card} ${styles.resultCard} ${styles.resultCardCommon}`}>
-                <div className={`${styles.resultHead} ${styles.resultHeadCommon}`}>
-                  <div className={styles.resultTitleRow}>
-                    <span className={styles.checkBox}>
-                      <FiCheck size={13} aria-hidden />
-                    </span>
-                    <h3 className={styles.resultTitle}>공통 성분</h3>
-                  </div>
-                  <p className={`${styles.resultCount} ${styles.resultCountCommon}`}>
-                    {result.common.length}
-                    <span className={styles.resultUnit}>개</span>
-                  </p>
-                </div>
-                <p className={styles.resultDesc}>두 제품의 전성분에 모두 표기된 성분</p>
-                {result.common.length === 0 ? (
-                  <p className={styles.emptyText}>공통 성분이 없어요.</p>
-                ) : (
-                  <ExpandableChips
-                    key={`common-${resetKey}`}
-                    items={result.common}
-                    renderChips={(ingredients) => renderChips(ingredients, true)}
-                  />
-                )}
-              </section>
-
-              {/* A에만 있는 성분 */}
-              <section className={`${styles.card} ${styles.resultCard} ${styles.resultCardA}`}>
-                <div className={`${styles.resultHead} ${styles.resultHeadA}`}>
-                  <div className={styles.resultTitleRow}>
-                    <span className={`${styles.letterBadge} ${styles.letterBadgeA}`}>A</span>
-                    <h3 className={styles.resultTitle}>‘{analyzedProduct?.name ?? "A 제품"}’에만 표기된 성분</h3>
-                  </div>
-                  <p className={styles.resultCount}>
-                    {result.onlyA.length}
-                    <span className={styles.resultUnit}>개</span>
-                  </p>
-                </div>
-                <p className={styles.resultDesc}>방금 분석한 제품</p>
-                {result.onlyA.length === 0 ? (
-                  <p className={styles.emptyText}>
-                    이 제품에만 있는 성분이 없어요.
-                  </p>
-                ) : (
-                  <ExpandableChips
-                    key={`a-${resetKey}`}
-                    items={result.onlyA}
-                    renderChips={(ingredients) => renderChips(ingredients, false)}
-                  />
-                )}
-              </section>
-
-              {/* B에만 있는 성분 */}
-              <section className={`${styles.card} ${styles.resultCard} ${styles.resultCardB}`}>
-                <div className={`${styles.resultHead} ${styles.resultHeadB}`}>
-                  <div className={styles.resultTitleRow}>
-                    <span className={`${styles.letterBadge} ${styles.letterBadgeB}`}>B</span>
-                    <h3 className={styles.resultTitle}>‘{compareProduct.name}’에만 표기된 성분</h3>
-                  </div>
-                  <p className={styles.resultCount}>
-                    {result.onlyB.length}
-                    <span className={styles.resultUnit}>개</span>
-                  </p>
-                </div>
-                <p className={styles.resultDesc}>{inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}</p>
-                {result.onlyB.length === 0 ? (
-                  <p className={styles.emptyText}>
-                    이 제품에만 있는 성분이 없어요.
-                  </p>
-                ) : (
-                  <ExpandableChips
-                    key={`b-${resetKey}`}
-                    items={result.onlyB}
-                    renderChips={(ingredients) => renderChips(ingredients, false)}
-                  />
-                )}
-              </section>
-            </div>
-          </>
-        )}
+        {/* 비교 결과 */}
+        <ComparisonResult
+          memoError={memoError}
+          hasCompareTarget={hasCompareTarget}
+          resetKey={resetKey}
+          result={result}
+          productNameA={productNameA}
+          productNameB={compareProduct.name}
+          renderChips={renderChips}
+        />
 
         {/* 안내 문구 */}
         <ComparisonNotice />
