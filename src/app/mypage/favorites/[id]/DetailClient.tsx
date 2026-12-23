@@ -96,7 +96,9 @@ export default function DetailClient({ product: initialProduct, ownerId }: Detai
 
       void (async () => {
         try {
-          const response = await fetch("/api/interest/list", {
+          // 서버에서 받은 제품이 아직 현재 사용자의 것인지 해당 제품만 다시 조회해 확인한다.
+          const detailUrl = `/api/interest/list/detail?id=${encodeURIComponent(initialProduct.id)}`;
+          const response = await fetch(detailUrl, {
             cache: "no-store",
             signal: controller.signal,
           });
@@ -108,16 +110,21 @@ export default function DetailClient({ product: initialProduct, ownerId }: Detai
             return;
           }
 
+          // 삭제됐거나 다른 사용자의 제품이면 404, 잘못된 ID면 400이므로 모두 찾을 수 없음으로 표시한다.
+          if (response.status === 404 || response.status === 400) {
+            setVerified({ status: "missing" });
+            return;
+          }
+
           if (!response.ok) {
             setVerified({ status: "error" });
             return;
           }
 
-          const products: InterestProduct[] = await response.json();
+          const current: InterestProduct = await response.json();
           if (controller.signal.aborted) return;
 
-          const current = products.find((item) => item.id === initialProduct.id);
-          setVerified(current ? { status: "ready", product: current } : { status: "missing" });
+          setVerified({ status: "ready", product: current });
         } catch {
           if (!controller.signal.aborted) setVerified({ status: "error" });
         }
