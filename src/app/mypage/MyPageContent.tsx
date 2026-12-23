@@ -8,6 +8,7 @@ import { FiUpload, FiRefreshCw, FiLogOut, FiFileText, FiLock } from "react-icons
 import { FaHeart, FaLeaf } from "react-icons/fa";
 import { createClient } from "@/utils/supabase/client";
 import type { InterestProduct } from "@/types/interest";
+import { parseIngredients } from "@/utils/interest";
 import type { IngredientMemo } from "@/types/ingredient";
 import styles from "./page.module.css";
 
@@ -28,13 +29,13 @@ type MyPageContentProps = {
 const RECENT_FAVORITE_COUNT = 3; // 마이페이지에 보여 줄 관심제품 개수
 const RECENT_MEMO_COUNT = 3;     // 마이페이지에 보여 줄 성분 메모 개수
 
-/* 성분 목록을 쉼표 기준으로 개수 카운트 */
+/*
+성분 개수 카운트
+ - parseIngredients로 성분을 나눈 뒤 개수 카운트.
+*/
+
 function countIngredients(ingredientList: string | null): number {
-  if (!ingredientList) return 0;
-  return ingredientList
-    .split(",")
-    .map((name) => name.trim())
-    .filter((name) => name !== "").length;
+  return parseIngredients(ingredientList).length;
 }
 
 function formatDate(isoDate: string): string {
