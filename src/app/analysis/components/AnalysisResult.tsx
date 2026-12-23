@@ -133,15 +133,15 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
                     <span className="font-bold text-19 py-[5]">성분 분석 결과</span>
                 </div>
                 <div className="flex flex-row">
-                    <span className="flex flex-row border rounded-4 gap-[5] px-[10] py-[3]">
+                    <span className="flex flex-row items-center border rounded-4 gap-[5] px-[10] py-[3]">
                         {prdCat === '화장품' ? 
                         <>
-                        <Image src="/images/water-drop.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="물방울그림"/>
+                        <Image src="/images/water-drop.svg" width={18} height={18} className="shrink-0" alt=""/>
                         <span>화장품</span>
                         </>
                         : 
                         <>
-                        <Image src="/images/empty-home.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="단순한 집모양"/>
+                        <Image src="/images/empty-home.svg" width={18} height={18} className="shrink-0" alt=""/>
                         <span>생활화학제품</span>
                         </>}
                     </span>
@@ -149,16 +149,16 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
                 <div className="flex flex-row">
                     <span className="text-24 font-bold">{prdName}</span>
                 </div>
-                <div className="flex flex-row gap-[8]">
+                <div className="flex flex-row flex-wrap gap-[8]">
                     <button onClick={regInterestPrd} disabled={saving}
-                    className="flex flex-row px-[16] py-[9] gap-[8] border border-grey-53 rounded-4 cursor-pointer">
-                        <Image src="/images/empty-heart.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="관심제품 등록 아이콘"/>
-                        <span className="font-bold">관심 제품 등록</span>
+                    className="flex flex-row items-center min-w-0 px-[16] py-[9] gap-[8] border border-grey-53 rounded-4 cursor-pointer">
+                        <Image src="/images/empty-heart.svg" width={18} height={18} className="shrink-0" alt=""/>
+                        <span className="min-w-0 break-keep text-center font-bold">관심 제품 등록</span>
                     </button>
                     <button onClick={moveIntoComparison}
-                    className="flex flex-row px-[16] py-[9] gap-[8] border border-grey-53 rounded-4 cursor-pointer">
-                        <Image src="/images/compare-link.svg" width={18} height={18} style={{ width : 'auto', height: 'auto' }} alt="제품 비교 아이콘"/>
-                        <span>저장한 제품과 비교</span>
+                    className="flex flex-row items-center min-w-0 px-[16] py-[9] gap-[8] border border-grey-53 rounded-4 cursor-pointer">
+                        <Image src="/images/compare-link.svg" width={18} height={18} className="shrink-0" alt=""/>
+                        <span className="min-w-0 break-keep text-center">저장한 제품과 비교</span>
                     </button>
                 </div>                            
             </div>
@@ -166,15 +166,15 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
 
             <div className="flex flex-col gap-[22] border-b border-chartreuse-green-86">
                 <span>성분 목록</span>
-                <ul className="flex flex-row flex-wrap">
+                <ul className="flex flex-row flex-wrap" aria-label="성분 목록">
                     {ingrList && ingrList.map((val, i) => 
-                        <li key={`${val}-${i+1}`} 
+                        <li key={`${val}-${i+1}`}
                         className={`border border-grey-97 rounded-4 px-[10] py-[7] flex flex-row gap-[6]
                         ${selectedIngr === val ? 'bg-chartreuse-green-85' : ''}`}
                         >
                             <span 
                             className={`${selectedIngr === val ? '': 'bg-grey-96'}`}>{i+1}</span>
-                            <button type="button" 
+                            <button type="button" aria-label={`${val} 성분(누르면 해당 성분을 조회)`}
                             className="cursor-pointer" 
                             onClick={()=> handleIngredient(val)}>{val}</button>
                         </li>

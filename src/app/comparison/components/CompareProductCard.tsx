@@ -1,4 +1,4 @@
-import { FiChevronDown, FiEdit2 } from "react-icons/fi";
+import { FiArrowLeft, FiChevronDown, FiEdit2 } from "react-icons/fi";
 import styles from "../page.module.css";
 import type { CompareProductCardProps } from "../types";
 
@@ -8,7 +8,7 @@ export default function CompareProductCard({ inputMode, savedProducts, selectedP
     <section className={`${styles.card} ${styles.productCard}`}>
       <p className={styles.productLabel}>
         <span className={`${styles.letterBadge} ${styles.letterBadgeB}`}>B</span>
-        {inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}
+        관심 제품
       </p>
 
       {inputMode === "select" ? (
@@ -21,7 +21,7 @@ export default function CompareProductCard({ inputMode, savedProducts, selectedP
               aria-label="비교할 저장 제품 선택"
             >
               <option value="">
-                비교할 제품을 선택해 주세요.
+                관심 제품을 선택해 주세요.
               </option>
 
               {savedProducts.map((product) => (
@@ -32,10 +32,12 @@ export default function CompareProductCard({ inputMode, savedProducts, selectedP
             </select>
             <FiChevronDown size={16} className={styles.selectIcon} aria-hidden />
           </div>
-          <button type="button" className={styles.outlineButton} onClick={() => handleModeChange("manual")}>
-            <FiEdit2 size={13} className={styles.outlineButtonIcon} aria-hidden />
-            목록에 없는 예전 제품 직접 입력하기
-          </button>
+          <div className={styles.productActions}>
+            <button type="button" className={styles.outlineButton} onClick={() => handleModeChange("manual")}>
+              <FiEdit2 size={13} className={styles.outlineButtonIcon} aria-hidden />
+              제품 직접 입력하기
+            </button>
+          </div>
         </>
       ) : (
         <>
@@ -55,9 +57,12 @@ export default function CompareProductCard({ inputMode, savedProducts, selectedP
             rows={4}
             aria-label="직접 입력할 전성분"
           />
-          <button type="button" className={styles.textButton} onClick={() => handleModeChange("select")}>
-            저장한 제품에서 고르기
-          </button>
+          <div className={styles.productActions}>
+            <button type="button" className={styles.textButton} onClick={() => handleModeChange("select")}>
+              <FiArrowLeft size={14} className={styles.outlineButtonIcon} aria-hidden />
+              저장한 제품에서 고르기
+            </button>
+          </div>
         </>
       )}
     </section>

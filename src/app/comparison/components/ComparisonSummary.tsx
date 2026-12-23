@@ -32,7 +32,7 @@ function ComparisonSummary({ result, labelA, labelB }: ComparisonSummaryProps) {
 
       <div>
         <p className={styles.summaryText}>
-          공통 {result.common.length}개 · {labelA}에만{" "}
+          공통 성분 {result.common.length}개 · {labelA}에만{" "}
           {result.onlyA.length}개 · {labelB}에만 {result.onlyB.length}개
         </p>
 
@@ -42,7 +42,7 @@ function ComparisonSummary({ result, labelA, labelB }: ComparisonSummaryProps) {
               className={styles.legendDot}
               style={{ background: CHART_COLORS.common }}
             />{" "}
-            공통
+            공통 성분
           </li>
           <li>
             <span

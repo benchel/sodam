@@ -46,6 +46,17 @@
  */
 const INGREDIENT_REGEX = /\s*\d+(?:,\d+)+-(?:\([^()\r\n]*\)|[^,\r\n])+|(?:\([^()\r\n]*\)|[^,\r\n])+/g;
 
+
+/**
+ * 중복 비교용 키를 만든다.
+ * - 대소문자 차이 무시   : Glycerin / glycerin → 같은 성분
+ * - 공백 차이 무시       : 토코페롤(비타민E) / 토코페롤 (비타민E) → 같은 성분
+ */
+function toCompareKey(ingr: string): string {
+  return ingr.toLowerCase().replace(/\s+/g, '');
+}
+
+
 /**
  * textarea에 입력된 전성분을 성분 배열로 변환해 상태(ingrList)에 저장한다.
  *
@@ -58,9 +69,22 @@ const INGREDIENT_REGEX = /\s*\d+(?:,\d+)+-(?:\([^()\r\n]*\)|[^,\r\n])+|(?:\([^()
 export function parseFullIngr(text: string | null): string[] {
   if (!text) return [];
 
-  return Array.from(text.match(INGREDIENT_REGEX) ?? [])
+  const parsed =  Array.from(text.match(INGREDIENT_REGEX) ?? [])
     .map((s) => s.trim())
     .filter(Boolean);
+
+  // 중복 제거
+  //  - 전성분은 함량 순서이므로, 처음 나온 성분을 남기고 순서를 유지한다
+  //  - seen에는 비교용 키를 저장해서, 표기만 다른 중복도 걸러낸다
+  const seen = new Set<string>();
+  const array = parsed.filter((ingr) => {
+    const key = toCompareKey(ingr);
+    if (seen.has(key)) return false; // 이미 나온 성분 → 제외
+    seen.add(key);
+    return true; // 처음 나온 성분 → 유지
+  });
+
+  return array;
 }
 
 const INGREDIENTS_REGEX = /(?:^|[,\r\n])[ \t]*(?:'([^']*)'([^,\r\n]*)|(\d+(?:,\d+)+-[^,\r\n]+|[^,\r\n]+))/g;

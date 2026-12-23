@@ -100,13 +100,16 @@ export default function Contents({user, intPrd}:Props) {
     useEffect(() => {
         if (!intPrd) return;
 
+        if(!user) return;
+
         const name = intPrd.product_name;
         const ingredients = intPrd.ingredient_list ?? '';
 
         if (prdNameRef.current) prdNameRef.current.value = name;
         if (prdFullIngrRef.current) prdFullIngrRef.current.value = ingredients;
         addItem('product', { name, ingredients });
-    }, [intPrd]);
+        addItem('productOwner', user.id);
+    }, [intPrd, user]);
 
     return (
         <main className="bg-white flex flex-row items-center justify-center font-1">

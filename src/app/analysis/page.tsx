@@ -37,7 +37,7 @@ async function Auth({ searchParams }: PageProps) {
 
     return (
         <Suspense fallback={<PageLoading />}>
-            <Contents user={user} intPrd={intPrd}/>
+            <Contents key={intPrd?.id ?? 'new'} user={user} intPrd={intPrd}/>
         </Suspense>
     )
 }
