@@ -5,7 +5,7 @@ import { parseIngredients } from "../utils/compareIngredients";
 
 export function useCompareProduct(
   savedProducts: ComparisonContentProps["savedProducts"],
-  initialProductId: string
+  initialProductId: string,
 ) {
   const [inputMode, setInputMode] = useState<InputMode>("select");
   const [selectedProductId, setSelectedProductId] = useState<string>(initialProductId);
@@ -40,15 +40,14 @@ export function useCompareProduct(
   }, [inputMode, selectedProductId, manualName, manualIngredients, savedProducts]);
 
   // 페이지 이동 시 상태 초기화
-  useLayoutEffect(()=>{
-    // cleanup 함수
+  useLayoutEffect(() => {
     return () => {
       setInputMode("select");
       setSelectedProductId(initialProductId);
       setManualName("");
       setManualIngredients("");
-    }
-  },[initialProductId])
+    };
+  }, [initialProductId]);
 
   // 외부에서 사용할 상태 및 함수 반환
   return{
