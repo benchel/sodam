@@ -19,17 +19,30 @@ import type { ComparisonContentProps, InputMode } from "../types";
 export default function ComparisonContent({ userId, savedProducts, memos, error, memoError, initialProductId }: ComparisonContentProps) {
   const analyzedProduct = useAnalyzedProduct(userId);
   // 제품 B 상태 및 비교 제품 관리
-  const { inputMode, setInputMode, selectedProductId, setSelectedProductId, manualName, setManualName, manualIngredients, setManualIngredients, compareProduct } = useCompareProduct(savedProducts, initialProductId);
+  const {
+    inputMode,
+    setInputMode,
+    selectedProductId,
+    setSelectedProductId,
+    manualName,
+    setManualName,
+    manualIngredients,
+    setManualIngredients,
+    compareProduct } = useCompareProduct(savedProducts, initialProductId);
+
   //memo
   const {openMemoIngredient, setOpenMemoIngredient, toggleMemo, getIngredientMemos} = useIngredientMemos(memos);
 
-  const result = useMemo(
-    () => compareIngredients(parseIngredients(analyzedProduct?.ingredients ?? ''), compareProduct.ingredients),
-    [analyzedProduct, compareProduct],
-  );
-
-  const ingredientsA = parseIngredients(analyzedProduct?.ingredients ?? "");
+  // 제품 A의 성분이 변경될 때만 파싱하고 기존 계산 결과 재사용
+  const ingredientsA = useMemo(
+    () => parseIngredients(analyzedProduct?.ingredients ?? ""),
+    [analyzedProduct?.ingredients]);
   const ingredientsB = compareProduct.ingredients;
+
+  const result = useMemo(
+    () => compareIngredients(ingredientsA, ingredientsB),
+    [ingredientsA, ingredientsB]
+  );
 
   const hasCompareTarget = ingredientsA.length > 0 && ingredientsB.length > 0;
   const resetKey = `${inputMode}:${selectedProductId}`;
@@ -48,19 +61,23 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
   const renderChips = (ingredients: string[], isCommon: boolean) => {
     return (
       <div className={styles.chipList}>
-        {ingredients.map((name) => (
-          <Fragment key={name}>
-            <IngredientChip
-              name={name}
-              isCommon={isCommon}
-              memoCount={getIngredientMemos(name).length}
-              isMemoOpen={openMemoIngredient === name}
-              unverifiedReason={UNVERIFIED_INGREDIENTS[name]}
-              onMemoClick={() => toggleMemo(name)}
-            />
-            {openMemoIngredient === name && <MemoPanel ingredient={name} memos={getIngredientMemos(name)} />}
-          </Fragment>
-        ))}
+        {ingredients.map((name) => {
+          // 성분별 메모 검색 결과 재사용
+          const ingredientMemos = getIngredientMemos(name);
+          return(
+            <Fragment key={name}>
+              <IngredientChip
+                name={name}
+                isCommon={isCommon}
+                memoCount={ingredientMemos.length}
+                isMemoOpen={openMemoIngredient === name}
+                unverifiedReason={UNVERIFIED_INGREDIENTS[name]}
+                onMemoClick={() => toggleMemo(name)}
+              />
+              {openMemoIngredient === name && <MemoPanel ingredient={name} memos={ingredientMemos} />}
+            </Fragment>
+          )
+        })}
       </div>
     );
   };
