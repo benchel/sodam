@@ -4,7 +4,8 @@ import { LuKeyRound } from "react-icons/lu";
 import ForgotPasswordForm from "./components/ForgotPasswordForm";
 
 export const metadata: Metadata = {
-  title: "SODAM | FORGOT PASSWORD",
+  title: "비밀번호 찾기",
+  description: "가입한 이메일을 통해 비밀번호를 재설정할 수 있습니다."
 };
 
 function Page() {

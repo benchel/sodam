@@ -3,6 +3,12 @@ import { listInterestProducts } from "@/app/comparison/server/queries";
 import PageLoading from "@/app/components/PageLoading";
 import { getUser } from "@/utils/supabase/getUser";
 import FavoritesClient, { type FavoritesInitialState } from "./FavoritesClient";
+import { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "관심 제품",
+  description: "저장한 관심 제품을 확인하고 관리할 수 있습니다.",
+};
 
 export const instant = false;
 

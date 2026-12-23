@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LuDroplet, LuHouse, LuInfo, LuSearch } from "react-icons/lu";
 
 export const metadata: Metadata = {
-  title: "서비스 소개 | SODAM",
+  title: "서비스 소개",
   description:
     "화장품과 생활화학제품의 전성분과 성분별 용도를 살펴보는 소담 서비스를 소개합니다.",
 };
