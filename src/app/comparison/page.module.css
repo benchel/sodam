@@ -53,14 +53,29 @@
 /* ===== 비교할 제품 ===== */
 .productGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* 긴 이름이 있어도 두 카드 너비를 같게 유지 */
   gap: 12px;
   margin-bottom: 28px;
 }
 
 .productCard {
+  display: flex;
+  flex-direction: column;
   padding: 16px 16px 18px;
-  min-height: 120px;
+  min-height: 170px; /* 제품 유무·선택 화면이 바뀌어도 카드 높이를 유지 */
+}
+
+/* 카드 제목 + 우측 상단 버튼 */
+.productHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.productHead .productLabel {
+  margin: 0;
 }
 
 .productLabel {
@@ -69,13 +84,55 @@
   gap: 6px;
   font-size: 12px;
   color: #555;
-  margin: 0 0 10px;
+  min-height: 28px; /* 초기화 버튼 높이와 같게 두어 A·B 카드의 제목 줄을 맞춤 */
+  margin: 0 0 8px;
 }
 
 .productName {
-  font-size: 15px;
+  display: flex;
+  align-items: center;
+  min-height: 40px; /* 제품 B 드롭다운과 같은 높이 */
+  font-size: 18px;
   font-weight: 700;
+  line-height: 1.4;
   margin: 0;
+  overflow-wrap: anywhere; /* 띄어쓰기 없는 긴 제품명 줄바꿈 */
+}
+
+/* 제품이 없을 때 안내 */
+.productEmpty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.productEmptyIcon {
+  color: var(--color-point-light);
+}
+
+.productEmptyText {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #666;
+  margin: 0;
+}
+
+/* 카드 하단 버튼 영역 */
+.productActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* 버튼 두 개를 같은 너비·높이로 배치 */
+.productActionsPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .letterBadge {
@@ -110,6 +167,7 @@
   width: 100%;
   height: 40px;
   padding: 0 36px 0 12px;
+  text-overflow: ellipsis; /* 긴 제품명은 화살표와 겹치지 않게 말줄임 */
   font-size: 13px;
   color: var(--color-text);
   background: #fff;
@@ -119,8 +177,12 @@
   cursor: pointer;
 }
 
+.select:hover {
+  border-color: var(--color-point-light);
+}
+
 .select:focus {
-  outline: none;
+  outline: 1px solid var(--color-point);
   border-color: var(--color-point);
 }
 
@@ -156,23 +218,32 @@
 
 .textInput:focus,
 .textarea:focus {
-  outline: none;
+  outline: 1px solid var(--color-point);
   border-color: var(--color-point);
 }
 
 .textButton {
-  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
   padding: 0 4px;
   font-size: 12px;
   font-weight: 600;
   color: var(--color-point);
   background: none;
   border: none;
+  border-radius: 4px;
   cursor: pointer;
 }
 
 .textButton:hover {
   text-decoration: underline;
+}
+
+.textButton:focus-visible {
+  outline: 2px solid var(--color-point);
+  outline-offset: 2px;
 }
 
 /* 카드 안 보조 버튼 (Link / button 공통) */
@@ -184,7 +255,6 @@
   box-sizing: border-box;
   max-width: 100%;
   min-height: 34px;
-  margin-top: 12px;
   padding: 6px 12px;
   font: inherit;
   font-size: 12px;
@@ -212,6 +282,45 @@
 
 .outlineButtonIcon {
   flex-shrink: 0;
+}
+
+/* 카드 안 강조 버튼 */
+.primaryButton {
+  color: #fff;
+  background: var(--color-point);
+  border-color: var(--color-point);
+}
+
+.primaryButton:hover {
+  background: color-mix(in srgb, var(--color-point) 85%, #000);
+}
+
+/* 제품 A 초기화 버튼 (메모 오류 안내와 같은 연한 빨간색 계열) */
+.resetButton {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #8a3a30;
+  background: #fdf3f1;
+  border: 1px solid #f1d5cf;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.resetButton:hover {
+  background: #f9e4e0;
+  border-color: #d9a298;
+}
+
+.resetButton:focus-visible {
+  outline: 2px solid #8a3a30;
+  outline-offset: 2px;
 }
 
 /* ===== 비교 결과 ===== */
@@ -309,7 +418,7 @@
 /* ===== 성분 비교 ===== */
 .resultGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   align-items: start;
   margin-bottom: 12px;
@@ -423,6 +532,7 @@
 .chip {
   display: inline-flex;
   align-items: stretch;
+  max-width: 100%;
   font-size: 12px;
   background: #fff;
   border: 1px solid #c9c9c2;
@@ -445,7 +555,14 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
   padding: 6px 9px;
+  overflow-wrap: anywhere; /* 띄어쓰기 없는 긴 성분명 줄바꿈 */
+}
+
+.chipName > svg,
+.helpIcon {
+  flex-shrink: 0;
 }
 
 .helpIcon {
@@ -455,19 +572,35 @@
 }
 
 .memoButton {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
+  min-width: 32px;
   padding: 0 8px;
-  color: #555;
-  background: none;
+  color: var(--color-point);
+  background: color-mix(in srgb, var(--color-point-light) 30%, #fff);
   border: none;
   border-left: 1px solid #c9c9c2;
+  border-radius: 0 2px 2px 0;
   cursor: pointer;
 }
 
 .memoButton:hover {
-  background: var(--color-chip-bg);
+  background: color-mix(in srgb, var(--color-point-light) 55%, #fff);
+}
+
+/* 메모가 열린 상태 */
+.memoButton[aria-expanded="true"] {
+  color: #fff;
+  background: var(--color-point);
+  border-left-color: var(--color-point);
+}
+
+.memoButton:focus-visible {
+  outline: 2px solid var(--color-point);
+  outline-offset: 2px;
 }
 
 .memoBadge {
@@ -522,7 +655,8 @@
   overflow-wrap: anywhere; /* 띄어쓰기 없는 긴 메모가 좁은 화면에서 넘치지 않도록 */
   padding: 12px;
   background: #fafaf6;
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--color-point-light);
+  border-left: 3px solid var(--color-point); /* 열린 메모 버튼과 같은 색으로 연결 */
   border-radius: 4px;
 }
 
@@ -613,12 +747,48 @@
 @media (max-width: 768px) {
   .productGrid,
   .resultGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .moreButton,
-  .outlineButton {
+  .outlineButton,
+  .textButton {
     min-height: 44px;
+  }
+
+  .select {
+    height: 44px;
+  }
+
+  /* 손가락으로 누르기 쉽도록 메모 버튼 영역 확대 */
+  .memoButton {
+    min-width: 44px;
+  }
+
+  .chipName {
+    padding-block: 9px;
+  }
+
+  /* 1단 배치에서는 버튼이 카드 너비를 채움 */
+  .productActions .outlineButton {
+    flex: 1 1 auto;
+  }
+
+  .productActionsPair .outlineButton {
+    padding-inline: 6px;
+  }
+
+  .productCard {
+    min-height: 184px;
+  }
+
+  .productLabel {
+    min-height: 36px;
+  }
+
+  .resetButton {
+    height: 36px;
+    padding: 0 12px;
   }
 
   /* 1단 배치에서는 카드끼리 높이를 맞출 필요가 없음 */

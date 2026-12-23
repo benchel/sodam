@@ -3,7 +3,7 @@
 import styles from "../page.module.css";
 import { Fragment, useMemo } from "react";
 import { UNVERIFIED_INGREDIENTS } from "../data/mockData";
-import { useAnalyzedProduct } from "../hooks/useAnalyzedProduct";
+import { useBaseProduct } from "../hooks/useBaseProduct";
 import { useCompareProduct } from "../hooks/useCompareProduct";
 import { useIngredientMemos } from "../hooks/useIngredientMemos";
 import { compareIngredients, parseIngredients } from "../utils/compareIngredients";
@@ -17,7 +17,19 @@ import MemoPanel from "./MemoPanel";
 import type { ComparisonContentProps, InputMode } from "../types";
 
 export default function ComparisonContent({ userId, savedProducts, memos, error, memoError, initialProductId }: ComparisonContentProps) {
-  const analyzedProduct = useAnalyzedProduct(userId);
+
+  // 제품 A 상태 및 기준 제품 관리
+  const {
+    productNameA,
+    productIngredientsA,
+    selectedProductId: selectedProductIdA,
+    isSelectingProduct,
+    handleResetProductA,
+    handleSelectProductA,
+    handleOpenProductSelect,
+    handleCloseProductSelect,
+  } = useBaseProduct(userId, savedProducts, initialProductId);
+
   // 제품 B 상태 및 비교 제품 관리
   const {
     inputMode,
@@ -28,15 +40,15 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
     setManualName,
     manualIngredients,
     setManualIngredients,
-    compareProduct } = useCompareProduct(savedProducts, initialProductId);
+    compareProduct } = useCompareProduct(savedProducts);
 
   //memo
   const {openMemoIngredient, setOpenMemoIngredient, toggleMemo, getIngredientMemos} = useIngredientMemos(memos);
 
   // 제품 A의 성분이 변경될 때만 파싱하고 기존 계산 결과 재사용
   const ingredientsA = useMemo(
-    () => parseIngredients(analyzedProduct?.ingredients ?? ""),
-    [analyzedProduct?.ingredients]);
+    () => parseIngredients(productIngredientsA),
+    [productIngredientsA]);
   const ingredientsB = compareProduct.ingredients;
 
   const result = useMemo(
@@ -100,8 +112,17 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
         {/* ===================== 비교할 두 제품 ===================== */}
         {error && <p role="alert" className="text-red-51">{error}</p>}
         <div className={styles.productGrid}>
-          {/* A: 방금 분석한 제품 */}
-          <AnalyzedProductCard productName={analyzedProduct?.name ?? null} />
+          {/* A: 알아보고 싶은 제품 */}
+          <AnalyzedProductCard
+            productName={productNameA}
+            savedProducts={savedProducts}
+            selectedProductId={selectedProductIdA}
+            isSelectingProduct={isSelectingProduct}
+            handleResetProductA={handleResetProductA}
+            handleSelectProductA={handleSelectProductA}
+            handleOpenProductSelect={handleOpenProductSelect}
+            handleCloseProductSelect={handleCloseProductSelect}
+          />
 
           {/* B: 저장한 제품 / 직접 입력 */}
           <CompareProductCard
@@ -121,10 +142,9 @@ export default function ComparisonContent({ userId, savedProducts, memos, error,
         <ComparisonResult
           memoError={memoError}
           hasCompareTarget={hasCompareTarget}
-          inputMode={inputMode}
           resetKey={resetKey}
           result={result}
-          productNameA={analyzedProduct?.name ?? null}
+          productNameA={productNameA}
           productNameB={compareProduct.name}
           renderChips={renderChips}
         />

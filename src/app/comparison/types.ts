@@ -36,7 +36,21 @@ export interface ComparisonContentProps {
 
 // 제품 A 카드 Props 타입
 export type AnalyzedProductCardProps = {
+  // 제품 이름
   productName: string | null;
+
+  // 관심 제품 목록 및 선택 상태
+  savedProducts: ComparisonContentProps["savedProducts"];
+  selectedProductId: string;
+  isSelectingProduct: boolean;
+
+  // 제품 초기화 및 선택
+  handleResetProductA: () => void;
+  handleSelectProductA: (id: string) => void;
+
+  // 관심 제품 선택 화면 전환
+  handleOpenProductSelect: () => void;
+  handleCloseProductSelect: () => void;
 }
 
 // 제품 B 카드 Props 타입
@@ -63,7 +77,6 @@ export type CompareProductCardProps = {
 export type ComparisonResultProps = {
   memoError: string;
   hasCompareTarget: boolean;
-  inputMode: InputMode;
   resetKey: string;
 
   // 성분 비교 결과 타입

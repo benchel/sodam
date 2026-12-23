@@ -4,7 +4,7 @@ import ComparisonSummary from "./ComparisonSummary";
 import ExpandableChips from "./ExpandableChips";
 import type { ComparisonResultProps } from "../types";
 
-export default function ComparisonResult({ memoError, hasCompareTarget, inputMode, resetKey, result, productNameA, productNameB, renderChips }: ComparisonResultProps) {
+export default function ComparisonResult({ memoError, hasCompareTarget, resetKey, result, productNameA, productNameB, renderChips }: ComparisonResultProps) {
   return(
     <>
       {/* ===================== 비교 결과 ===================== */}
@@ -29,8 +29,8 @@ export default function ComparisonResult({ memoError, hasCompareTarget, inputMod
           {/* 요약 + 차트 */}
           <ComparisonSummary
             result={result}
-            labelA="방금 분석한 제품"
-            labelB={inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}
+            labelA="제품 A"
+            labelB="제품 B"
           />
 
           {/* 성분 3단 비교 */}
@@ -66,14 +66,14 @@ export default function ComparisonResult({ memoError, hasCompareTarget, inputMod
               <div className={`${styles.resultHead} ${styles.resultHeadA}`}>
                 <div className={styles.resultTitleRow}>
                   <span className={`${styles.letterBadge} ${styles.letterBadgeA}`}>A</span>
-                  <h3 className={styles.resultTitle}>‘{productNameA ?? "A 제품"}’에만 표기된 성분</h3>
+                  <h3 className={styles.resultTitle}>‘{productNameA ?? "제품 A"}’에만 표기된 성분</h3>
                 </div>
                 <p className={styles.resultCount}>
                   {result.onlyA.length}
                   <span className={styles.resultUnit}>개</span>
                 </p>
               </div>
-              <p className={styles.resultDesc}>방금 분석한 제품</p>
+              <p className={styles.resultDesc}>제품 A</p>
               {result.onlyA.length === 0 ? (
                 <p className={styles.emptyText}>
                   이 제품에만 있는 성분이 없어요.
@@ -99,7 +99,7 @@ export default function ComparisonResult({ memoError, hasCompareTarget, inputMod
                   <span className={styles.resultUnit}>개</span>
                 </p>
               </div>
-              <p className={styles.resultDesc}>{inputMode === "select" ? "저장한 제품" : "직접 입력한 제품"}</p>
+              <p className={styles.resultDesc}>제품 B</p>
               {result.onlyB.length === 0 ? (
                 <p className={styles.emptyText}>
                   이 제품에만 있는 성분이 없어요.
