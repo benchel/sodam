@@ -3,6 +3,7 @@ import { listInterestProducts } from "@/app/comparison/server/queries";
 import PageLoading from "@/app/components/PageLoading";
 import { getUser } from "@/utils/supabase/getUser";
 import FavoritesClient, { type FavoritesInitialState } from "./FavoritesClient";
+import FavoritesHeader, { mainClass } from "./FavoritesHeader";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -13,10 +14,14 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default function Page() {
+  // 제목·버튼은 Suspense 밖에 두고 목록 영역만 교체해, 로딩 중 버튼에 둔 포커스가 사라지지 않게 한다.
   return (
-    <Suspense fallback={<PageLoading message="관심 제품을 불러오고 있어요." />}>
-      <FavoritesList />
-    </Suspense>
+    <main className={mainClass}>
+      <FavoritesHeader />
+      <Suspense fallback={<PageLoading section size={48} message="관심 제품을 불러오고 있어요." />}>
+        <FavoritesList />
+      </Suspense>
+    </main>
   );
 }
 
