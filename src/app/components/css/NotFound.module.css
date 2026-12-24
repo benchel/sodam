@@ -1,0 +1,122 @@
+/* 공통 404 화면 스타일 */
+@reference "../../globals.css";
+
+/* ===== 페이지 ===== */
+.main {
+  @apply flex flex-1 flex-col items-center justify-center gap-9 bg-white px-5 py-16 text-center break-keep sm:py-20;
+}
+
+/* ===== 404 그림 ===== */
+.art {
+  @apply flex w-full max-w-[520px] items-end justify-center gap-[2%];
+}
+
+.four {
+  @apply block h-auto w-[26%];
+}
+
+.fourOutline,
+.fourFill {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* #556021은 마스코트 그림의 외곽선 색 */
+.fourOutline {
+  stroke: #556021;
+  stroke-width: 46;
+}
+
+.fourFill {
+  stroke: var(--color-chartreuse-green-85, #dde3cf);
+  stroke-width: 29;
+}
+
+/* ===== 마스코트 ===== */
+.mascotBox {
+  @apply relative w-[38%];
+  transform-origin: 50% 100%;
+  transition: transform 0.25s;
+  animation: rise 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+.art:hover .mascotBox {
+  transform: rotate(-5deg);
+}
+
+.mascot {
+  @apply block h-auto w-full;
+}
+
+.lids {
+  @apply absolute inset-0 size-full opacity-0;
+  animation: blink 0.2s 1.1s step-end 2;
+}
+
+.lids circle {
+  fill: #ffffff;
+}
+
+.lids path {
+  fill: none;
+  stroke: #556021;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+/* ===== 제목 / 설명 ===== */
+.text {
+  @apply flex flex-col items-center gap-3;
+}
+
+.title {
+  @apply text-[26px] leading-[1.35] font-bold tracking-tight text-grey-17 sm:text-4xl;
+}
+
+.description {
+  @apply text-base leading-[1.7] text-balance text-grey-35;
+}
+
+/* ===== 버튼 (LoginRequired와 같은 색·hover·focus) ===== */
+.buttonGroup {
+  @apply flex w-full max-w-[380px] gap-2.5;
+}
+
+.primaryButton {
+  @apply flex-1 rounded-md bg-chartreuse-green-37 py-3 text-base font-semibold text-white transition-colors hover:bg-chartreuse-green-19 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37;
+}
+
+.secondaryButton {
+  @apply flex-1 rounded-md border border-chartreuse-green-37 py-3 text-base font-semibold text-chartreuse-green-37 transition-colors hover:bg-chartreuse-green-86 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37;
+}
+
+/* ===== 애니메이션 (등장 때 한 번만) ===== */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24%) scaleY(0.7);
+  }
+}
+
+@keyframes blink {
+  0% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0;
+  }
+}
+
+/* 동작 줄이기: 멈춘 그림으로 표시 */
+@media (prefers-reduced-motion: reduce) {
+  .mascotBox,
+  .lids {
+    animation: none;
+    transition: none;
+  }
+
+  .art:hover .mascotBox {
+    transform: none;
+  }
+}
