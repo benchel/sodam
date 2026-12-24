@@ -1,0 +1,178 @@
+/* 개인정보 수집 및 이용 동의 화면 스타일 */
+@reference "../../globals.css";
+
+/* ===== 페이지 ===== */
+/* 배경은 화면 전체에 깔고, 콘텐츠는 공통 헤더와 같은 최대 너비(1200px)에 맞춤 */
+.container {
+  @apply w-full flex-1 bg-white px-4 py-10 text-grey-17 break-keep sm:px-[max(24px,calc((100%-1200px)/2+24px))] md:py-14;
+  overflow-wrap: anywhere; /* 이메일처럼 긴 문자열이 화면을 넘지 않도록 */
+}
+
+.title {
+  @apply mb-8 text-2xl font-bold leading-snug md:mb-10 md:text-30;
+}
+
+.required {
+  @apply text-red-51;
+}
+
+/* ===== 레이아웃: 모바일 1열 → 태블릿·PC 2열 ===== */
+.layout {
+  @apply grid grid-cols-1 items-start gap-8 md:grid-cols-[200px_minmax(0,1fr)] lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12;
+}
+
+/* ===== 왼쪽 목차 ===== */
+/* 공통 헤더는 스크롤 시 함께 올라가므로 화면 상단 여백만 확보 */
+.sidebar {
+  @apply border-t-2 border-t-chartreuse-green-37 border-b border-b-chartreuse-green-85 md:sticky md:top-6;
+}
+
+/* 목차 항목 구분선 */
+.toc li + li {
+  @apply border-t border-chartreuse-green-85;
+}
+
+.toc {
+  @apply flex flex-col;
+}
+
+.toc a {
+  @apply flex min-h-11 items-center px-3 py-2 text-sm leading-normal text-grey-35 transition-colors;
+}
+
+.toc a:hover {
+  @apply bg-chartreuse-green-85 text-chartreuse-green-19;
+}
+
+.toc a:focus-visible {
+  @apply outline-2 outline-chartreuse-green-37;
+}
+
+/* ===== 약관 본문 ===== */
+.content {
+  @apply min-w-0 text-15 leading-[1.75];
+}
+
+.description {
+  @apply mb-8 text-grey-35;
+}
+
+.content h2 {
+  @apply text-base font-bold leading-normal text-chartreuse-green-19;
+}
+
+.content ul {
+  @apply list-disc space-y-1.5 pl-5 marker:text-chartreuse-green-50;
+}
+
+.content strong {
+  @apply font-bold;
+}
+
+/* 목차로 이동했을 때 제목이 화면 상단에 붙지 않도록 여백 확보 */
+.tableRow,
+.section,
+.warning {
+  @apply scroll-mt-6;
+}
+
+/* ===== 테이블 형태 ===== */
+.infoTable {
+  @apply overflow-clip rounded-lg border border-chartreuse-green-85;
+}
+
+.tableRow {
+  @apply grid grid-cols-1 md:grid-cols-[160px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)];
+}
+
+.tableRow + .tableRow {
+  @apply border-t border-chartreuse-green-85;
+}
+
+.tableRow h2 {
+  @apply bg-grey-95 px-4 py-3 md:flex md:items-center md:border-r md:border-chartreuse-green-85 md:py-5 lg:px-6;
+}
+
+.tableRow ul {
+  @apply py-4 pl-9 pr-4 md:py-5 lg:pl-11 lg:pr-6;
+}
+
+/* ===== 일반 문서 형태 ===== */
+.section {
+  @apply mt-10;
+}
+
+.section h2,
+.warning h2 {
+  @apply mb-3 text-lg;
+}
+
+/* ===== 보안 및 책임 제한 안내 ===== */
+.warning {
+  @apply mt-10 rounded-lg border border-olive-78 bg-grey-94-4 p-5 md:p-6;
+}
+
+.warning h2 {
+  @apply text-orange-32;
+}
+
+.warning ul {
+  @apply marker:text-orange-59;
+}
+
+.warning strong {
+  @apply text-red-35;
+}
+
+/* ===== 하단 동의 영역 ===== */
+.consentBox {
+  @apply mt-12 rounded-lg border border-chartreuse-green-85 bg-grey-96 p-5 md:p-6;
+}
+
+.checkboxLabel {
+  @apply flex min-h-11 cursor-pointer items-center gap-3 font-semibold leading-relaxed;
+}
+
+.checkboxLabel input {
+  @apply size-5 shrink-0 cursor-pointer accent-chartreuse-green-37;
+}
+
+.checkboxLabel input:focus-visible {
+  @apply outline-2 outline-offset-2 outline-chartreuse-green-37;
+}
+
+/* ===== 버튼 ===== */
+.buttonGroup {
+  @apply mt-5 grid grid-cols-1 gap-3 sm:grid-cols-[repeat(2,180px)] sm:justify-center;
+}
+
+.backButton,
+.agreeButton {
+  @apply flex h-12 w-full cursor-pointer items-center justify-center rounded-md border px-4 text-base font-semibold transition-colors;
+}
+
+.backButton {
+  @apply border-chartreuse-green-37 bg-white text-chartreuse-green-37;
+}
+
+.backButton:hover:enabled {
+  @apply bg-chartreuse-green-85 text-chartreuse-green-19;
+}
+
+.agreeButton {
+  @apply border-chartreuse-green-37 bg-chartreuse-green-37 text-white;
+}
+
+.agreeButton:hover:enabled {
+  @apply border-chartreuse-green-19 bg-chartreuse-green-19;
+}
+
+.backButton:focus-visible,
+.agreeButton:focus-visible {
+  @apply outline-2 outline-offset-2 outline-chartreuse-green-37;
+}
+
+.backButton:disabled,
+.agreeButton:disabled {
+  @apply cursor-not-allowed border-grey-70 bg-grey-94-3 text-grey-39;
+}
