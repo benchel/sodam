@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { FiUpload, FiRefreshCw, FiLogOut, FiFileText, FiLock } from "react-icons/fi";
 import { FaHeart, FaLeaf } from "react-icons/fa";
 import { createClient } from "@/utils/supabase/client";
+import { clearLocalUserData, isLocalStorageValue } from "@/utils/auth/clear";
 import type { InterestProduct } from "@/types/interest";
 import { parseIngredients } from "@/utils/interest";
 import type { IngredientMemo } from "@/types/ingredient";
@@ -29,11 +30,8 @@ type MyPageContentProps = {
 const RECENT_FAVORITE_COUNT = 3; // 마이페이지에 보여 줄 관심제품 개수
 const RECENT_MEMO_COUNT = 3;     // 마이페이지에 보여 줄 성분 메모 개수
 
-/*
-성분 개수 카운트
- - parseIngredients로 성분을 나눈 뒤 개수 카운트.
-*/
 
+// 성분 개수 카운트: parseIngredients로 성분을 나눈 뒤 개수 카운트.
 function countIngredients(ingredientList: string | null): number {
   return parseIngredients(ingredientList).length;
 }
@@ -86,6 +84,7 @@ export default function MyPageContent({ user }: MyPageContentProps) {
   const [profileImage, setProfileImage] = useState<string | null>(user.profileImage);
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [isUploading, setIsUploading] = useState<boolean>(false);
+  const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
 
   // 개수(불러오는 중 or 불러오지 못했으면 - 표시)
   const favoriteCount = isFavoritesLoading || favoritesError ? "-" : favorites.length;
@@ -219,8 +218,27 @@ export default function MyPageContent({ user }: MyPageContentProps) {
     router.refresh(); // 헤더의 프로필 사진도 기본 이미지로
   };
 
-  const handleLogout = () => {
-    alert("로그아웃되었습니다.");
+  // 로그아웃
+  const handleLogout = async () => {
+    if (isLoggingOut) return; // 두 번 눌러도 한 번만 실행
+    setIsLoggingOut(true);
+
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+
+      // 브라우저에 남은 사용자 데이터 정리
+      const withEmail = isLocalStorageValue("sodamRememberEmail");
+      clearLocalUserData({ withEmail });
+
+      alert("로그아웃되었습니다.");
+      // replace: 뒤로가기로 마이페이지에 돌아오지 않게 함
+      window.location.replace("/");
+    } catch (error) {
+      console.error(error);
+      alert("로그아웃 중 문제가 발생했어요. 다시 시도해 주세요.");
+      setIsLoggingOut(false);
+    }
   };
 
   return (
@@ -291,8 +309,13 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                 </div>
               </dl>
 
-              <button type="button" className={styles.logoutButton} onClick={handleLogout}>
-                <FiLogOut size={14} aria-hidden /> 로그아웃
+              <button
+                type="button"
+                className={styles.logoutButton}
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+              >
+                <FiLogOut size={14} aria-hidden /> {isLoggingOut ? "로그아웃 중…" : "로그아웃"}
               </button>
             </aside>
 
