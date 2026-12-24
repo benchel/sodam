@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { IngredientMemo } from "@/types/ingredient";
 import { dateFormatter } from "@/utils/date";
-import { parseIngredients } from "@/utils/interest";
+import { parseIngredients } from "@/utils/parser";
 
 type MemoState =
   | { status: "loading" }

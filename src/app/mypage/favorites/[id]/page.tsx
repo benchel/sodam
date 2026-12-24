@@ -5,7 +5,7 @@ import { getUser } from "@/utils/supabase/getUser";
 import type { InterestProductRow } from "@/types/interest";
 import DetailClient from "./DetailClient";
 import PageLoading from "@/app/components/PageLoading";
-import { isValidInterestId } from "@/utils/interest";
+import { isValidInterestId } from "@/app/api/interest/common";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {

@@ -1,6 +1,6 @@
 import type { InterestProduct, InterestProductRow } from "@/types/interest";
 import { pool } from "@/utils/db/postgre-sql";
-import { isValidInterestId } from "@/utils/interest";
+import { isValidInterestId } from "@/app/api/interest/common";
 import { getUser } from "@/utils/supabase/getUser";
 import { connection, NextRequest, NextResponse } from "next/server";
 

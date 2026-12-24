@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LuTrash2 } from "react-icons/lu";
 import type { InterestProduct } from "@/types/interest";
-import { formatRegistrationDate } from "@/utils/interest";
+import { formatRegistrationDate } from "./formatRegistrationDate";
 
 interface FavoriteProductCardProps {
   product: InterestProduct;
