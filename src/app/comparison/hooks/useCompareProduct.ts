@@ -1,7 +1,7 @@
+import { addItem } from "@/utils/session/controller";
 import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { ComparisonContentProps, InputMode, Product } from "../types";
 import { parseIngredients } from "../utils/compareIngredients";
-import { addItem } from "@/utils/sessionController";
 
 // 제품 B 세션 데이터 조회
 function getCompareProductSnapshot() {

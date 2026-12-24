@@ -4,13 +4,13 @@ import { User } from "@supabase/auth-js/dist/module/lib/types";
 
 import { useEffect, useRef, useState } from "react";
 
-import Summary from "./Summary";
 import AnalysisForm from "./AnalysisForm";
 import AnalysisResult from "./AnalysisResult";
+import Summary from "./Summary";
 
-import { addItem, removeItem } from "@/utils/sessionController";
-import { parseFullIngr } from "@/utils/parser";
 import { InterestProduct } from "@/types/interest";
+import { parseFullIngr } from "@/utils/parser";
+import { addItem, removeItem } from "@/utils/session/controller";
 
 
 interface Props {
