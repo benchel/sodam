@@ -1,3 +1,5 @@
+import { CosmeticsChemicalIngr } from "@/types/chemical";
+import { pool } from "@/utils/db/postgre-sql";
 import * as cheerio from "cheerio"; // JavaScript에서 HTML이나 XML 문서를 파싱하고 조작할 수 있게 해주는 라이브러리
 import { NextRequest, NextResponse } from "next/server";
 
@@ -8,22 +10,35 @@ export async function GET(req:NextRequest) {
 
     if (!keyword) return NextResponse.json([]);
     
-    const [mfds, kcia] = await Promise.allSettled([
+    const [mfds, detail] = await Promise.allSettled([
         searchCosmeticsInMFDS(keyword),
-        searchCosmeticsInKCIA(keyword),
+        searchCosmeticsDetail(keyword),
     ]);
 
-    // 식약처 조회가 실패하면 에러 상태 코드로 응답
-    if (mfds.status === 'rejected') {
+    const { db, kcia } = detail.status === 'fulfilled'
+        ? detail.value
+        : { db: null, kcia: null };
+
+    // 식약처 조회가 실패했고 대신 보여줄 DB, KCIA 결과도 없으면 에러 상태 코드로 응답
+    if (mfds.status === 'rejected' && !db && !kcia) {
         return NextResponse.json({ message: '성분 조회에 실패했습니다.' }, { status: 502 });
     }
-    
+
     return NextResponse.json({
         data: {
-            mfds: mfds.value ?? null,
-            kcia: kcia.status === 'fulfilled' ? kcia.value : null,
+            mfds: mfds.status === 'fulfilled' ? mfds.value ?? null : null,
+            db,
+            kcia,
         },
     });
+}
+
+// DB를 우선 조회하고, 없으면 KCIA 사이트에서 수집
+async function searchCosmeticsDetail(keyword:string) {
+    const db = await searchCosmeticsInDB(keyword);
+    if (db) return { db, kcia: null };
+
+    return { db: null, kcia: await searchCosmeticsInKCIA(keyword) };
 }
 
 // 식약처(MFDS) 공공데이터로 화장품 성분 검색 검색
@@ -46,7 +61,36 @@ async function searchCosmeticsInMFDS(keyword:string) {
     return info;
 }
 
+// DB에서 정보를 조회한다.
+// DB는 크롤러로 수집한 정보가 저장되어 있음
+async function searchCosmeticsInDB(keyword:string) {
+  try {
+    const { rows } = await pool.query<CosmeticsChemicalIngr['DB']>(
+      `select
+      ci.ingr_code
+	, ci.ingr_kr_name
+	, ci.ingr_en_name 
+	, ci.ingr_purpose 
+	, ci.structural_formula 
+	, ci.rational_formula 
+	, ci.cas_no 
+	, ci.ingr_definition 
+    from cosmetic_ingredient ci 
+    where ci.ingr_kr_name = $1  
+    or ci.ingr_en_name = $1  
+      `, [keyword]
+    );
+
+    return rows[0] ?? null;
+
+  } catch (e) {
+    console.error(e);
+    return null;
+  }    
+}
+
 // 대한화장품 협회에서 화장품 성분 검색
+// (DB에 없는 경우 직접 사이트에 요청을 날려서 수집)
 async function searchCosmeticsInKCIA(keyword:string) {
 
     // Korea Cosmetics Association 화장품 성분 목록 URL
@@ -63,6 +107,9 @@ async function searchCosmeticsInKCIA(keyword:string) {
             detail : tds.eq(1).find("a").attr('href')?.trim()
         };
     }).get();
+
+    // 검색 결과가 없는 경우
+    if (!tbody[0]?.detail) return null;
 
     const KCIA_COSMETICS_INGREDIENT_DETAIL_URL = 'https://kcia.or.kr/cid/search';
     const detail  = await fetch(`${KCIA_COSMETICS_INGREDIENT_DETAIL_URL}/${tbody[0].detail}`);
