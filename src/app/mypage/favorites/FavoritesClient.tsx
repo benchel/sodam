@@ -10,6 +10,7 @@ import DeleteToast, { consumeDeletedProduct } from "./DeleteToast";
 import PageLoading from "@/app/components/PageLoading";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import FavoriteProductCard from "./FavoriteProductCard";
+import { buttonClass, headingId } from "./FavoritesHeader";
 
 type ListState =
   | { status: "loading" }
@@ -27,7 +28,6 @@ type FavoritesClientProps = {
 
 const categories = ["전체", "화장품", "생활화학제품"] as const;
 type CategoryFilter = (typeof categories)[number];
-const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded border border-chartreuse-green-37 bg-chartreuse-green-37 px-4 text-sm font-semibold text-white hover:bg-chartreuse-green-19 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37";
 
 export default function FavoritesClient({ ownerId, initialState }: FavoritesClientProps) {
   // 목록 조회 상태
@@ -48,7 +48,6 @@ export default function FavoritesClient({ ownerId, initialState }: FavoritesClie
   const deleteRequest = useRef<AbortController | null>(null);
   // 삭제 중 미룬 목록 재확인이 있는지 기록한다.
   const revalidateAfterDelete = useRef(false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const [focusOwner, setFocusOwner] = useState<{ owner: string } | null>(null);
   const [selection, setSelection] = useState<{ product: InterestProduct; owner: string } | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -185,11 +184,12 @@ export default function FavoritesClient({ ownerId, initialState }: FavoritesClie
   }, [attempt, viewerId]);
 
   // 삭제 후 모달이 닫히면 같은 사용자일 때만 제목으로 포커스를 옮긴다.
+  // 제목은 page.tsx의 FavoritesHeader(서버 컴포넌트)에 있어 ref를 받을 수 없으므로 id로 찾는다.
   useEffect(() => {
     if (!focusOwner || selection) return;
 
     const frame = requestAnimationFrame(() => {
-      if (userId.current === focusOwner.owner) headingRef.current?.focus();
+      if (userId.current === focusOwner.owner) document.getElementById(headingId)?.focus();
       setFocusOwner(null);
     });
     return () => cancelAnimationFrame(frame);
@@ -283,19 +283,9 @@ export default function FavoritesClient({ ownerId, initialState }: FavoritesClie
       : `${filter} 분류 관심 제품 ${filtered.length}개예요.`;
   }
 
+  // main과 제목은 page.tsx가 Suspense 밖에서 그리므로 여기서는 목록 영역만 그린다.
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-10 sm:px-8 sm:pb-16">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold text-grey-17">관심 제품</h1>
-          <p className="mt-2 text-base text-grey-39">즐겨찾기를 눌러 저장한 제품을 모아 보고, 다른 제품과 비교할 수 있어요.</p>
-        </div>
-        <Link href="/analysis" className={buttonClass}>
-          <LuSearch size={18} aria-hidden="true" />
-          새 제품 분석하기
-        </Link>
-      </div>
-
+    <>
       <p role="status" aria-atomic="true" className="sr-only">
         {filterStatusMessage}
       </p>
@@ -403,6 +393,6 @@ export default function FavoritesClient({ ownerId, initialState }: FavoritesClie
       {toast !== null && (
         <DeleteToast key={toast} message="관심 제품에서 삭제했어요." onClose={closeToast} />
       )}
-    </main>
+    </>
   );
 }
