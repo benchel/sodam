@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { FiTrash2 } from "react-icons/fi";
 import type { IngredientMemo } from "@/types/ingredient";
+import { getYYYYMMDD_hyphen } from "@/utils/date";
 import styles from "./page.module.css";
 
 /* 
@@ -17,17 +18,6 @@ const MAX_MEMO_LENGTH = 500; // 메모 글자 수 제한
 const ALL_TAB = "전체";
 
 type LoadStatus = "loading" | "error" | "ready";
-
-function formatMemoDate(isoDate: string): string {
-  const parts = new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(isoDate));
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value;
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
 
 export default function IngredientMemosPage() {
   const [memos, setMemos] = useState<IngredientMemo[]>([]);
@@ -195,7 +185,7 @@ export default function IngredientMemosPage() {
                   <ul className={styles.memoList}>
                     {group.items.map((memo) => (
                       <li key={memo.id} className={styles.memoItem}>
-                        <p className={styles.memoDate}>{formatMemoDate(memo.created_at)}</p>
+                        <p className={styles.memoDate}>{getYYYYMMDD_hyphen(memo.created_at)}</p>
                         <div className={styles.memoBody}>
                           <p className={styles.memoContent}>{memo.memo}</p>
                           <button
@@ -203,7 +193,7 @@ export default function IngredientMemosPage() {
                             className={styles.deleteButton}
                             onClick={() => handleDelete(memo)}
                             disabled={deletingId === memo.id}
-                            aria-label={`${group.ingredient} 메모 삭제 (${formatMemoDate(memo.created_at)} 작성)`}
+                            aria-label={`${group.ingredient} 메모 삭제 (${getYYYYMMDD_hyphen(memo.created_at)} 작성)`}
                           >
                             <FiTrash2 size={14} aria-hidden /> {deletingId === memo.id ? "삭제 중..." : "삭제"}
                           </button>
