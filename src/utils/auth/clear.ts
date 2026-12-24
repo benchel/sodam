@@ -6,4 +6,5 @@ export function isLocalStorageValue(key:string) {
 export function clearLocalUserData() {
   sessionStorage.removeItem("product");
   sessionStorage.removeItem("productOwner");
+  sessionStorage.removeItem("compareProductId");
 }
