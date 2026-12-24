@@ -149,6 +149,7 @@ function ResetPasswordForm() {
         return;
       }
 
+      clearLocalUserData();
       router.replace("/sign-in");
       router.refresh();
 
