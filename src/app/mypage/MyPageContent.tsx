@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { FiUpload, FiRefreshCw, FiLogOut, FiFileText, FiLock } from "react-icons/fi";
 import { FaHeart, FaLeaf } from "react-icons/fa";
 import { createClient } from "@/utils/supabase/client";
-import { clearLocalUserData, isLocalStorageValue } from "@/utils/auth/clear";
+import { clearLocalUserData } from "@/utils/auth/clear";
 import type { InterestProduct } from "@/types/interest";
 import { parseIngredients } from "@/utils/interest";
 import type { IngredientMemo } from "@/types/ingredient";
@@ -226,11 +226,7 @@ export default function MyPageContent({ user }: MyPageContentProps) {
     try {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
-
-      // 브라우저에 남은 사용자 데이터 정리
-      const withEmail = isLocalStorageValue("sodamRememberEmail");
-      clearLocalUserData({ withEmail });
-
+      clearLocalUserData();
       alert("로그아웃되었습니다.");
       // replace: 뒤로가기로 마이페이지에 돌아오지 않게 함
       window.location.replace("/");

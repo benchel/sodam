@@ -3,8 +3,7 @@ export function isLocalStorageValue(key:string) {
     return value ? true : false;
 }
 
-export function clearLocalUserData({ withEmail = false } = {}) {
+export function clearLocalUserData() {
   sessionStorage.removeItem("product");
   sessionStorage.removeItem("productOwner");
-  if (withEmail) localStorage.removeItem("sodamRememberEmail");
 }

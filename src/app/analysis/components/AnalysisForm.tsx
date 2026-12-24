@@ -2,7 +2,7 @@ import Image from "next/image";
 import { RefObject, useState } from "react";
 import { useRef, ChangeEvent, CompositionEvent } from 'react';
 import { filterInput } from '@/utils/filter/filterInput';
-import { extractFromImage } from "@/utils/ocr";
+import { extractFromImage } from "@/app/analysis/utils/ocr";
 import { example } from "@/types/chemical";
 
 interface Props {
