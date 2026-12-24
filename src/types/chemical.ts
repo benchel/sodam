@@ -46,6 +46,16 @@ export type CosmeticsChemicalIngr = {
     ORIGIN_MAJOR_KOR_NAME: string | null;
     INGR_SYNONYM: string | null;
   } | null,
+  DB : { // PostgreSQL 
+    ingr_code :  string | null;
+    ingr_kr_name : string | null; 
+    ingr_en_name : string | null;
+    ingr_purpose : string | null;
+    ingr_definition : string | null;
+    structural_formula : string | null;
+    rational_formula : string | null;
+    cas_no : string | null;
+  },
   KCIA : { // 대한화장품협회_성분 사전
     '성분코드' : string,
     '성분명' : string,

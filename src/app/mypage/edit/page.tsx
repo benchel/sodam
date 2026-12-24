@@ -7,8 +7,12 @@ import { createClient } from "@/utils/supabase/server";
 import PageLoading from "@/app/components/PageLoading"; // 팀 공용 로딩 애니메이션
 import { VERIFIED_COOKIE_NAME, VERIFY_VALID_SECONDS } from "../verify/verifyCookie";
 import EditProfileForm from "./EditProfileForm";
+import { Metadata } from "next";
 
-
+export const metadata: Metadata = {
+  title: "회원정보 변경",
+  description: "프로필 및 회원정보를 확인하고 변경할 수 있습니다.",
+};
 
 /*
 회원정보 변경 페이지(서버 컴포넌트)

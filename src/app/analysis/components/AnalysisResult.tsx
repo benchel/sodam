@@ -18,7 +18,11 @@ interface Props {
 
 // 화장품 성분 조회 API 응답 (keyword가 비면 [] 응답이라 data는 optional)
 type CosmeticsResponse = {
-    data?: { mfds: CosmeticsChemicalIngr['MFDS']; kcia: CosmeticsChemicalIngr['KCIA'] };
+    data?: {
+        mfds: CosmeticsChemicalIngr['MFDS'];
+        db: CosmeticsChemicalIngr['DB'] | null;
+        kcia: CosmeticsChemicalIngr['KCIA'];
+    };
 };
 
 export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) {
@@ -41,8 +45,9 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
     const loading = active.status === 'loading';
     // 에러 메세지
     const error = active.status === 'error' ? active.message : '';
-    // 화장품(MFDS : 식품의약품안전처, KCIA : 대한화장품협회_성분)
+    // 화장품(MFDS : 식품의약품안전처, DB : 수집해 둔 성분 정보, KCIA : 대한화장품협회_성분)
     const MFDS = cosmetics.state.status === 'done' ? cosmetics.state.data.data?.mfds ?? null : null;
+    const DB = cosmetics.state.status === 'done' ? cosmetics.state.data.data?.db ?? null : null;
     const KCIA = cosmetics.state.status === 'done' ? cosmetics.state.data.data?.kcia ?? null : null;
     // 생활화학제품
     const consumerChem = consumer.state.status === 'done' ? consumer.state.data : [];    
@@ -66,7 +71,7 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
         switch (prdCat) {
             case '화장품':
                 cosmetics.run(`/api/chemicals/cosmetics?keyword=${q}`,
-                    (d) => !d.data?.mfds,
+                    (d) => !d.data?.mfds && !d.data?.db && !d.data?.kcia,
                     `${keyword}에 대한 데이터를 찾지 못했습니다.`);
                 break;
             case '생활화학제품': {
@@ -186,7 +191,7 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
                 <>
                 {error && <div role="alert" className="text-red-500">{error}</div>}
 
-                {MFDS && <CosmeticsChemIngrInfo mfds={MFDS} kcia={KCIA}/>}
+                {(MFDS || DB || KCIA) && <CosmeticsChemIngrInfo mfds={MFDS} db={DB} kcia={KCIA}/>}
 
                 {containsKeyword &&
                 <button type="button" onClick={() => searchContains(containsKeyword)}

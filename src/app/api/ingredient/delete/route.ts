@@ -1,6 +1,6 @@
 import { pool } from "@/utils/db/postgre-sql";
 import { getUser } from "@/utils/supabase/getUser";
-import { isValidInterestId } from "@/utils/interest";
+import { isValidInterestId } from "@/app/api/interest/common";
 
 const headers = { "Cache-Control": "private, no-store" };
 

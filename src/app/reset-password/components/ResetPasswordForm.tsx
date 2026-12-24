@@ -7,6 +7,7 @@ import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
 import { LuArrowLeft, LuCheck, LuCircle, LuCircleAlert, LuCircleCheck, LuLoaderCircle, LuLock } from "react-icons/lu";
 import styles from "../page.module.css";
 import { useRouter } from "next/navigation";
+import { clearLocalUserData } from "@/utils/auth/clear";
 
 // 오류가 발생한 입력창 (어느 칸에도 해당하지 않으면 null)
 type ErrorField = "password" | "confirmPassword" | null;
@@ -112,7 +113,7 @@ function ResetPasswordForm() {
         return;
       }
       alert("비밀번호 변경 성공! \n 로그인 페이지로 이동합니다.");
-
+      clearLocalUserData();
       router.replace("/sign-in");
       // 서버에서 그리는 헤더도 로그아웃 상태로 다시 불러오기
       router.refresh();
@@ -148,6 +149,7 @@ function ResetPasswordForm() {
         return;
       }
 
+      clearLocalUserData();
       router.replace("/sign-in");
       router.refresh();
 

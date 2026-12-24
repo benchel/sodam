@@ -1,13 +1,16 @@
 
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FiUpload, FiRefreshCw, FiLogOut, FiFileText, FiLock } from "react-icons/fi";
 import { FaHeart, FaLeaf } from "react-icons/fa";
 import { createClient } from "@/utils/supabase/client";
+import { clearLocalUserData } from "@/utils/auth/clear";
 import type { InterestProduct } from "@/types/interest";
+import { parseIngredients } from "@/utils/parser";
+import { getYYYYMMDD_dot } from "@/utils/date";
 import type { IngredientMemo } from "@/types/ingredient";
 import styles from "./page.module.css";
 
@@ -20,28 +23,21 @@ export interface User {
   profileImage: string | null; // null = 기본 이미지
 }
 
-// page.tsx에서 받아오는 로그인한 유저 정보
+// page.tsx에서 받아오는 정보
+// favorites, memos: 서버에서 미리 불러온 목록. 불러오지 못했으면 null
 type MyPageContentProps = {
   user: User;
+  favorites: InterestProduct[] | null;
+  memos: IngredientMemo[] | null;
 };
 
 const RECENT_FAVORITE_COUNT = 3; // 마이페이지에 보여 줄 관심제품 개수
 const RECENT_MEMO_COUNT = 3;     // 마이페이지에 보여 줄 성분 메모 개수
 
-/* 성분 목록을 쉼표 기준으로 개수 카운트 */
-function countIngredients(ingredientList: string | null): number {
-  if (!ingredientList) return 0;
-  return ingredientList
-    .split(",")
-    .map((name) => name.trim())
-    .filter((name) => name !== "").length;
-}
 
-function formatDate(isoDate: string): string {
-  const date = new Date(isoDate);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}.${month}.${day}`;
+// 성분 개수 카운트: parseIngredients로 성분을 나눈 뒤 개수 카운트.
+function countIngredients(ingredientList: string | null): number {
+  return parseIngredients(ingredientList).length;
 }
 
 const ALLOWED_TYPES: string[] = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -52,7 +48,7 @@ const supabase = createClient();
 
 /*
 버킷에서 이 사용자의 사진 정리하기
- - 사진은 "사용자ID/avatar" 하나로 저장(사용자ID 폴더 안을 보면 내 사진만 있음).
+ - 사진은 "사용자ID/avatar" 하나로 저장.
  - keepFileName: 남겨 둘 파일 이름. 기본 이미지로 돌아갈 때는 전부 삭제.
  - 예전 방식(avatar-시간.확장자)으로 올린 파일이 남아 있어도 같이 정리됨.
  - 지우다 실패해도 사진 변경 자체는 이미 끝났기 때문에 기록만 남김(화면X).
@@ -74,61 +70,16 @@ async function removeOldProfileImages(userId: string, keepFileName?: string): Pr
   if (removeError) console.warn("예전 프로필 사진을 지우지 못했어요.", removeError);
 }
 
-export default function MyPageContent({ user }: MyPageContentProps) {
+export default function MyPageContent({ user, favorites, memos }: MyPageContentProps) {
   const router = useRouter();
-  const [favorites, setFavorites] = useState<InterestProduct[]>([]); // 내 관심 제품
-  const [isFavoritesLoading, setIsFavoritesLoading] = useState<boolean>(true);
-  const [favoritesError, setFavoritesError] = useState<string>("");
-  const [memos, setMemos] = useState<IngredientMemo[]>([]); // 내 성분 메모
-  const [isMemosLoading, setIsMemosLoading] = useState<boolean>(true);
-  const [memosError, setMemosError] = useState<string>("");
   const [profileImage, setProfileImage] = useState<string | null>(user.profileImage);
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [isUploading, setIsUploading] = useState<boolean>(false);
+  const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
 
-  // 개수(불러오는 중 or 불러오지 못했으면 - 표시)
-  const favoriteCount = isFavoritesLoading || favoritesError ? "-" : favorites.length;
-  const memoCount = isMemosLoading || memosError ? "-" : memos.length;
-
-  // 페이지 접속 시 관심 제품 목록 불러오기
-  useEffect(() => {
-    async function loadFavorites() {
-      try {
-        const response = await fetch("/api/interest/list", { cache: "no-store" });
-        if (!response.ok) throw new Error(`관심제품 목록 응답 오류: ${response.status}`);
-
-        const data: InterestProduct[] = await response.json();
-        setFavorites(data);
-      } catch (error) {
-        console.error(error);
-        setFavoritesError("관심 제품을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
-      } finally {
-        setIsFavoritesLoading(false);
-      }
-    }
-
-    loadFavorites();
-  }, []);
-
-  // 페이지 접속 시 성분 메모 목록 불러오기
-  useEffect(() => {
-    async function loadMemos() {
-      try {
-        const response = await fetch("/api/ingredient/list", { cache: "no-store" });
-        if (!response.ok) throw new Error(`성분 메모 목록 응답 오류: ${response.status}`);
-
-        const data: IngredientMemo[] = await response.json();
-        setMemos(data);
-      } catch (error) {
-        console.error(error);
-        setMemosError("성분 메모를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
-      } finally {
-        setIsMemosLoading(false);
-      }
-    }
-
-    loadMemos();
-  }, []);
+  // 개수(불러오지 못했으면 - 표시)
+  const favoriteCount = favorites === null ? "-" : favorites.length;
+  const memoCount = memos === null ? "-" : memos.length;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -153,7 +104,7 @@ export default function MyPageContent({ user }: MyPageContentProps) {
     //    (확장자를 붙이지 않는 이유: png 다음에 jpg를 올려도 같은 파일을 덮어쓰도록)
     const filePath = `${user.id}/${PROFILE_FILE_NAME}`;
 
-    // 2. Supabase Storage 버킷에 업로드 (upsert: true -> 이미 있으면 새 사진으로 덮어쓰기)
+    // 2. Supabase Storage 버킷에 업로드(upsert: true -> 이미 있으면 새 사진으로 덮어쓰기)
     const { error } = await supabase.storage.from(PROFILE_BUCKET).upload(filePath, file, {
       cacheControl: "3600",
       contentType: file.type, // 확장자가 없으니 이미지 종류는 여기서 알려 줌
@@ -169,7 +120,7 @@ export default function MyPageContent({ user }: MyPageContentProps) {
 
     // 3. 업로드한 파일의 공개 URL -> <img src>에 사용
     //    파일 주소가 늘 같아서 브라우저가 예전 사진을 기억해 보여 줄 수 있음
-    //    -> 주소 끝에 ?v=시간 을 붙여서 "새 주소"로 인식하게 함 (파일은 그대로 하나)
+    //    -> 주소 끝에 ?v=시간 을 붙여서 "새 주소"로 인식하게 함(파일은 그대로 하나)
     const { data } = supabase.storage.from(PROFILE_BUCKET).getPublicUrl(filePath);
     const imageUrl = `${data.publicUrl}?v=${Date.now()}`;
 
@@ -181,14 +132,14 @@ export default function MyPageContent({ user }: MyPageContentProps) {
     if (saveError) {
       console.error(saveError);
       setErrorMessage("사진을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
-      // 덮어쓰기라서 여기서 파일을 지우면 안 됨 (지우면 지금 쓰던 사진까지 사라짐)
+      // 덮어쓰기라서 여기서 파일을 지우면 안됨
       setIsUploading(false);
       return;
     }
 
     setProfileImage(imageUrl);
 
-    // 5. 예전 방식으로 올린 사진이 남아 있으면 정리 ("avatar"는 남김)
+    // 5. 예전 방식으로 올린 사진이 남아 있으면 정리
     await removeOldProfileImages(user.id, PROFILE_FILE_NAME);
     setIsUploading(false);
     router.refresh(); // 헤더의 프로필 사진도 새 사진으로
@@ -218,8 +169,22 @@ export default function MyPageContent({ user }: MyPageContentProps) {
     router.refresh(); // 헤더의 프로필 사진도 기본 이미지로
   };
 
-  const handleLogout = () => {
-    alert("로그아웃되었습니다.");
+  // 로그아웃
+  const handleLogout = async () => {
+    if (isLoggingOut) return; // 두 번 눌러도 한 번만 실행
+    setIsLoggingOut(true);
+
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      clearLocalUserData();
+      alert("로그아웃되었습니다.");
+      window.location.replace("/");
+    } catch (error) {
+      console.error(error);
+      alert("로그아웃 중 문제가 발생했어요. 다시 시도해 주세요.");
+      setIsLoggingOut(false);
+    }
   };
 
   return (
@@ -290,8 +255,13 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                 </div>
               </dl>
 
-              <button type="button" className={styles.logoutButton} onClick={handleLogout}>
-                <FiLogOut size={14} aria-hidden /> 로그아웃
+              <button
+                type="button"
+                className={styles.logoutButton}
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+              >
+                <FiLogOut size={14} aria-hidden /> {isLoggingOut ? "로그아웃 중…" : "로그아웃"}
               </button>
             </aside>
 
@@ -319,10 +289,8 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                   </Link>
                 </div>
 
-                {isFavoritesLoading ? (
-                  <p className={styles.empty}>관심 제품을 불러오는 중이에요...</p>
-                ) : favoritesError ? (
-                  <p className={styles.empty}>{favoritesError}</p>
+                {favorites === null ? (
+                  <p className={styles.empty}>관심 제품을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
                 ) : favorites.length === 0 ? (
                   <p className={styles.empty}>아직 저장한 관심 제품이 없어요.</p>
                 ) : (
@@ -335,7 +303,7 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                         <div className={styles.itemMeta}>
                           <span className={styles.badge}>{item.category}</span>
                           <span>성분 {countIngredients(item.ingredient_list)}개</span>
-                          <span>{formatDate(item.created_at)} 등록</span>
+                          <span>{getYYYYMMDD_dot(item.created_at)} 등록</span>
                         </div>
                       </li>
                     ))}
@@ -351,10 +319,8 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                   </Link>
                 </div>
 
-                {isMemosLoading ? (
-                  <p className={styles.empty}>성분 메모를 불러오는 중이에요...</p>
-                ) : memosError ? (
-                  <p className={styles.empty}>{memosError}</p>
+                {memos === null ? (
+                  <p className={styles.empty}>성분 메모를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
                 ) : memos.length === 0 ? (
                   <p className={styles.empty}>아직 작성한 성분 메모가 없어요.</p>
                 ) : (
@@ -365,7 +331,7 @@ export default function MyPageContent({ user }: MyPageContentProps) {
                           <p className={styles.itemTitle}>{memo.ingredient_name}</p>
                           <p className={styles.memoContent}>{memo.memo}</p>
                         </div>
-                        <span className={styles.memoDate}>{formatDate(memo.created_at)}</span>
+                        <span className={styles.memoDate}>{getYYYYMMDD_dot(memo.created_at)}</span>
                       </li>
                     ))}
                   </ul>

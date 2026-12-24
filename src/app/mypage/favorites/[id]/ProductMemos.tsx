@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { IngredientMemo } from "@/types/ingredient";
-import { parseIngredients } from "@/utils/interest";
+import { dateFormatter } from "@/utils/date";
+import { parseIngredients } from "@/utils/parser";
 
 type MemoState =
   | { status: "loading" }
@@ -17,16 +18,9 @@ interface ProductMemosProps {
   ingredientList: string | null;
 }
 
-// 포맷터 생성 비용이 커서 메모마다 새로 만들지 않고 하나를 재사용한다.
-const memoDateFormatter = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
+// 공통 서울 기준 포맷터를 재사용해 기존 메모 날짜 표시(예: 2026. 12. 24.)를 유지한다.
 function formatMemoDate(value: string) {
-  return memoDateFormatter.format(new Date(value));
+  return dateFormatter.format(new Date(value));
 }
 
 // 제품의 전체 성분에 해당하는 메모를 최신순으로 표시한다.

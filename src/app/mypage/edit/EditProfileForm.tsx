@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FiArrowLeft, FiCheck, FiUser, FiMail, FiLock } from "react-icons/fi";
 import { createClient } from "@/utils/supabase/client";
+import { clearLocalUserData } from "@/utils/auth/clear";
 import styles from "./page.module.css";
 
 
@@ -181,10 +182,14 @@ export default function EditProfileForm({ initialNickname, initialEmail }: EditP
 
     // 브라우저에 남은 로그인 정보 삭제
     await supabase.auth.signOut({ scope: "local" });
+    clearLocalUserData();
 
     alert("탈퇴가 완료되었어요. 그동안 소담을 이용해 주셔서 감사해요.");
-    router.replace("/"); // 뒤로가기로 이 페이지에 돌아오지 않도록 replace 사용
-    router.refresh();    // 헤더도 로그아웃 상태로 다시 그리기
+    // 메인으로 "새로 불러오기"로 이동
+    // router로 이동하면 Next.js가 이 화면을 기억해서, "탈퇴 처리 중..." 상태가 남을 수 있음
+    
+    // replace: 뒤로가기로 이 페이지에 돌아오지 않게 함
+    window.location.replace("/");
   };
 
   return (
