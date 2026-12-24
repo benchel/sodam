@@ -29,6 +29,12 @@ const consentItems = [
   ["marketing", "마케팅 정보 수신 동의 (선택)"],
 ] as const;
 
+const consentLinks: Record<Consent, string> = {
+  terms: "/sign-up/terms",
+  privacy: "/sign-up/privacy-consent",
+  marketing: "/sign-up/marketing-consent",
+};
+
 // 비밀번호 조건 목록. 화면 표시, 제출 검증, 스크린리더 안내가 모두 이 배열을 사용한다.
 const PASSWORD_RULES = [
   { label: "8자 이상", test: (password: string) => password.length >= 8 },
@@ -381,20 +387,33 @@ export default function SignUpForm() {
         {consentItems.map(([name, label]) => {
           const required = name !== "marketing";
           return (
-            <label key={name} className="flex items-center gap-2 text-xs text-grey-17">
-              <input
-                id={name}
-                name={name}
-                type="checkbox"
-                className="size-4 accent-chartreuse-green-37"
-                checked={consents[name]}
-                required={required}
-                aria-invalid={required && !!errors.consent && !consents[name]}
-                aria-describedby={errors.consent && required ? "consent-error" : undefined}
-                onChange={(event) => updateConsents({ ...consents, [name]: event.target.checked })}
-              />
-              {label}
-            </label>
+            <div key={name} className="flex items-center justify-between gap-2">
+              <label className="flex items-center gap-2 text-xs text-grey-17">
+                <input
+                  id={name}
+                  name={name}
+                  type="checkbox"
+                  className="size-4 shrink-0 accent-chartreuse-green-37"
+                  checked={consents[name]}
+                  required={required}
+                  aria-invalid={required && !!errors.consent && !consents[name]}
+                  aria-describedby={errors.consent && required ? "consent-error" : undefined}
+                  onChange={(event) =>
+                    updateConsents({ ...consents, [name]: event.target.checked })
+                  }
+                />
+                {label}
+              </label>
+
+              {/* 수정: 약관별 전문보기 페이지 연결 */}
+              <Link
+                href={consentLinks[name]}
+                className="shrink-0 text-xs text-chartreuse-green-37 underline underline-offset-2 hover:text-chartreuse-green-19"
+                aria-label={`${label} 전문보기`}
+              >
+                전문보기
+              </Link>
+            </div>
           );
         })}
         <p className="text-xs text-grey-39">약관 상세 문서는 준비 중입니다.</p>
