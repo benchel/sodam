@@ -9,7 +9,7 @@ import { FaHeart, FaLeaf } from "react-icons/fa";
 import { createClient } from "@/utils/supabase/client";
 import { clearLocalUserData } from "@/utils/auth/clear";
 import type { InterestProduct } from "@/types/interest";
-import { parseIngredients } from "@/utils/interest";
+import { parseIngredients } from "@/utils/parser";
 import { getYYYYMMDD_dot } from "@/utils/date";
 import type { IngredientMemo } from "@/types/ingredient";
 import styles from "./page.module.css";

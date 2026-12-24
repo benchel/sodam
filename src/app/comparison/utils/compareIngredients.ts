@@ -1,4 +1,4 @@
-import { parseIngredients as parseInterestIngredients } from '@/utils/interest'
+import { parseIngredients as parseInterestIngredients } from '@/utils/parser'
 // 입력한 성분 문자열을 배열로 변환
 export function parseIngredients(text: string): string[] {
   const list = parseInterestIngredients(text)
