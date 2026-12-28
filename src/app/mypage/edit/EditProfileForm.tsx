@@ -188,7 +188,7 @@ export default function EditProfileForm({ userId, initialNickname, initialEmail 
       return;
     }
 
-    // 브라우저에 남은 로그인 정보 삭제
+    // 3. 브라우저에 남은 로그인 정보 삭제
     await supabase.auth.signOut({ scope: "local" });
     clearLocalUserData();
 
