@@ -10,13 +10,13 @@ export default function Summary() {
     }
 
     return (
-                <section className="flex flex-col md:flex-row md:gap-8 md:p-8 border border-chartreuse-green-86 rounded-8">
-                    <div className="flex-2 flex flex-col gap-[10.9]">
-                        <div className="flex flex-row gap-2">
+                <section className="flex flex-col gap-6 p-5 md:flex-row md:gap-8 md:p-8 border border-chartreuse-green-86 rounded-8">
+                    <div className="flex-2 flex flex-col items-start gap-[10.9px] break-keep">
+                        <div className="flex flex-row items-center gap-2">
                             <Image width={16} height={16} style={{ width : 'auto', height: 'auto' }} src="/images/empty-leaf.svg" alt="비어있는 나뭇잎"/>
                             <span className="text-chartreuse-green-37 font-14 font-bold">화장품 · 생활화학제품 성분 정보</span>
                         </div>
-                        <div className="flex flex-col text-40 font-bold leading-[1.2]">
+                        <div className="flex flex-col text-32 md:text-40 font-bold leading-[1.2]">
                             <span className="text-grey-17">나에게 맞는 성분,</span>
                             <span className="text-chartreuse-green-37">소담하게 기록하다.</span>
                         </div>
@@ -30,8 +30,8 @@ export default function Summary() {
                             </button>
                         </div>
                     </div>
-                    <div className="flex-1">
-                        <Image width={300} height={220} src="/images/sodam-mascot-can-badge.svg" alt="소담 마스코트 캔뱃지"/>
+                    <div className="flex-1 flex justify-center items-center md:justify-start md:items-start">
+                        <Image width={300} height={250} src="/images/sodam-mascot-can-badge.svg" alt="소담 마스코트 캔뱃지"/>
                     </div>
                 </section>
     )

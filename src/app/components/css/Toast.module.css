@@ -1,0 +1,64 @@
+/* 공통 토스트 스타일 */
+@reference "../../globals.css";
+
+/* 헤더(64px) 아래 상단 중앙. 모바일은 좌우 16px 여백, 데스크톱은 최대 448px.
+   토스트가 화면 터치·클릭을 막지 않도록 포인터 이벤트를 받지 않는다. */
+.viewport {
+  @apply pointer-events-none fixed inset-x-4 top-20 z-50 mx-auto max-w-md;
+}
+
+.toast {
+  @apply flex w-full items-start gap-3 rounded-lg px-4 py-3 text-base font-medium text-white shadow-lg;
+  /* 등장 후 표시 시간이 끝나기 직전에 흐려지며 사라진다. --toast-duration은 Toast.tsx에서 넣는다. */
+  animation:
+    toastIn 250ms ease-out both,
+    toastOut 250ms ease-in calc(var(--toast-duration, 4000ms) - 250ms) forwards;
+}
+
+.success {
+  @apply bg-chartreuse-green-37;
+}
+
+.error {
+  @apply bg-red-51;
+}
+
+.info {
+  @apply bg-grey-17;
+}
+
+.icon {
+  @apply shrink-0;
+}
+
+/* 긴 메시지는 단어 단위로 줄바꿈하고, 띄어쓰기 없는 긴 문자열도 영역 밖으로 넘치지 않게 한다. */
+.message {
+  @apply min-w-0 flex-1 break-keep leading-6 [overflow-wrap:anywhere];
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes toastOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* 움직임 줄이기 설정에서는 애니메이션 없이 바로 보이고 바로 사라진다. */
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

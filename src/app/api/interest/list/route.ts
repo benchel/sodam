@@ -1,6 +1,4 @@
-
-import type { InterestProduct, InterestProductRow } from "@/types/interest";
-import { pool } from "@/utils/db/postgre-sql";
+import { listInterestProducts } from "@/app/comparison/server/queries";
 import { getUser } from "@/utils/supabase/getUser";
 import { connection, NextResponse } from "next/server";
 
@@ -20,30 +18,10 @@ export async function GET() {
       );
     }
 
-    // 2. 로그인 사용자의 관심제품만 DB에서 조회
-    const { rows } = await pool.query<InterestProductRow>(
-      `SELECT
-        id,
-        category,
-        product_name,
-        ingredient_list,
-        created_at
-       FROM public.interest_product
-       WHERE user_id = $1
-       ORDER BY created_at DESC, id DESC`,
-      [user.id]
-    );
+    // 2. 로그인 사용자의 관심제품만 최신순으로 조회 (제품 비교 화면과 같은 공통 쿼리)
+    const products = await listInterestProducts(user.id);
 
-    // 3. 조회 결과를 API 응답 타입으로 변환
-    const products: InterestProduct[] = rows.map((row) => ({
-      id: row.id,
-      category: row.category,
-      product_name: row.product_name,
-      ingredient_list: row.ingredient_list,
-      created_at: row.created_at.toISOString(),
-    }));
-
-    // 4. JSON 응답 반환
+    // 3. JSON 응답 반환
     return NextResponse.json(products, {
       headers,
     });
