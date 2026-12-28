@@ -145,7 +145,7 @@ export default function AboutPage() {
                 화장품 원료 정보
               </h3>
               <p className="mt-2 text-15 leading-24 text-grey-39">
-                식품의약품안전처 화장품 원료성분정보를 참고하는 출처로 검토하고 있어요.
+                대한화장품협회(KCIA) 성분사전을 참고하고 있어요.
               </p>
             </article>
             <article className={card}>
