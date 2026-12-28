@@ -42,6 +42,7 @@ async function EditProfileContent() {
 
   return (
     <EditProfileForm
+      userId={user.id} // 탈퇴할 때 "사용자ID/" 폴더의 프로필 사진을 지우는 데 사용  
       initialNickname={user.user_metadata?.nickname ?? ""} // 회원가입 및 회원정보 변경 때 저장한 닉네임
       initialEmail={user.email ?? ""}
     />

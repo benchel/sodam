@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { FiArrowLeft, FiCheck, FiUser, FiMail, FiLock } from "react-icons/fi";
 import { createClient } from "@/utils/supabase/client";
 import { clearLocalUserData } from "@/utils/auth/clear";
+import { removeOldProfileImages } from "../profileImage";
 import styles from "./page.module.css";
 
 
@@ -15,6 +16,7 @@ const supabase = createClient();
 
 // page.tsx에서 받아오는 유저 정보
 type EditProfileFormProps = {
+  userId: string;
   initialNickname: string;
   initialEmail: string;
 };
@@ -67,7 +69,7 @@ function getUpdateErrorMessage(code: string | undefined): string {
   return "저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
 }
 
-export default function EditProfileForm({ initialNickname, initialEmail }: EditProfileFormProps) {
+export default function EditProfileForm({ userId, initialNickname, initialEmail }: EditProfileFormProps) {
   const router = useRouter();
 
   // 기존 유저정보
@@ -170,17 +172,23 @@ export default function EditProfileForm({ initialNickname, initialEmail }: EditP
 
     setIsWithdrawing(true);
 
-    // Supabase의 delete_user 함수 실행. 지금 로그인한 계정 삭제
+    // 1. 프로필 사진 지우기 ("사용자ID/" 폴더 안의 파일 전부)
+    //    계정을 지운 뒤에는 내 폴더에 접근할 권한도 사라지므로, 계정보다 먼저 지움
+    await removeOldProfileImages(userId);
+
+    // 2. Supabase의 delete_user 함수 실행. 지금 로그인한 계정 삭제
     const { error } = await supabase.rpc("delete_user");
 
     if (error) {
       console.error(error);
+      // 사진은 이미 지웠으니, 계정에 남은 사진 주소도 비워서 깨진 이미지가 안 보이게 함(기본 이미지로)
+      await supabase.auth.updateUser({ data: { profile_image: null } });
       setIsWithdrawing(false);
       alert("탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.");
       return;
     }
 
-    // 브라우저에 남은 로그인 정보 삭제
+    // 3. 브라우저에 남은 로그인 정보 삭제
     await supabase.auth.signOut({ scope: "local" });
     clearLocalUserData();
 
