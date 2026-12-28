@@ -1,0 +1,57 @@
+/* 공통 확인 모달 스타일 */
+@reference "../../globals.css";
+
+/* 작은 화면에서도 잘리지 않도록 화면보다 16px씩 작게 두고, 내용이 길면 모달 안에서 스크롤한다. */
+.dialog {
+  @apply m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border border-chartreuse-green-86 bg-white p-6 text-grey-17 shadow-xl backdrop:bg-black/50;
+}
+
+.icon {
+  @apply mb-4 flex;
+}
+
+.defaultIcon {
+  @apply text-chartreuse-green-37;
+}
+
+.dangerIcon {
+  @apply text-red-51;
+}
+
+.title {
+  @apply break-keep text-xl font-bold [overflow-wrap:anywhere];
+}
+
+.description {
+  @apply mt-3 break-keep text-sm leading-relaxed text-grey-39 [overflow-wrap:anywhere];
+}
+
+/* 요청 실패 안내. 연한 빨강 배경 위 진한 빨강 글자(대비 4.5:1 이상) */
+.error {
+  @apply mt-4 flex items-start gap-2 break-keep rounded bg-grey-97 px-3 py-2 text-sm leading-5 text-red-42 [overflow-wrap:anywhere];
+}
+
+.errorIcon {
+  @apply mt-0.5 shrink-0;
+}
+
+/* 버튼은 최소 44px 높이. 문구가 길면 버튼 안에서 줄바꿈된다. */
+.buttons {
+  @apply mt-6 grid grid-cols-2 gap-2;
+}
+
+.cancelButton {
+  @apply min-h-11 break-keep rounded border border-chartreuse-green-37 px-3 py-2 font-semibold text-chartreuse-green-37 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chartreuse-green-37 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-[disabled=false]:hover:bg-grey-94-2;
+}
+
+.confirmButton {
+  @apply min-h-11 break-keep rounded px-3 py-2 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50;
+}
+
+.default {
+  @apply bg-chartreuse-green-37 focus-visible:outline-chartreuse-green-37 aria-[disabled=false]:hover:bg-chartreuse-green-19;
+}
+
+.danger {
+  @apply bg-red-51 focus-visible:outline-red-51 aria-[disabled=false]:hover:opacity-80;
+}
