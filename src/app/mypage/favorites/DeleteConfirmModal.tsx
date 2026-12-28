@@ -13,6 +13,8 @@ export default function DeleteConfirmModal({ productName, busy, onCancel, onConf
     const dialog = dialogRef.current;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog) return;
+    // 모달이 열린 동안 뒤 페이지 스크롤을 막는다. 스크롤바가 사라지며 화면이 옆으로 밀리지 않도록
+    // scrollbar-gutter로 자리를 유지하고, 닫을 때는 원래 있던 인라인 스타일 값을 그대로 되돌린다.
     const bodyStyle = document.body.style;
     const rootStyle = document.documentElement.style;
     const properties = ["overflow", "overflow-x", "overflow-y"] as const;
@@ -24,6 +26,7 @@ export default function DeleteConfirmModal({ productName, busy, onCancel, onConf
     if (needsGutter) rootStyle.setProperty("scrollbar-gutter", "stable");
     bodyStyle.setProperty("overflow", "hidden");
     dialog.showModal();
+    // 실수로 삭제하지 않도록 처음 포커스는 취소 버튼에 둔다. 닫힐 때는 모달을 연 버튼으로 돌려준다.
     cancelRef.current?.focus();
     return () => {
       if (dialog.open) dialog.close();

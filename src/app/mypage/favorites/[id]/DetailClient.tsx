@@ -8,7 +8,7 @@ import { LuArrowLeft, LuTrash2 } from "react-icons/lu";
 import { createClient } from "@/utils/supabase/client";
 import type { InterestProduct } from "@/types/interest";
 import { parseIngredients } from "@/utils/parser";
-import { rememberDeletedProduct } from "../DeleteToast";
+import { rememberDeletedProduct } from "../deletedProduct";
 import { formatRegistrationDate } from "../formatRegistrationDate";
 import PageLoading from "@/app/components/PageLoading";
 import DeleteConfirmModal from "../DeleteConfirmModal";
@@ -98,7 +98,7 @@ export default function DetailClient({ productId, ownerId }: DetailClientProps) 
 
       void (async () => {
         try {
-          // 서버에서 받은 제품이 아직 현재 사용자의 것인지 해당 제품만 다시 조회해 확인한다.
+          // 서버에서 확인한 제품이 아직 현재 사용자의 것인지 다시 조회하고, 화면에 쓸 제품 정보도 함께 받는다.
           const detailUrl = `/api/interest/list/detail?id=${encodeURIComponent(productId)}`;
           const response = await fetch(detailUrl, {
             cache: "no-store",

@@ -33,20 +33,3 @@ export default function DeleteToast({
     </div>
   );
 }
-const pendingKey = "sodam:favorites:deleted";
-
-export function rememberDeletedProduct(ownerId: string) {
-  try { sessionStorage.setItem(pendingKey, JSON.stringify({ ownerId, time: Date.now() })); } catch { /* Navigation still works if storage is unavailable. */ }
-}
-
-export function consumeDeletedProduct(ownerId: string | null): boolean {
-  try {
-    const raw = sessionStorage.getItem(pendingKey);
-    sessionStorage.removeItem(pendingKey);
-    if (!raw || !ownerId) return false;
-    const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== "object") return false;
-    const pending = value as { ownerId?: unknown; time?: unknown };
-    return pending.ownerId === ownerId && typeof pending.time === "number" && Date.now() - pending.time >= 0 && Date.now() - pending.time < 10000;
-  } catch { return false; }
-}
