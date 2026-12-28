@@ -28,6 +28,8 @@ export default function ProductMemos({ ownerId, productId, ingredientList }: Pro
   const [state, setState] = useState<MemoState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const request = useRef<AbortController | null>(null);
+  // 성분이 없으면 맞는 메모도 없으므로 메모 API를 부르지 않고 빈 상태를 바로 보여 준다.
+  const hasIngredients = parseIngredients(ingredientList).length > 0;
 
   // Activity가 화면을 숨기면 이전 요청과 메모를 복원 전에 정리한다.
   useLayoutEffect(() => () => {
@@ -37,6 +39,7 @@ export default function ProductMemos({ ownerId, productId, ingredientList }: Pro
 
   // 검증된 제품이 바뀌거나 재시도할 때만 메모를 조회한다.
   useEffect(() => {
+    if (!hasIngredients) return;
     const controller = new AbortController();
     request.current = controller;
 
@@ -61,9 +64,8 @@ export default function ProductMemos({ ownerId, productId, ingredientList }: Pro
         if (controller.signal.aborted) return;
         // 성분 분석 화면은 공백을 제거한 성분명으로 메모를 저장하므로 양쪽 공백을 모두 제거해 비교한다.
         const ingredients = new Set(parseIngredients(ingredientList).map((name) => name.replace(/\s/g, "")));
-        const matchingMemos = memos
-          .filter((memo) => ingredients.has(memo.ingredient_name.replace(/\s/g, "")))
-          .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+        // API가 최신순(created_at DESC, id DESC)으로 주므로 filter만 해도 최신순이 유지된다.
+        const matchingMemos = memos.filter((memo) => ingredients.has(memo.ingredient_name.replace(/\s/g, "")));
         setState({ status: "ready", memos: matchingMemos });
       } catch {
         if (!controller.signal.aborted) setState({ status: "error" });
@@ -76,7 +78,7 @@ export default function ProductMemos({ ownerId, productId, ingredientList }: Pro
       controller.abort();
       if (request.current === controller) request.current = null;
     };
-  }, [ownerId, productId, ingredientList, attempt]);
+  }, [ownerId, productId, ingredientList, hasIngredients, attempt]);
 
   function handleRetry() {
     setState({ status: "loading" });
@@ -91,7 +93,8 @@ export default function ProductMemos({ ownerId, productId, ingredientList }: Pro
           메모 전체 보기
         </Link>
       </div>
-      {state.status === "loading" && <p role="status" className="mt-3 text-sm text-grey-39">메모를 불러오고 있어요.</p>}
+      {!hasIngredients && <p className="mt-3 text-sm text-grey-39">이 제품의 성분에 남긴 메모가 없어요.</p>}
+      {hasIngredients && state.status === "loading" && <p role="status" className="mt-3 text-sm text-grey-39">메모를 불러오고 있어요.</p>}
       {state.status === "unauthorized" && <p role="alert" className="mt-3 text-sm text-grey-39">메모를 보려면 다시 로그인해 주세요.</p>}
       {state.status === "error" && (
         <div role="alert" className="mt-3 text-sm text-grey-39">

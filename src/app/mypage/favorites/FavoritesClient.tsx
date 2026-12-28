@@ -1,16 +1,17 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { LuSearch } from "react-icons/lu";
 import type { InterestProduct } from "@/types/interest";
 import { createClient } from "@/utils/supabase/client";
-import DeleteToast, { consumeDeletedProduct } from "./DeleteToast";
+import DeleteToast from "./DeleteToast";
+import { consumeDeletedProduct } from "./deletedProduct";
 import PageLoading from "@/app/components/PageLoading";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import FavoriteProductCard from "./FavoriteProductCard";
-import { buttonClass, headingId } from "./FavoritesHeader";
+import FavoritesEmpty from "./FavoritesEmpty";
+import FavoritesFilter, { type CategoryFilter } from "./FavoritesFilter";
+import { headingId } from "./FavoritesHeader";
 
 type ListState =
   | { status: "loading" }
@@ -25,9 +26,6 @@ type FavoritesClientProps = {
   ownerId: string | null;
   initialState: FavoritesInitialState;
 };
-
-const categories = ["전체", "화장품", "생활화학제품"] as const;
-type CategoryFilter = (typeof categories)[number];
 
 export default function FavoritesClient({ ownerId, initialState }: FavoritesClientProps) {
   // 목록 조회 상태
@@ -322,44 +320,10 @@ export default function FavoritesClient({ ownerId, initialState }: FavoritesClie
       {deleteError && <p role="alert" className="mb-4 text-sm text-red-51">{deleteError}</p>}
 
       {listState.status === "ready" && (products.length === 0 ? (
-        <div className="flex min-h-96 flex-col items-center justify-center rounded-lg border border-chartreuse-green-86 px-5 py-14 text-center">
-          <Image
-            src="/images/char_main_hero.png"
-            alt=""
-            aria-hidden="true"
-            width={128}
-            height={170}
-            className="mb-5 h-auto w-24 sm:w-28"
-          />
-          <h2 className="text-xl font-bold text-grey-17">아직 관심 제품이 없어요.</h2>
-          <p className="mt-2 text-grey-39">궁금한 제품의 성분을 분석하고<br />나만의 기록을 시작해 보세요.</p>
-          <Link href="/analysis" className={`${buttonClass} mt-5`}>
-            <LuSearch size={18} aria-hidden="true" />
-            성분 분석하러 가기
-          </Link>
-        </div>
+        <FavoritesEmpty />
       ) : (
         <>
-          <div role="group" aria-label="제품 분류 필터" className="mb-5 flex flex-wrap gap-2">
-            {categories.map((category) => {
-              const selected = filter === category;
-              const stateClass = selected
-                ? "border-chartreuse-green-37 bg-grey-94-2 text-chartreuse-green-37"
-                : "border-grey-53 bg-white text-grey-17";
-
-              return (
-                <button
-                  type="button"
-                  key={category}
-                  aria-pressed={selected}
-                  onClick={() => setFilter(category)}
-                  className={`min-h-11 rounded border px-4 text-sm font-semibold ${stateClass}`}
-                >
-                  {category} <span className="ml-1 text-xs">{counts[category]}</span>
-                </button>
-              );
-            })}
-          </div>
+          <FavoritesFilter filter={filter} counts={counts} onChange={setFilter} />
 
           {filtered.length === 0 ? (
             <p className="rounded-lg border border-chartreuse-green-86 p-10 text-center text-grey-39">

@@ -8,7 +8,7 @@ import { LuArrowLeft, LuTrash2 } from "react-icons/lu";
 import { createClient } from "@/utils/supabase/client";
 import type { InterestProduct } from "@/types/interest";
 import { parseIngredients } from "@/utils/parser";
-import { rememberDeletedProduct } from "../DeleteToast";
+import { rememberDeletedProduct } from "../deletedProduct";
 import { formatRegistrationDate } from "../formatRegistrationDate";
 import PageLoading from "@/app/components/PageLoading";
 import DeleteConfirmModal from "../DeleteConfirmModal";
@@ -16,7 +16,8 @@ import ProductMemos from "./ProductMemos";
 import IngredientList from "./IngredientList";
 
 interface DetailClientProps {
-  product: InterestProduct;
+  // 서버에서 존재·소유를 확인한 제품 ID. 화면에 쓸 제품 정보는 아래에서 다시 조회한다.
+  productId: string;
   ownerId: string;
 }
 
@@ -36,7 +37,7 @@ function getDeleteErrorMessage(status: number) {
   return "삭제하지 못했어요. 다시 시도해 주세요.";
 }
 
-export default function DetailClient({ product: initialProduct, ownerId }: DetailClientProps) {
+export default function DetailClient({ productId, ownerId }: DetailClientProps) {
   const router = useRouter();
 
   // 소유자·제품 검증 상태
@@ -97,8 +98,8 @@ export default function DetailClient({ product: initialProduct, ownerId }: Detai
 
       void (async () => {
         try {
-          // 서버에서 받은 제품이 아직 현재 사용자의 것인지 해당 제품만 다시 조회해 확인한다.
-          const detailUrl = `/api/interest/list/detail?id=${encodeURIComponent(initialProduct.id)}`;
+          // 서버에서 확인한 제품이 아직 현재 사용자의 것인지 다시 조회하고, 화면에 쓸 제품 정보도 함께 받는다.
+          const detailUrl = `/api/interest/list/detail?id=${encodeURIComponent(productId)}`;
           const response = await fetch(detailUrl, {
             cache: "no-store",
             signal: controller.signal,
@@ -138,7 +139,7 @@ export default function DetailClient({ product: initialProduct, ownerId }: Detai
       currentUser.current = null;
       subscription.unsubscribe();
     };
-  }, [ownerId, initialProduct.id, router, attempt]);
+  }, [ownerId, productId, router, attempt]);
 
   function openDeleteConfirmation() {
     if (currentUser.current === ownerId && !deleteRequest.current) setConfirming(true);
@@ -147,7 +148,7 @@ export default function DetailClient({ product: initialProduct, ownerId }: Detai
   async function removeProduct() {
     // 확인 모달, 중복 요청, 소유자, 검증 상태를 모두 통과해야 삭제한다.
     const isOwner = currentUser.current === ownerId && authorized;
-    const isVerifiedProduct = verified.status === "ready" && verified.product.id === initialProduct.id;
+    const isVerifiedProduct = verified.status === "ready" && verified.product.id === productId;
     if (!confirming || deleteRequest.current || !isOwner || !isVerifiedProduct) return;
 
     const controller = new AbortController();
@@ -159,7 +160,7 @@ export default function DetailClient({ product: initialProduct, ownerId }: Detai
       const response = await fetch("/api/interest/delete", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: initialProduct.id }),
+        body: JSON.stringify({ id: productId }),
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
