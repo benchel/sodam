@@ -2,7 +2,6 @@ import { cache, Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { pool } from "@/utils/db/postgre-sql";
 import { getUser } from "@/utils/supabase/getUser";
-import type { InterestProductRow } from "@/types/interest";
 import DetailClient from "./DetailClient";
 import PageLoading from "@/app/components/PageLoading";
 import { isValidInterestId } from "@/app/api/interest/common";
@@ -14,9 +13,10 @@ const detailMetadata: Metadata = {
 };
 
 // generateMetadata와 ProductDetail이 같은 요청에서 함께 호출해도 DB는 한 번만 조회한다.
+// 화면에 쓸 제품 정보는 DetailClient가 다시 조회하므로 여기서는 존재·소유 여부만 확인한다.
 const getProduct = cache(async (id: string, userId: string) => {
-  const { rows } = await pool.query<InterestProductRow>(
-    "SELECT id, category, product_name, ingredient_list, created_at FROM public.interest_product WHERE id = $1 AND user_id = $2",
+  const { rows } = await pool.query<{ id: string }>(
+    "SELECT id FROM public.interest_product WHERE id = $1 AND user_id = $2",
     [id, userId],
   );
   return rows[0] ?? null;
@@ -43,8 +43,6 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   if (!isValidInterestId(id)) notFound();
   const user = await getUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/mypage/favorites/${id}`)}`);
-  const row = await getProduct(id, user.id);
-  if (!row) notFound();
-  const product = { ...row, created_at: row.created_at.toISOString() };
-  return <DetailClient product={product} ownerId={user.id} />;
+  if (!(await getProduct(id, user.id))) notFound();
+  return <DetailClient productId={id} ownerId={user.id} />;
 }
