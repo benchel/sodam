@@ -12,6 +12,7 @@ import type { InterestProduct } from "@/types/interest";
 import { parseIngredients } from "@/utils/parser";
 import { getYYYYMMDD_dot } from "@/utils/date";
 import type { IngredientMemo } from "@/types/ingredient";
+import { PROFILE_BUCKET, PROFILE_FILE_NAME, removeOldProfileImages } from "./profileImage";
 import styles from "./page.module.css";
 
 
@@ -42,33 +43,7 @@ function countIngredients(ingredientList: string | null): number {
 
 const ALLOWED_TYPES: string[] = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-const PROFILE_BUCKET = "profile-images";
-const PROFILE_FILE_NAME = "avatar"; // 사용자마다 사진은 이 이름의 파일 하나만(새로 올리면 덮어씀)
 const supabase = createClient();
-
-/*
-버킷에서 이 사용자의 사진 정리하기
- - 사진은 "사용자ID/avatar" 하나로 저장.
- - keepFileName: 남겨 둘 파일 이름. 기본 이미지로 돌아갈 때는 전부 삭제.
- - 예전 방식(avatar-시간.확장자)으로 올린 파일이 남아 있어도 같이 정리됨.
- - 지우다 실패해도 사진 변경 자체는 이미 끝났기 때문에 기록만 남김(화면X).
-*/
-
-async function removeOldProfileImages(userId: string, keepFileName?: string): Promise<void> {
-  const { data: files, error: listError } = await supabase.storage.from(PROFILE_BUCKET).list(userId);
-  if (listError) {
-    console.warn("예전 프로필 사진 목록을 불러오지 못했어요.", listError);
-    return;
-  }
-
-  const oldFilePaths = (files ?? [])
-    .filter((file) => file.name !== keepFileName)
-    .map((file) => `${userId}/${file.name}`);
-  if (oldFilePaths.length === 0) return;
-
-  const { error: removeError } = await supabase.storage.from(PROFILE_BUCKET).remove(oldFilePaths);
-  if (removeError) console.warn("예전 프로필 사진을 지우지 못했어요.", removeError);
-}
 
 export default function MyPageContent({ user, favorites, memos }: MyPageContentProps) {
   const router = useRouter();
