@@ -8,12 +8,12 @@ import { LuCheck, LuCircle, LuLock, LuMail, LuUser, LuX } from "react-icons/lu";
 import { createClient } from "../../../utils/supabase/client";
 
 type Field = "nickname" | "email" | "password" | "confirmPassword";
-type Consent = "terms" | "privacy" | "marketing";
+type Consent = "terms" | "privacy";
 type Values = Record<Field, string>;
 type Errors = Partial<Record<Field | "consent", string>>;
 
 const INITIAL_VALUES: Values = { nickname: "", email: "", password: "", confirmPassword: "" };
-const INITIAL_CONSENTS: Record<Consent, boolean> = { terms: false, privacy: false, marketing: false };
+const INITIAL_CONSENTS: Record<Consent, boolean> = { terms: false, privacy: false };
 const INITIAL_VISIBLE = { password: false, confirmPassword: false };
 
 const fields: { name: Field; label: string; placeholder: string; icon: typeof LuUser }[] = [
@@ -26,13 +26,11 @@ const fields: { name: Field; label: string; placeholder: string; icon: typeof Lu
 const consentItems = [
   ["terms", "이용약관 동의 (필수)"],
   ["privacy", "개인정보 수집 및 이용 동의 (필수)"],
-  ["marketing", "마케팅 정보 수신 동의 (선택)"],
 ] as const;
 
 const consentLinks: Record<Consent, string> = {
-  terms: "/sign-up/terms",
+  terms: "/sign-up/terms-of-use",
   privacy: "/sign-up/privacy-consent",
-  marketing: "/sign-up/marketing-consent",
 };
 
 // 비밀번호 조건 목록. 화면 표시, 제출 검증, 스크린리더 안내가 모두 이 배열을 사용한다.
@@ -146,8 +144,13 @@ function SignUpComplete({ signedIn, nickname, headingRef }: SignUpCompleteProps)
 }
 
 // 개인정보 동의 정보 조회
-function getSnapshot() {
+function getPrivacySnapshot() {
   return sessionStorage.getItem("isPrivacyAgreed");
+}
+
+// 이용약관 동의 정보 조회
+function getTermsSnapshot() {
+  return sessionStorage.getItem("isTermsAgreed");
 }
 
 // 서버에서 사용할 초기값 반환
@@ -156,11 +159,19 @@ function getServerSnapshot() {
 }
 
 // 외부 저장소 변경 구독
-function subscribe(callback: () => void) {
+function subscribePrivacy(callback: () => void) {
   addEventListener("privacy-consent-change", callback);
 
   return () => {
     removeEventListener("privacy-consent-change", callback);
+  };
+}
+
+function subscribeTerms(callback: () => void) {
+  addEventListener("terms-consent-change", callback);
+
+  return () => {
+    removeEventListener("terms-consent-change", callback);
   };
 }
 
@@ -169,8 +180,14 @@ export default function SignUpForm() {
   const [consents, setConsents] = useState<Record<Consent, boolean>>(INITIAL_CONSENTS);
   // 외부 저장소의 개인정보 동의 정보 조회
   const isPrivacyAgreed = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
+    subscribePrivacy,
+    getPrivacySnapshot,
+    getServerSnapshot
+  );
+  // 외부 저장소의 이용약관 동의 정보 조회
+  const isTermsAgreed = useSyncExternalStore(
+    subscribeTerms,
+    getTermsSnapshot,
     getServerSnapshot
   );
   
@@ -257,14 +274,15 @@ export default function SignUpForm() {
     setErrors((current) => validated ? { ...current, consent: validate(values, nextConsents).consent } : current);
   }
 
-  // 개인정보 동의 상태 복원
-  if(isPrivacyAgreed === "true" && !consents.privacy) {
-    const nextConsents = {
+  // 약관 페이지에서 동의한 상태 복원. 두 약관을 한 번에 반영해 서로 덮어쓰지 않게 한다.
+  const restoreTerms = isTermsAgreed === "true" && !consents.terms;
+  const restorePrivacy = isPrivacyAgreed === "true" && !consents.privacy;
+  if(restoreTerms || restorePrivacy) {
+    updateConsents({
       ...consents,
-      privacy: true
-    };
-
-    updateConsents(nextConsents);
+      terms: consents.terms || restoreTerms,
+      privacy: consents.privacy || restorePrivacy,
+    });
   }
 
   // 동의 상태 반영 후 , 임기 데이터 삭제
@@ -277,6 +295,16 @@ export default function SignUpForm() {
     const event = new Event("privacy-consent-change");
     dispatchEvent(event);
   },[isPrivacyAgreed, consents.privacy])
+
+  useEffect(()=>{
+    if(isTermsAgreed !== "true" || !consents.terms){
+      return
+    }
+    sessionStorage.removeItem("isTermsAgreed");
+
+    const event = new Event("terms-consent-change");
+    dispatchEvent(event);
+  },[isTermsAgreed, consents.terms])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -322,7 +350,7 @@ export default function SignUpForm() {
     }
   }
 
-  const allChecked = consents.terms && consents.privacy && consents.marketing;
+  const allChecked = consents.terms && consents.privacy;
   const confirmationMatches = !!values.confirmPassword && values.password === values.confirmPassword;
   // 확인란 메시지: 비어 있으면 제출 후에만 "한 번 더 입력", 값이 있으면 blur·길이 도달·제출 이후에만 불일치를 보여 준다.
   const confirmationError = !values.confirmPassword
@@ -426,13 +454,12 @@ export default function SignUpForm() {
             type="checkbox"
             className="size-4 accent-chartreuse-green-37"
             checked={allChecked}
-            onChange={(event) => updateConsents({ terms: event.target.checked, privacy: event.target.checked, marketing: event.target.checked })}
+            onChange={(event) => updateConsents({ terms: event.target.checked, privacy: event.target.checked })}
           />
           전체 동의하기
         </label>
         <hr className="border-chartreuse-green-85" />
         {consentItems.map(([name, label]) => {
-          const required = name !== "marketing";
           return (
             <div key={name} className="flex items-center justify-between gap-2">
               <label className="flex items-center gap-2 text-xs text-grey-17">
@@ -442,9 +469,9 @@ export default function SignUpForm() {
                   type="checkbox"
                   className="size-4 shrink-0 accent-chartreuse-green-37"
                   checked={consents[name]}
-                  required={required}
-                  aria-invalid={required && !!errors.consent && !consents[name]}
-                  aria-describedby={errors.consent && required ? "consent-error" : undefined}
+                  required
+                  aria-invalid={!!errors.consent && !consents[name]}
+                  aria-describedby={errors.consent ? "consent-error" : undefined}
                   onChange={(event) =>
                     updateConsents({ ...consents, [name]: event.target.checked })
                   }
@@ -463,8 +490,7 @@ export default function SignUpForm() {
             </div>
           );
         })}
-        <p className="text-xs text-grey-39">약관 상세 문서는 준비 중입니다.</p>
-        <div className="min-h-4 text-xs">{errors.consent && <p id="consent-error" className="text-red-51">{errors.consent}</p>}</div>
+        {errors.consent && <p id="consent-error" className="text-xs text-red-51">{errors.consent}</p>}
       </fieldset>
       <button
         className="w-full rounded-md bg-chartreuse-green-37 py-3 text-base font-semibold text-white hover:bg-chartreuse-green-19 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
