@@ -16,6 +16,12 @@ function ConsentActions() {
     }
     sessionStorage.setItem("isPrivacyAgreed","true");
 
+    const event = new Event("privacy-consent-change");
+
+    dispatchEvent(event);
+    
+    setIsAgreed(false);
+
     router.push("/sign-up");
   }
 
