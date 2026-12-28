@@ -27,6 +27,7 @@ const icons = {
   info: LuInfo,
 };
 
+// 화면 표시만 담당한다. 페이지에서는 직접 렌더링하지 말고 ToastProvider의 useToast()로 호출한다.
 export default function Toast({ toast, onClose }: ToastProps) {
   // 새 알림이 올 때마다 번호를 올려 key로 쓴다. 같은 문구가 반복돼도 요소가 새로 그려져
   // 등장 애니메이션이 다시 실행되고, 스크린리더도 새 알림으로 읽는다.
