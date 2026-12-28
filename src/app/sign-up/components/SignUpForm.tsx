@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type RefObject } from "react";
 import Link from "next/link";
 import type { AuthError } from "@supabase/supabase-js";
 import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
@@ -145,9 +145,35 @@ function SignUpComplete({ signedIn, nickname, headingRef }: SignUpCompleteProps)
   );
 }
 
+// 개인정보 동의 정보 조회
+function getSnapshot() {
+  return sessionStorage.getItem("isPrivacyAgreed");
+}
+
+// 서버에서 사용할 초기값 반환
+function getServerSnapshot() {
+  return null;
+}
+
+// 외부 저장소 변경 구독
+function subscribe(callback: () => void) {
+  addEventListener("privacy-consent-change", callback);
+
+  return () => {
+    removeEventListener("privacy-consent-change", callback);
+  };
+}
+
 export default function SignUpForm() {
   const [values, setValues] = useState<Values>(INITIAL_VALUES);
   const [consents, setConsents] = useState<Record<Consent, boolean>>(INITIAL_CONSENTS);
+  // 외부 저장소의 개인정보 동의 정보 조회
+  const isPrivacyAgreed = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot
+  );
+  
   const [visible, setVisible] = useState(INITIAL_VISIBLE);
   const [errors, setErrors] = useState<Errors>({});
   const [validated, setValidated] = useState(false);
@@ -230,6 +256,27 @@ export default function SignUpForm() {
     setConsents(nextConsents);
     setErrors((current) => validated ? { ...current, consent: validate(values, nextConsents).consent } : current);
   }
+
+  // 개인정보 동의 상태 복원
+  if(isPrivacyAgreed === "true" && !consents.privacy) {
+    const nextConsents = {
+      ...consents,
+      privacy: true
+    };
+
+    updateConsents(nextConsents);
+  }
+
+  // 동의 상태 반영 후 , 임기 데이터 삭제
+  useEffect(()=>{
+    if(isPrivacyAgreed !== "true" || !consents.privacy){
+      return
+    }
+    sessionStorage.removeItem("isPrivacyAgreed");
+
+    const event = new Event("privacy-consent-change");
+    dispatchEvent(event);
+  },[isPrivacyAgreed, consents.privacy])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
