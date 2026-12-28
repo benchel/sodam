@@ -76,7 +76,8 @@ async function searchCosmeticsInDB(keyword:string) {
 	, ci.cas_no 
 	, ci.ingr_definition 
     from cosmetic_ingredient ci 
-    where ci.ingr_kr_name = $1  
+    where ci.ingr_definition <> ''
+    and ci.ingr_kr_name = $1  
     or ci.ingr_en_name = $1  
       `, [keyword]
     );
