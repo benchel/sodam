@@ -172,9 +172,16 @@ export default function EditProfileForm({ userId, initialNickname, initialEmail 
 
     setIsWithdrawing(true);
 
-    // 1. 프로필 사진 지우기 ("사용자ID/" 폴더 안의 파일 전부)
+    // 1. 프로필 사진 지우기("사용자ID/" 폴더 안의 파일 전부)
     //    계정을 지운 뒤에는 내 폴더에 접근할 권한도 사라지므로, 계정보다 먼저 지움
-    await removeOldProfileImages(userId);
+    const isImageRemoved = await removeOldProfileImages(userId);
+
+    // 사진을 못 지웠으면 탈퇴를 멈춤
+    if (!isImageRemoved) {
+      setIsWithdrawing(false);
+      alert("탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
 
     // 2. Supabase의 delete_user 함수 실행. 지금 로그인한 계정 삭제
     const { error } = await supabase.rpc("delete_user");
