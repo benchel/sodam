@@ -1,19 +1,19 @@
 import { CosmeticsChemicalIngr } from "@/types/chemical"
 
 interface Props {
-    mfds : CosmeticsChemicalIngr['MFDS'];
     db : CosmeticsChemicalIngr['DB'] | null;
     kcia : CosmeticsChemicalIngr['KCIA'];
 }
 
-export default function CosmeticsChemIngrInfo({mfds, db, kcia}:Props) {
+export default function CosmeticsChemIngrInfo({db, kcia}:Props) {
 
-    // 성분명은 식약처(MFDS) > DB > KCIA 순으로 사용
-    const krName = mfds?.INGR_KOR_NAME ?? db?.ingr_kr_name ?? kcia?.성분명;
-    const enName = mfds?.INGR_ENG_NAME ?? db?.ingr_en_name;
+    // 성분명은 DB > KCIA 순으로 사용
+    const krName = db?.ingr_kr_name ?? kcia?.성분명;
+    const enName = db?.ingr_en_name ?? kcia?.영문명;
     // DB 값을 우선 사용하고, 없으면 KCIA 값을 사용
     const purpose = db?.ingr_purpose ?? kcia?.배합목적;
     const definition = db?.ingr_definition ?? kcia?.["기원 및 정의"];
+    const source = db?.source_url ?? kcia?.URL;
 
     return (
             <div className="flex flex-col gap-[16]">
@@ -36,7 +36,7 @@ export default function CosmeticsChemIngrInfo({mfds, db, kcia}:Props) {
                     </div>
                     <div className="flex flex-row border-t py-[14] border-chartreuse-green-89">
                         <span className="flex-1">데이터 출처</span>
-                        <span className="flex-3">대한화장품협회(KCIA) 성분사전</span>
+                        <span className="flex-3">대한화장품협회(KCIA) 성분사전 <a href={source} target="_blank" aria-label="출처 바로가기" className="font-bold underline">바로가기</a></span>
                     </div>                                
                 </div>
             </div>
