@@ -11,7 +11,8 @@ import Summary from "./Summary";
 import { InterestProduct } from "@/types/interest";
 import { parseFullIngr } from "@/utils/parser";
 import { addItem, removeItem } from "@/utils/session/controller";
-
+import { INGREDIENTS_MAX_LENGTH, isWithinLength, PRODUCT_NAME_MAX_LENGTH } from "@/utils/validation/limit";
+import { useToast } from "@/app/components/ToastProvider";
 
 interface Props {
     user : User | null; // 로그인한 사용자
@@ -19,6 +20,9 @@ interface Props {
 }
 
 export default function Contents({user, intPrd}:Props) {
+
+    // 입력 안내 알림 (공통 Toast)
+    const toast = useToast();
 
     // 검색 폼 데이터는 비제어 컴포넌트로 처리 
     const prdNameRef = useRef<HTMLInputElement>(null);
@@ -45,7 +49,7 @@ export default function Contents({user, intPrd}:Props) {
         if(!prdNameRef.current) return;
 
         if(!prdNameRef.current.value) {
-            alert('제품명을 입력해주세요!');
+            toast.error('제품명을 입력해주세요!');
             prdNameRef.current.focus();
             return;
         }
@@ -53,7 +57,22 @@ export default function Contents({user, intPrd}:Props) {
         if(!prdFullIngrRef.current) return;
 
         if(!prdFullIngrRef.current.value) {
-            alert('전성분을 입력해주세요!');
+            toast.error('전성분을 입력해주세요!');
+            prdFullIngrRef.current.focus();
+            return;
+        }
+
+        // 글자 수 검사: 직접 입력·붙여넣기·OCR·예시 값이 모두 여기를 거친다. 값은 자르지 않고 안내만 한다.
+        // 서버(관심제품 등록)와 같은 기준: 제품명은 trim 후, 전성분은 공백 포함 원문으로 센다.
+        // 등록 때 보내는 성분 목록은 원문보다 길어지지 않아, 서버의 글자 수 검사 기준과 어긋나지 않는다.
+        if(!isWithinLength(prdNameRef.current.value.trim(), PRODUCT_NAME_MAX_LENGTH)) {
+            toast.error(`제품명은 ${PRODUCT_NAME_MAX_LENGTH}자 이하로 입력해주세요!`);
+            prdNameRef.current.focus();
+            return;
+        }
+
+        if(!isWithinLength(prdFullIngrRef.current.value, INGREDIENTS_MAX_LENGTH)) {
+            toast.error(`전성분은 ${INGREDIENTS_MAX_LENGTH.toLocaleString('ko-KR')}자 이하로 입력해주세요!`);
             prdFullIngrRef.current.focus();
             return;
         }
