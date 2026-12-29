@@ -7,12 +7,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
 import { LuLock, LuMail } from "react-icons/lu";
 import { isValidEmail } from "../utils/validation";
+import { useToast } from "@/app/components/ToastProvider";
 
 
 
 function LoginForm() {
 
   const searchParams = useSearchParams();
+  const toast = useToast();
 
   const emailRef = useRef<HTMLInputElement>(null);
   const pwdRef = useRef<HTMLInputElement>(null);
@@ -50,7 +52,7 @@ function LoginForm() {
         if(!emailRef.current) throw new Error('이메일 저장 에러, 참조하고 있는 이메일 태그를 찾지 못하였습니다.');
 
         if(!emailRef.current.value) {
-          alert('이메일을 입력해주세요.');
+          toast.info('이메일을 입력해주세요.');
           emailRef.current.focus();
           setRememberEmail(false);
           return;
@@ -84,13 +86,13 @@ function LoginForm() {
     const { message, status } = isValidEmail(emailValue);
 
     if(!status) {
-      alert(message); 
+      toast.error(message); 
       emailRef.current.focus(); 
       return;
     }
 
     if(!pwdValue) {
-      alert('비밀번호를 입력해주세요.'); 
+      toast.error('비밀번호를 입력해주세요.'); 
       pwdRef.current.focus(); 
       return;      
     }
@@ -100,11 +102,11 @@ function LoginForm() {
     const result = await login(emailValue, pwdValue, searchParams.get('next'));
 
     if (result?.error === 'rate_limit') {
-      alert('로그인 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.');
+      toast.error('로그인 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.');
     } else if (result?.error === 'invalid_credentials') {
-      alert('이메일 또는 비밀번호를 다시 확인해 주세요.');
+      toast.error('이메일 또는 비밀번호를 다시 확인해 주세요.');
     } else if (result?.error) {
-      alert('로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+      toast.error('로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.');
     }
   }
 
