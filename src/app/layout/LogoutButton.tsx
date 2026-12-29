@@ -4,12 +4,14 @@ import { clearLocalUserData } from "@/utils/auth/clear";
 import { createClient } from "@/utils/supabase/client";
 import { useRouter } from "next/navigation";
 import { LuLogOut } from "react-icons/lu"
+import { useToast } from "../components/ToastProvider";
 
 
 
 function LogoutButton() {
   const router = useRouter();
   const supabase = createClient();
+  const toast = useToast();
 
   const handleLogout = async(e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -19,14 +21,15 @@ function LogoutButton() {
 
       if(error){
         console.log(error);
+        toast.error("로그아웃 중 문제가 발생했습니다. 다시 시도해 주세요.")
       }else{
-        alert('로그아웃 성공');
-        clearLocalUserData();        
+        clearLocalUserData(); 
+        toast.success("로그아웃했어요.");
         router.refresh();
       }
     } catch (error) {
       console.error(error);
-      alert("로그아웃 중 문제가 발생했습니다. 다시 시도해 주세요.");
+      toast.error("로그아웃 중 문제가 발생했습니다. 다시 시도해 주세요.");
     }
 
   }
