@@ -41,6 +41,8 @@ export default function Contents({user, intPrd}:Props) {
     );
     // 분석 결과 on/off  
     const [analysed, setAnalysed] = useState(intPrd !== null);
+    // 입력 글자 수 (제품명은 trim 후, 전성분은 원문 기준)
+    const [lengths, setLengths] = useState({name : 0, ingr : 0});
 
     // 분석하기
     function handleAnalyze(e:React.SubmitEvent) {
@@ -107,11 +109,26 @@ export default function Contents({user, intPrd}:Props) {
         removeItem('product');
     }
 
+    // 글자 수 갱신 (비제어 입력이라 값을 바꾼 곳에서 직접 호출)
+    function updateLengths() {
+        setLengths({
+            name : Array.from(prdNameRef.current?.value.trim() ?? '').length,
+            ingr : Array.from(prdFullIngrRef.current?.value ?? '').length
+        });
+    }
+
+    // 입력값 변경
+    function handleInputChange() {
+        clearResult();
+        updateLengths();
+    }
+
     // 입력지우기
     function handleReset() {
         if (prdNameRef.current) prdNameRef.current.value = '';
         if (prdFullIngrRef.current) prdFullIngrRef.current.value = '';
         clearResult();
+        updateLengths();
         removeItem('product'); // 새로고침 후처럼 결과가 없어도 세션은 비움
     }
 
@@ -126,6 +143,7 @@ export default function Contents({user, intPrd}:Props) {
 
         if (prdNameRef.current) prdNameRef.current.value = name;
         if (prdFullIngrRef.current) prdFullIngrRef.current.value = ingredients;
+        updateLengths();
         addItem('product', { name, ingredients });
         addItem('productOwner', user.id);
     }, [intPrd, user]);
@@ -138,7 +156,8 @@ export default function Contents({user, intPrd}:Props) {
                     <AnalysisForm
                         prdNameRef={prdNameRef} prdFullIngrRef={prdFullIngrRef} prdCat={prdCat} fileRef={fileRef} 
                         handleSearch={handleAnalyze} handleCategory={handleCategory}
-                        handleReset={handleReset} onInputChange={clearResult}
+                        handleReset={handleReset} onInputChange={handleInputChange}
+                        nameLength={lengths.name} ingrLength={lengths.ingr}
                     />
                     {analysed && 
                     <AnalysisResult prdCat={prdCat} prdName={prdName} user={user} ingrList={ingrList}/>}
