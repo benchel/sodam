@@ -19,7 +19,6 @@ interface Props {
 // 화장품 성분 조회 API 응답 (keyword가 비면 [] 응답이라 data는 optional)
 type CosmeticsResponse = {
     data?: {
-        mfds: CosmeticsChemicalIngr['MFDS'];
         db: CosmeticsChemicalIngr['DB'] | null;
         kcia: CosmeticsChemicalIngr['KCIA'];
     };
@@ -45,8 +44,7 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
     const loading = active.status === 'loading';
     // 에러 메세지
     const error = active.status === 'error' ? active.message : '';
-    // 화장품(MFDS : 식품의약품안전처, DB : 수집해 둔 성분 정보, KCIA : 대한화장품협회_성분)
-    const MFDS = cosmetics.state.status === 'done' ? cosmetics.state.data.data?.mfds ?? null : null;
+    // 화장품(DB : 수집해 둔 성분 정보, KCIA : 대한화장품협회_성분)
     const DB = cosmetics.state.status === 'done' ? cosmetics.state.data.data?.db ?? null : null;
     const KCIA = cosmetics.state.status === 'done' ? cosmetics.state.data.data?.kcia ?? null : null;
     // 생활화학제품
@@ -63,6 +61,10 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
     // 성분 검색
     async function handleIngredient(val: string) {
         const keyword = val.replaceAll(' ', '');
+
+        // 이미 조회 중이거나 조회된 성분이면 API를 다시 호출하지 않음 (에러일 때는 재시도 허용)
+        if (keyword === selectedIngr && (active.status === 'loading' || active.status === 'done')) return;
+        
         const q = encodeURIComponent(keyword);
 
         setSelectedIngr(keyword);
@@ -71,7 +73,7 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
         switch (prdCat) {
             case '화장품':
                 cosmetics.run(`/api/chemicals/cosmetics?keyword=${q}`,
-                    (d) => !d.data?.mfds && !d.data?.db && !d.data?.kcia,
+                    (d) => !d.data?.db && !d.data?.kcia,
                     `${keyword}에 대한 데이터를 찾지 못했습니다.`);
                 break;
             case '생활화학제품': {
@@ -191,7 +193,7 @@ export default function AnalysisResult({prdCat, prdName, ingrList, user}:Props) 
                 <>
                 {error && <div role="alert" className="text-red-500">{error}</div>}
 
-                {(MFDS || DB || KCIA) && <CosmeticsChemIngrInfo mfds={MFDS} db={DB} kcia={KCIA}/>}
+                {(DB || KCIA) && <CosmeticsChemIngrInfo db={DB} kcia={KCIA}/>}
 
                 {containsKeyword &&
                 <button type="button" onClick={() => searchContains(containsKeyword)}

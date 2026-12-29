@@ -1,0 +1,147 @@
+/* 이용약관 동의 화면 스타일 */
+@reference "../../globals.css";
+
+/* ===== 페이지 ===== */
+/* 배경은 화면 전체에 깔고, 콘텐츠는 최대 960px 너비로 가운데 정렬 */
+.container {
+  @apply w-full flex-1 bg-white px-4 py-10 text-grey-17 break-keep sm:px-[max(24px,calc((100%-960px)/2))] md:py-16;
+  overflow-wrap: anywhere; /* 이메일처럼 긴 문자열이 화면을 넘지 않도록 */
+}
+
+.title {
+  @apply mb-8 text-2xl font-bold leading-snug md:mb-10 md:text-4xl;
+}
+
+.required {
+  @apply text-red-42;
+}
+
+/* ===== 레이아웃: 모바일 1열 → 태블릿·PC 2열 ===== */
+.layout {
+  @apply grid grid-cols-1 items-start gap-8 md:grid-cols-[200px_minmax(0,1fr)] lg:gap-16;
+}
+
+/* ===== 왼쪽 목차 ===== */
+/* 공통 헤더는 스크롤 시 함께 올라가므로 화면 상단 여백만 확보 */
+.sidebar {
+  @apply border-t-2 border-t-chartreuse-green-37 pt-2 md:sticky md:top-6;
+}
+
+.toc {
+  @apply flex flex-col;
+}
+
+.toc a {
+  @apply flex min-h-11 items-center py-2 text-sm leading-normal text-chartreuse-green-37 transition-colors;
+}
+
+.toc a:hover {
+  @apply text-chartreuse-green-19 underline underline-offset-4;
+}
+
+.toc a:focus-visible {
+  @apply outline-2 outline-chartreuse-green-37;
+}
+
+/* ===== 약관 본문 ===== */
+.content {
+  @apply min-w-0 text-14 leading-6 text-grey-35;
+}
+
+.content h2 {
+  @apply mb-2 text-15 font-bold leading-normal text-grey-17;
+}
+
+.content ol {
+  @apply list-decimal space-y-1.5 pl-5;
+}
+
+.content ul {
+  @apply mt-1 list-[circle] space-y-1 pl-4.5;
+}
+
+.content p + ol {
+  @apply mt-2;
+}
+
+.content strong {
+  @apply font-bold text-grey-17;
+}
+
+.content .email {
+  @apply font-semibold text-chartreuse-green-26;
+}
+
+/* 목차로 이동했을 때 제목이 화면 상단에 붙지 않도록 여백 확보 */
+.section,
+.warning,
+.addendum {
+  @apply mt-7 scroll-mt-6;
+}
+
+.section:first-child {
+  @apply mt-0;
+}
+
+/* ===== 강조 조항 ===== */
+.warning {
+  @apply rounded-md border border-olive-78 bg-grey-94-4 px-4 py-5;
+}
+
+/* ===== 부칙 ===== */
+.addendum {
+  @apply border-t border-chartreuse-green-86 pt-6;
+}
+
+/* ===== 하단 동의 영역 ===== */
+.consentBox {
+  @apply mt-10 rounded-md bg-grey-95 p-5 md:p-6;
+}
+
+.checkboxLabel {
+  @apply flex min-h-11 cursor-pointer -mt-2.5 items-center gap-2.5 text-15 font-semibold leading-relaxed text-grey-17;
+}
+
+.checkboxLabel input {
+  @apply size-5 shrink-0 cursor-pointer accent-chartreuse-green-37;
+}
+
+.checkboxLabel input:focus-visible {
+  @apply outline-2 outline-offset-2 outline-chartreuse-green-37;
+}
+
+/* ===== 버튼 ===== */
+.buttonGroup {
+  @apply mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,11fr)_minmax(0,20fr)];
+}
+
+.backButton,
+.agreeButton {
+  @apply flex h-12 w-full cursor-pointer items-center justify-center rounded-md border px-4 text-15 font-semibold transition-colors;
+}
+
+.backButton {
+  @apply border-chartreuse-green-37 bg-white text-chartreuse-green-37;
+}
+
+.backButton:hover:enabled {
+  @apply bg-chartreuse-green-85 text-chartreuse-green-19;
+}
+
+.agreeButton {
+  @apply border-chartreuse-green-37 bg-chartreuse-green-37 text-white;
+}
+
+.agreeButton:hover:enabled {
+  @apply border-chartreuse-green-19 bg-chartreuse-green-19;
+}
+
+.backButton:focus-visible,
+.agreeButton:focus-visible {
+  @apply outline-2 outline-offset-2 outline-chartreuse-green-37;
+}
+
+.backButton:disabled,
+.agreeButton:disabled {
+  @apply cursor-not-allowed border-chartreuse-green-86 bg-chartreuse-green-86 text-grey-43;
+}
