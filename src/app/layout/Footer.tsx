@@ -28,7 +28,7 @@ function Footer() {
           </h2>
 
           <p className="leading-5">
-            식품의약품안전처 화장품 원료성분정보
+            대한화장품협회(KCIA) 성분사전
             <br />
             화학물질정보시스템(NCIS)
           </p>

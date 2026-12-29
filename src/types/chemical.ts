@@ -39,13 +39,6 @@ export type ConsumerChemicalIngr = {
 
 // 화장품 성분(Cosmetics Chemical Ingredient)
 export type CosmeticsChemicalIngr = {
-  MFDS : { // 식품의약품안전처_화장품 원료성분정보
-    CAS_NO: string,
-    INGR_KOR_NAME: string | null;
-    INGR_ENG_NAME: string | null;
-    ORIGIN_MAJOR_KOR_NAME: string | null;
-    INGR_SYNONYM: string | null;
-  } | null,
   DB : { // PostgreSQL 
     ingr_code :  string | null;
     ingr_kr_name : string | null; 
@@ -55,11 +48,14 @@ export type CosmeticsChemicalIngr = {
     structural_formula : string | null;
     rational_formula : string | null;
     cas_no : string | null;
+    source_url : string | null;
   },
   KCIA : { // 대한화장품협회_성분 사전
+    'URL' : string,
     '성분코드' : string,
     '성분명' : string,
     '구명칭' : string,
+    '영문명' : string,
     'CAS No' : string,
     'EC No' : string,
     '기원 및 정의' : string,

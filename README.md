@@ -58,8 +58,6 @@ npm run dev   # http://localhost:3000
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
 | `DATABASE_URL` | PostgreSQL 연결 문자열 |
-| `COSMETICS_INGREDIENT_URL` | 화장품 원료성분정보 API 엔드포인트 |
-| `COSMETICS_INGREDIENT_KEY` | 공공데이터포털 서비스 키 |
 
 ### 스크립트
 
@@ -198,7 +196,7 @@ sudo systemctl restart sodam
 |---|---|---|---|
 | GET | `/api/chemicals/consumer?keyword=` | 생활화학제품 성분 검색 (이름 일치) | |
 | GET | `/api/chemicals/consumer/contains?keyword=` | 생활화학제품 성분 검색 (이름 포함, 최대 20건) | |
-| GET | `/api/chemicals/cosmetics?keyword=` | 화장품 성분 검색 (식약처 + 대한화장품협회) | |
+| GET | `/api/chemicals/cosmetics?keyword=` | 화장품 성분 검색 (수집 DB + 대한화장품협회) | |
 | GET | `/api/interest/list` | 관심제품 목록 조회 | 필요 |
 | GET | `/api/interest/list/detail?id=` | 관심제품 단건 조회 | 필요 |
 | POST | `/api/interest/regist` | 관심제품 등록 | 필요 |
@@ -218,7 +216,7 @@ sudo systemctl restart sodam
 | 401 | 로그인 필요 |
 | 404 | 대상 없음 (다른 사용자의 데이터 포함) |
 | 500 | 서버/DB 오류 |
-| 502 | 외부 API(식약처) 조회 실패 |
+| 502 | 외부 사이트(대한화장품협회) 조회 실패 |
 
 ### 성분 검색
 
@@ -248,15 +246,15 @@ sudo systemctl restart sodam
 ```
 
 #### `GET /api/chemicals/cosmetics?keyword=글리세린`
-식약처 화장품 원료성분정보(공공데이터포털)와 대한화장품협회 성분사전을 동시에 조회합니다.
-식약처 조회가 실패하면 `502`를, 대한화장품협회 조회만 실패하면 `kcia: null`로 응답합니다.
+수집해 둔 성분 DB를 먼저 조회하고, 없으면 대한화장품협회 성분사전에서 조회합니다. `db`와 `kcia` 중 하나만 채워지며, 검색 결과가 없으면 둘 다 `null`입니다.
+DB에 결과가 없고 대한화장품협회 조회도 실패하면 `502`로 응답합니다.
 
 ```jsonc
 // response 200
 {
   "data": {
-    "mfds": { "CAS_NO": "...", "INGR_KOR_NAME": "...", "INGR_ENG_NAME": "...", "ORIGIN_MAJOR_KOR_NAME": "...", "INGR_SYNONYM": "..." },
-    "kcia": { "성분코드": "...", "성분명": "...", "구명칭": "...", "CAS No": "...", "EC No": "...", "기원 및 정의": "...", "분자구조식": "...", "시성식": "...", "배합목적": "..." }
+    "db": null,                              // DB에 있으면 { "ingr_code": "...", "ingr_kr_name": "...", "source_url": "...", ... }
+    "kcia": { "URL": "...", "성분코드": "...", "성분명": "...", "구명칭": "...", "영문명": "...", "CAS No": "...", "EC No": "...", "기원 및 정의": "...", "분자구조식": "...", "시성식": "...", "배합목적": "..." }
   }
 }
 ```
@@ -323,7 +321,7 @@ sudo systemctl restart sodam
 
 ## 데이터 출처
 
-- 화장품 원료성분: 식품의약품안전처 화장품 원료성분정보 (공공데이터포털)
+- 화장품 원료성분: 대한화장품협회(KCIA) 성분사전
 - 생활화학제품 원료: 화학물질정보시스템(NCIS) 검토 중
 
 ## 협업 규칙
