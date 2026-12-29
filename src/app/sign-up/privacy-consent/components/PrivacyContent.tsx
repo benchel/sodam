@@ -17,6 +17,9 @@ function PrivacyContent() {
               필수: <strong>이메일 주소, 닉네임</strong>
             </li>
             <li>
+              선택: <strong>프로필 이미지</strong> (사진에 촬영 위치 정보(GPS)가 포함될 수 있음)
+            </li>
+            <li>
               주민등록번호, 계좌번호, 카드번호 같은 민감정보와 고유식별정보는 수집하지 않습니다.
             </li>
           </ul>
@@ -67,9 +70,6 @@ function PrivacyContent() {
             <strong>별도의 금전적 보상을 하지 않습니다.</strong>
           </li>
           <li>
-            유출이 확인되면 등록된 이메일로 바로 알려드립니다.
-          </li>
-          <li>
             다른 사이트에서 쓰는 비밀번호는 사용하지 마시고, 서비스 안에서 민감한 개인정보를 입력하지 마세요.
           </li>
         </ul>
@@ -87,9 +87,26 @@ function PrivacyContent() {
         </ul>
       </section>
 
-      {/* 문의처 */}
+      {/* 프로필 이미지와 위치 정보 */}
       <section id="section7" className={styles.section}>
-        <h2>7. 문의처</h2>
+        <h2>7. 프로필 이미지와 위치 정보</h2>
+        <ul>
+          <li>
+            이용자가 올린 프로필 이미지에는 촬영 위치 정보(GPS)가 들어 있을 수 있으며, 이 정보는 이미지와 함께 저장됩니다.
+          </li>
+          <li>
+            프로필 이미지는 공개 주소로 제공되므로, 이미지에 담긴 위치 정보가 다른 사람에게 노출될 수 있습니다.
+          </li>
+          <li>
+            이용자가 위치 정보를 지우지 않고 올려서 생긴 피해에 대해 운영진은{" "}
+            <strong>별도의 보상을 하지 않습니다.</strong>
+          </li>
+        </ul>
+      </section>
+
+      {/* 문의처 */}
+      <section id="section8" className={styles.section}>
+        <h2>8. 문의처</h2>
         <ul>
           <li>
             개인정보 관련 문의:{" "}
