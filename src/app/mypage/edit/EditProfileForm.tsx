@@ -8,6 +8,7 @@ import { FiArrowLeft, FiCheck, FiUser, FiMail, FiLock } from "react-icons/fi";
 import { createClient } from "@/utils/supabase/client";
 import { clearLocalUserData } from "@/utils/auth/clear";
 import { removeOldProfileImages } from "../profileImage";
+import { isPasswordVerified } from "../verify/actions";
 import styles from "./page.module.css";
 
 
@@ -122,6 +123,20 @@ export default function EditProfileForm({ userId, initialNickname, initialEmail 
   // 비밀번호 확인 칸은 입력할 때 or 저장을 눌렀을 때만 오류 표시
   const showPasswordConfirmError = isSubmitted || newPasswordConfirm ? passwordConfirmError : "";
 
+  /*
+  저장·탈퇴 직전에 비밀번호 확인 후 5분이 안 지났는지 서버에 다시 물어보기.
+  5분이 지났으면 안내 후 비밀번호 확인 페이지로 보내고 false 반환.
+  */
+
+  const checkStillVerified = async (): Promise<boolean> => {
+    if (await isPasswordVerified()) return true;
+
+    alert("비밀번호를 확인한 지 5분이 지났어요.\n안전을 위해 비밀번호를 다시 확인해 주세요.");
+    clearPasswordFields(); // 입력한 새 비밀번호는 남기지 않음
+    router.replace("/mypage/verify"); // 뒤로가기로 이 화면에 돌아오지 않게 함
+    return false;
+  };
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitted(true);
@@ -136,6 +151,13 @@ export default function EditProfileForm({ userId, initialNickname, initialEmail 
     if (isPasswordChanged) changes.password = newPassword;
 
     setIsSaving(true);
+
+    // 비밀번호 확인 5분이 지났으면 저장하지 않음
+    if (!(await checkStillVerified())) {
+      setIsSaving(false);
+      return;
+    }
+
     const { error } = await supabase.auth.updateUser(changes);
     setIsSaving(false);
 
@@ -171,6 +193,12 @@ export default function EditProfileForm({ userId, initialNickname, initialEmail 
     if (!isConfirmed) return;
 
     setIsWithdrawing(true);
+
+    // 0. 비밀번호 확인 5분이 지났으면 탈퇴하지 않음
+    if (!(await checkStillVerified())) {
+      setIsWithdrawing(false);
+      return;
+    }
 
     // 1. 프로필 사진 지우기("사용자ID/" 폴더 안의 파일 전부)
     //    계정을 지운 뒤에는 내 폴더에 접근할 권한도 사라지므로, 계정보다 먼저 지움

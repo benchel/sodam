@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { GUEST_ONLY_PATHS, PROTECTED_PATHS } from '../auth/path';
+import { hasRecoveryAmr } from './hasRecoveryAmr';
 
 const matches = (pathname: string, paths: string[]) =>
   paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -28,7 +29,9 @@ export async function updateSession(request: NextRequest) {
   );
 
   const { data } = await supabase.auth.getClaims();
-  const isLoggedIn = !!data?.claims;
+  // 비밀번호 재설정 메일 링크로 들어온 임시 로그인(recovery)은 "로그인"으로 치지 않음
+  // -> 새 비밀번호를 설정하지 않고 주소창에 /mypage 등을 입력해도 로그인 페이지로 보냄
+  const isLoggedIn = !!data?.claims && !hasRecoveryAmr(data.claims);
   const { pathname } = request.nextUrl;
 
   // 로그인하지 않은 사용자(비회원)가 보호된 페이지 접근 시 로그인 페이지로 이동
