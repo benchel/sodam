@@ -4,6 +4,7 @@ import { useRef, ChangeEvent, CompositionEvent } from 'react';
 import { filterInput } from '@/utils/filter/filterInput';
 import { extractFromImage } from "@/app/analysis/utils/ocr";
 import { example } from "@/types/chemical";
+import { INGREDIENTS_MAX_LENGTH, PRODUCT_NAME_MAX_LENGTH } from "@/utils/validation/limit";
 
 interface Props {
     prdNameRef : RefObject<HTMLInputElement | null>
@@ -14,13 +15,16 @@ interface Props {
     handleCategory : (e:React.ChangeEvent<HTMLInputElement>) => void;
     handleReset : () => void;
     onInputChange : () => void; // 제품명·전성분이 바뀔 때 호출
+    nameLength : number; // 제품명 글자 수
+    ingrLength : number; // 전성분 글자 수
 }
 
 
 
 export default function AnalysisForm(
     {prdNameRef, prdFullIngrRef, prdCat, fileRef
-        , handleSearch, handleCategory, handleReset, onInputChange}:Props) {
+        , handleSearch, handleCategory, handleReset, onInputChange
+        , nameLength, ingrLength}:Props) {
 
     // 전성분 입력 상태(KeyboardEvent.isComposing)
     const isComposing = useRef(false);
@@ -78,12 +82,13 @@ export default function AnalysisForm(
         isComposing.current = false;
         if(prdFullIngrRef.current)
             prdFullIngrRef.current.value = filterInput(e.currentTarget.value);
+        onInputChange();
     };
 
 
     return (
         <form className="md:flex-1 flex flex-col gap-[20] p-[28] border-r border-chartreuse-green-86" onSubmit={handleSearch}>
-            <div className="flex flex-row justify-between text-14">
+            <div className="flex flex-row justify-between text-14 break-keep">
                 <span className="text-grey-17 font-bold py-[5]">제품 성분 분석</span>
                 <div className="flex flex-row gap-[10]">
                     <button type="button" onClick={handleTrial}
@@ -126,7 +131,12 @@ export default function AnalysisForm(
                 </div>
             </fieldset>
             <div className="flex flex-col">
-                <label htmlFor="product-name" className="font-bold text-chartreuse-green-19 text-15">제품명<span className="text-red-42">*</span></label>
+                <div className="flex flex-row justify-between items-baseline">
+                    <label htmlFor="product-name" className="font-bold text-chartreuse-green-19 text-15">제품명<span className="text-red-42">*</span></label>
+                    <span className={`text-13 ${nameLength > PRODUCT_NAME_MAX_LENGTH ? 'text-red-51' : 'text-grey-39'}`}>
+                        {nameLength} / {PRODUCT_NAME_MAX_LENGTH}
+                    </span>
+                </div>
                 <input type="text" id="product-name" name="prdName"
                 className="border border-grey-53 text-chartreuse-green-37 rounded-4 px-[14] py-[12]"
                 onChange={onInputChange}
@@ -134,9 +144,14 @@ export default function AnalysisForm(
                 />
             </div>
             <div className="flex flex-col">
-                <label htmlFor="prdIngredient" className="font-bold text-chartreuse-green-19 text-15">전성분<span className="text-red-42">*</span></label>
+                <div className="flex flex-row justify-between items-baseline">
+                    <label htmlFor="prdIngredient" className="font-bold text-chartreuse-green-19 text-15">전성분<span className="text-red-42">*</span></label>
+                    <span className={`text-13 ${ingrLength > INGREDIENTS_MAX_LENGTH ? 'text-red-51' : 'text-grey-39'}`}>
+                        {ingrLength.toLocaleString('ko-KR')} / {INGREDIENTS_MAX_LENGTH.toLocaleString('ko-KR')}
+                    </span>
+                </div>
                 <textarea name="prdFullIngr" id="prdIngredient"
-                className="border border-grey-53 text-chartreuse-green-37 rounded-4 px-[14] py-[12] field-sizing-content resize-none" 
+                className="border border-grey-53 text-chartreuse-green-37 rounded-4 px-[14] py-[12] field-sizing-content resize-none [overflow-wrap:anywhere]"
                 onChange={handleChange}
                 onCompositionStart={() => { isComposing.current = true; }}
                 onCompositionEnd={handleCompositionEnd}

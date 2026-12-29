@@ -4,13 +4,15 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { FiLoader, FiMousePointer } from "react-icons/fi";
+import PageLoading from "./PageLoading";
 import styles from "./css/AnalysisDemo.module.css";
 
 
 
 /*
 메인 페이지 - 성분 분석 애니메이션
-장면: 제품명 타이핑 → 전성분 타이핑 → [성분 분석하기] 클릭 → 결과 화면 → 잠시 후 반복
+장면: 제품명 타이핑 → 전성분 타이핑 → [성분 분석하기] 클릭 → 결과 화면
+      → 성분 목록에서 성분 클릭 → 선택한 성분 정보 → 잠시 후 반복
  - 버튼들은 실제로 동작하지 않음.
  - 아이콘, 색, 사이즈는 분석 페이지와 동일.
  - 일시정지 버튼 제공
@@ -34,6 +36,14 @@ const INGREDIENTS: string[] = [
 ];
 const INGREDIENT_TEXT = INGREDIENTS.join(", ");
 
+/* 성분 목록에서 클릭할 성분 (INGREDIENTS에 있는 이름이어야 함, 내용은 실제 조회 결과와 동일) */
+const SELECTED = {
+  name: "글리세린",
+  enName: "Glycerin",
+  purpose: "변성제, 착향제, 헤어컨디셔닝제, 보습제, 피부보호제, 피부컨디셔닝제(보습제), 점도감소제",
+  definition: "이 원료는 주로 다음의 구조를 갖는 폴리하이드릭알코올이다.",
+};
+
 /* 장면별 시간표 */
 const TICK = 40; // 화면을 다시 그리는 간격
 const NAME_START = 700; // 제품명 타이핑
@@ -46,7 +56,10 @@ const CURSOR_AT = LIST_END + 400;  // 마우스 포인터 등장
 const PRESS_AT = CURSOR_AT + 500;  // 버튼 클릭 → 분석 중
 const RESULT_AT = PRESS_AT + 1000; // 결과 화면으로 전환
 const CHIP_SPEED = 160; // 성분 하나가 나타나는 간격
-const LOOP_END = RESULT_AT + INGREDIENTS.length * CHIP_SPEED + 3800; // 결과 및 반복
+const CHIP_CURSOR_AT = RESULT_AT + INGREDIENTS.length * CHIP_SPEED + 600; // 성분 위에 마우스 포인터 등장
+const CHIP_PRESS_AT = CHIP_CURSOR_AT + 700; // 성분 클릭 → 조회 중
+const DETAIL_AT = CHIP_PRESS_AT + 900;      // 선택한 성분 정보 표시
+const LOOP_END = DETAIL_AT + 5000;          // 결과를 보여준 뒤 반복
 
 export default function AnalysisDemo() {
   const [time, setTime] = useState<number>(0);
@@ -82,9 +95,14 @@ export default function AnalysisDemo() {
     ? clamp(Math.floor((t - RESULT_AT) / CHIP_SPEED) + 1, 0, INGREDIENTS.length)
     : 0;
 
+  const isChipSelected = t >= CHIP_PRESS_AT;
+  const isDetailLoading = t >= CHIP_PRESS_AT && t < DETAIL_AT;
+  const isDetail = t >= DETAIL_AT;
+
   const showNameCaret = !isReducedMotion && t >= NAME_START - 300 && t < LIST_START;
   const showListCaret = !isReducedMotion && t >= LIST_START && t < CURSOR_AT;
   const showCursor = !isReducedMotion && t >= CURSOR_AT && t < RESULT_AT + 300;
+  const showChipCursor = !isReducedMotion && t >= CHIP_CURSOR_AT && t < DETAIL_AT + 300;
 
   const togglePlay = () => setIsPlaying((prev) => !prev);
 
@@ -110,7 +128,7 @@ export default function AnalysisDemo() {
       </div>
 
       <p className={styles.srOnly}>
-        성분 분석 사용 예시: 제품명과 전성분을 입력하고 성분 분석하기를 누르면, 오른쪽에 성분 목록이 번호와 함께 표시됩니다.
+        성분 분석 사용 예시: 제품명과 전성분을 입력하고 성분 분석하기를 누르면, 오른쪽에 성분 목록이 번호와 함께 표시됩니다. 목록에서 성분을 누르면 주요 용도와 정의, 출처를 볼 수 있습니다.
       </p>
 
       <div className={`${styles.stage} ${isResult ? styles.stageResult : ""}`} aria-hidden>
@@ -195,14 +213,52 @@ export default function AnalysisDemo() {
             <div className={styles.listBox}>
               <span>성분 목록</span>
               <ul className={styles.chipList}>
-                {INGREDIENTS.slice(0, chipCount).map((name, index) => (
-                  <li key={name} className={styles.chip}>
-                    <span className={styles.chipNumber}>{index + 1}</span>
-                    {name}
-                  </li>
-                ))}
+                {INGREDIENTS.slice(0, chipCount).map((name, index) => {
+                  const isTarget = name === SELECTED.name;
+                  return (
+                    <li
+                      key={name}
+                      className={`${styles.chip} ${isTarget && isChipSelected ? styles.chipSelected : ""}`}
+                    >
+                      <span className={styles.chipNumber}>{index + 1}</span>
+                      {name}
+                      {isTarget && showChipCursor && (
+                        <FiMousePointer size={22} className={styles.chipCursor} />
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
+
+            {isDetailLoading && <PageLoading section size={48} />}
+
+            {isDetail && (
+              <div className={styles.detail}>
+                <div className={styles.detailHead}>
+                  <strong className={styles.detailLabel}>선택한 성분</strong>
+                  <strong className={styles.detailName}>{SELECTED.name}</strong>
+                  <span>{SELECTED.enName}</span>
+                </div>
+                <div className={styles.purpose}>
+                  <strong>주요용도</strong>
+                  <span className={styles.purposeText}>{SELECTED.purpose}</span>
+                </div>
+                <div className={styles.definition}>
+                  <span>정의와 출처</span>
+                  <div className={styles.definitionRow}>
+                    <span>정의</span>
+                    <span>{SELECTED.definition}</span>
+                  </div>
+                  <div className={styles.definitionRow}>
+                    <span>데이터 출처</span>
+                    <span>
+                      대한화장품협회(KCIA) 성분사전 <strong className={styles.sourceLink}>바로가기</strong>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

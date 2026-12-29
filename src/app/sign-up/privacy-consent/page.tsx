@@ -27,7 +27,8 @@ function PrivacyConsentPage() {
             <li><a href="#section4">4. 개인정보 처리 위탁</a></li>
             <li><a href="#section5">5. 보안 수준 및 책임 제한 안내</a></li>
             <li><a href="#section6">6. 동의를 거부할 권리</a></li>
-            <li><a href="#section7">7. 문의처</a></li>
+            <li><a href="#section7">7. 프로필 이미지와 위치 정보</a></li>
+            <li><a href="#section8">8. 문의처</a></li>
           </ol>
         </nav>
 

@@ -8,12 +8,14 @@ import { LuArrowLeft, LuCheck, LuCircle, LuCircleAlert, LuCircleCheck, LuLoaderC
 import styles from "../page.module.css";
 import { useRouter } from "next/navigation";
 import { clearLocalUserData } from "@/utils/auth/clear";
+import { useToast } from "@/app/components/ToastProvider";
 
 // 오류가 발생한 입력창 (어느 칸에도 해당하지 않으면 null)
 type ErrorField = "password" | "confirmPassword" | null;
 
 function ResetPasswordForm() {
   const router = useRouter();
+  const toast = useToast();
 
   const pwId = useId();
   const pwConfirmId = useId();
@@ -112,8 +114,8 @@ function ResetPasswordForm() {
         setError("비밀번호는 변경되었지만 로그아웃에 실패했습니다.");
         return;
       }
-      alert("비밀번호 변경 성공! \n 로그인 페이지로 이동합니다.");
       clearLocalUserData();
+      toast.success("비밀번호가 변경되었어요. 다시 로그인해 주세요.");
       router.replace("/sign-in");
       // 서버에서 그리는 헤더도 로그아웃 상태로 다시 불러오기
       router.refresh();

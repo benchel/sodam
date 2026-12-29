@@ -1,9 +1,9 @@
   export const example = {
     consumer : {
       category : '생활화학제품'
-      , prdName : '지스 베드룸 디퓨져'
+      , prdName : 'LOV HS락카 곤색무광'
       , prdFullIngredient :
-       '에탄올,다이프로필렌글라이콜,시네올,리나릴 아세트산,테르피네올,테르피네올아세테이트,알파히마칼렌,알파세드렌,비사볼렌,감마히마칼렌,베타히마칼렌,아세타니솔,알파-피넨,베타-피넨,캄퍼,리날로올,리모넨,히마카롤,감마아틀란톤,알파아틀란톤'
+       '톨루엔, 나이트로셀룰로스, 야자유, 벤조산, 글리세롤, 프탈산, 4-메틸-2-펜탄온, 이산화 규소, 아세톤, 2-프로판올, 탄산 다이메틸, 페로시안화 제2철, 크실렌, 펜테인이산 다이메틸, 에틸벤젠'
     },
     cosmetics : {
       category : '화장품'
@@ -39,13 +39,6 @@ export type ConsumerChemicalIngr = {
 
 // 화장품 성분(Cosmetics Chemical Ingredient)
 export type CosmeticsChemicalIngr = {
-  MFDS : { // 식품의약품안전처_화장품 원료성분정보
-    CAS_NO: string,
-    INGR_KOR_NAME: string | null;
-    INGR_ENG_NAME: string | null;
-    ORIGIN_MAJOR_KOR_NAME: string | null;
-    INGR_SYNONYM: string | null;
-  } | null,
   DB : { // PostgreSQL 
     ingr_code :  string | null;
     ingr_kr_name : string | null; 
@@ -55,11 +48,14 @@ export type CosmeticsChemicalIngr = {
     structural_formula : string | null;
     rational_formula : string | null;
     cas_no : string | null;
+    source_url : string | null;
   },
   KCIA : { // 대한화장품협회_성분 사전
+    'URL' : string,
     '성분코드' : string,
     '성분명' : string,
     '구명칭' : string,
+    '영문명' : string,
     'CAS No' : string,
     'EC No' : string,
     '기원 및 정의' : string,

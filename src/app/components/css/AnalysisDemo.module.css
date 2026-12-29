@@ -312,6 +312,7 @@
 }
 
 .chip {
+  position: relative;
   display: flex;
   gap: 6px;
   padding: 7px 10px;
@@ -324,6 +325,88 @@
   background: #f6f7f3;
 }
 
+.chipSelected {
+  background: #dde3cf;
+}
+
+.chipSelected .chipNumber {
+  background: none;
+}
+
+.chipCursor {
+  position: absolute;
+  left: 60%;
+  top: 20px;
+  z-index: 1;
+  color: #292e27;
+  fill: #ffffff;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+  animation: cursorMove 0.5s ease-out;
+}
+
+/* 선택한 성분 정보 */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: fadeIn 0.35s ease-out;
+}
+
+.detailHead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detailLabel {
+  color: #5d6d50;
+}
+
+.detailName {
+  font-size: 24px;
+}
+
+.purpose {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border-left: 4px solid #5d6d50;
+  border-radius: 4px;
+  background: #f3f5ee;
+}
+
+.purposeText {
+  padding: 0 10px;
+}
+
+.definition {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 14px 16px;
+  border: 1px solid #f3f5ee;
+  border-radius: 4px;
+}
+
+.definitionRow {
+  display: flex;
+  padding: 14px 0;
+  border-top: 1px solid #e3e6df;
+}
+
+.definitionRow > :first-child {
+  flex: 1;
+}
+
+.definitionRow > :last-child {
+  flex: 3;
+}
+
+.sourceLink {
+  text-decoration: underline;
+}
+
 @keyframes blink {
   50% {
     opacity: 0;
@@ -333,6 +416,17 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes cursorMove {
+  from {
+    opacity: 0;
+    transform: translate(60px, 50px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -352,7 +446,8 @@
   .caret,
   .spin,
   .result,
-  .chip {
+  .chip,
+  .detail {
     animation: none;
   }
 }
