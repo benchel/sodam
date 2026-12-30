@@ -20,26 +20,30 @@ https://sodam-est16.duckdns.org/
 
 | 기능 | 경로 | 상태 |
 |---|---|---|
+| 메인 페이지 (분석 예시 애니메이션) | `/` | ✅ |
 | 서비스 소개 | `/about` | ✅ |
-| 회원가입 / 로그인 (Supabase Auth) | `/sign-up`, `/sign-in` | ✅ |
-| 전성분 분석 | `/analysis` | 🚧 개발 중 |
-| 제품 성분 비교 | `/comparison` | 🚧 UI 완료, 데이터 연동 예정 |
-| 마이페이지 (제품·메모 저장) | `/mypage` | 🚧 개발 중 |
-| 메인 페이지 | `/` | 📝 예정 |
+| 회원가입 (이용약관·개인정보 동의) / 로그인 | `/sign-up`, `/sign-in` | ✅ |
+| 비밀번호 찾기 / 재설정 (이메일 링크) | `/forgot-password`, `/reset-password` | ✅ |
+| 전성분 분석 (직접 입력·이미지 OCR·예시, 관심제품 저장, 성분 메모) | `/analysis` | ✅ |
+| 제품 성분 비교 (관심제품과 비교, 성분 메모) | `/comparison` | ✅ 로그인 필요 |
+| 마이페이지 (프로필 이미지, 관심제품, 성분 메모, 회원정보 변경·탈퇴) | `/mypage` | ✅ 로그인 필요 |
 
 ## 기술 스택
 
 - **Framework**: Next.js 16 (App Router), React 19, TypeScript
 - **Styling**: Tailwind CSS 4, CSS Modules, [`sodam-tokens`](https://www.npmjs.com/package/sodam-tokens) (디자인 토큰)
 - **Auth**: Supabase (`@supabase/ssr`)
-- **DB**: PostgreSQL (`pg`) – 생활화학제품 성분 데이터
-- **외부 API**: 공공데이터포털 화장품 원료성분정보
+- **Storage**: Supabase Storage – 프로필 이미지
+- **DB**: PostgreSQL (`pg`) – 성분 데이터, 관심제품, 성분 메모
+- **성분 수집**: `cheerio` – 대한화장품협회 성분사전 페이지 파싱
+- **OCR**: `tesseract.js` – 제품 이미지에서 전성분 글자 인식 (한국어·영어)
+- **차트·아이콘**: `chart.js`, `react-chartjs-2`, `react-icons`
 
 ## 시작하기
 
 ### 요구 사항
 - Node.js 20 이상
-- Supabase 프로젝트, PostgreSQL 접속 정보, 공공데이터포털 API 키
+- Supabase 프로젝트, PostgreSQL 접속 정보
 
 ### 설치 및 실행
 
@@ -59,6 +63,18 @@ npm run dev   # http://localhost:3000
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
 | `DATABASE_URL` | PostgreSQL 연결 문자열 |
 
+### Supabase 설정
+
+[`src/utils/supabase/migrations/`](src/utils/supabase/migrations/)의 SQL을 Supabase 대시보드 → SQL Editor에서 순서대로 실행합니다. 여러 번 실행해도 결과가 같습니다.
+
+| 파일 | 내용 |
+|---|---|
+| `001_profile_images_policies.sql` | 프로필 이미지 버킷(`profile-images`) 생성, 본인 폴더만 읽기·쓰기 가능하도록 정책 설정 |
+| `002_profile_images_limits.sql` | 프로필 이미지 업로드 크기·형식 제한 |
+| `003_delete_user_function.sql` | 회원 탈퇴 함수 `delete_user()` |
+
+비밀번호 재설정 메일의 링크가 `/reset-password`로 이동하므로, Supabase Auth의 Redirect URLs에 서비스 주소의 `/reset-password`를 등록해야 합니다.
+
 ### 스크립트
 
 | 명령 | 설명 |
@@ -73,23 +89,32 @@ npm run dev   # http://localhost:3000
 ```
 src/
 ├── app/
+│   ├── page.tsx        # 메인 페이지
 │   ├── about/          # 서비스 소개
-│   ├── analysis/       # 전성분 분석
-│   ├── comparison/     # 제품 성분 비교
-│   ├── mypage/         # 마이페이지
+│   ├── analysis/       # 전성분 분석 (입력 폼, 분석 결과, 성분 메모, OCR)
+│   ├── comparison/     # 제품 성분 비교 (server/queries.ts: 관심제품·메모 조회 쿼리)
+│   ├── mypage/
+│   │   ├── favorites/  # 관심제품 목록·상세
+│   │   ├── memos/      # 성분 메모
+│   │   ├── edit/       # 회원정보 변경·탈퇴
+│   │   └── verify/     # 회원정보 변경 전 비밀번호 재확인
 │   ├── sign-in/        # 로그인
-│   ├── sign-up/        # 회원가입
+│   ├── sign-up/        # 회원가입 (terms-of-use/, privacy-consent/: 약관 동의)
+│   ├── forgot-password/ # 비밀번호 찾기 (재설정 메일 발송)
+│   ├── reset-password/ # 비밀번호 재설정
 │   ├── layout/         # Header, Footer 등 공통 레이아웃
-│   ├── components/     # 공통 컴포넌트
+│   ├── components/     # 공통 컴포넌트 (모달, 토스트, 로딩, 로그인 안내 등)
 │   └── api/
-│       ├── chemicals/  # 성분 검색 (생활화학제품: PostgreSQL, 화장품: 공공데이터 API·대한화장품협회)
+│       ├── chemicals/  # 성분 검색 (생활화학제품: PostgreSQL, 화장품: 대한화장품협회)
 │       ├── interest/   # 관심제품 조회·등록·삭제
 │       └── ingredient/ # 성분 메모 조회·등록·삭제
-├── proxy.ts            # 요청마다 Supabase 세션 갱신 (Next 16의 middleware 대체)
-├── types/              # 성분 타입 정의
+├── proxy.ts            # 요청마다 Supabase 세션 갱신, 로그인 필요 페이지 접근 제어 (Next 16의 middleware 대체)
+├── types/              # 성분·관심제품·메모 타입 정의
 └── utils/
+    ├── auth/           # 로그인 필요/비로그인 전용 경로 목록, 안전한 리다이렉트
     ├── db/             # PostgreSQL 커넥션 풀
-    └── supabase/       # 브라우저/서버 클라이언트, 세션 유틸
+    ├── validation/     # 입력값 길이 제한 (프런트·서버 공통)
+    └── supabase/       # 브라우저/서버 클라이언트, 세션 유틸, migrations/
 ```
 
 ## 배포
@@ -176,10 +201,25 @@ sudo systemctl restart sodam
 |---|---|---|---|
 | `id` | int8 | | |
 | `user_id` | uuid | | 회원 아이디 |
-| `category` | varchar(20) | NOT NULL | 분류(화장품, 생활속화학제품) |
+| `category` | varchar(20) | NOT NULL | 분류(화장품, 생활화학제품) |
 | `product_name` | varchar(200) | NOT NULL | 제품명 |
 | `ingredient_list` | text | NOT NULL | 성분 목록 |
 | `created_at` | timestamptz | DEFAULT now() NOT NULL | 생성일자 |
+
+### `cosmetic_ingredient`
+대한화장품협회 성분사전에서 수집한 화장품 성분 정보입니다.
+
+| 필드명 | 데이터타입 | 제약 조건 | 설명 |
+|---|---|---|---|
+| `ingr_code` | | | 성분코드 |
+| `ingr_kr_name` | | | 국문 성분명 |
+| `ingr_en_name` | | | 영문 성분명 |
+| `ingr_purpose` | | | 배합목적 |
+| `ingr_definition` | | | 기원 및 정의 |
+| `structural_formula` | | | 분자구조식 |
+| `rational_formula` | | | 시성식 |
+| `cas_no` | | | CAS 번호 |
+| `source_url` | | | 수집한 성분사전 페이지 주소 |
 
 ### `ingredient_memo`
 | 필드명 | 데이터타입 | 제약 조건 | 설명 |
@@ -278,7 +318,7 @@ DB에 결과가 없고 대한화장품협회 조회도 실패하면 `502`로 응
 {
   "category": "화장품",            // "화장품" | "생활화학제품"
   "product_name": "...",           // 1~200자
-  "ingredient_list": "..."         // 선택
+  "ingredient_list": "..."         // 선택, 5,000자 이하
 }
 // response 201: 등록된 관심제품 (목록 항목과 같은 형태)
 ```
@@ -321,7 +361,7 @@ DB에 결과가 없고 대한화장품협회 조회도 실패하면 `502`로 응
 
 ## 데이터 출처
 
-- 화장품 원료성분: 대한화장품협회(KCIA) 성분사전
+- 화장품 원료성분: 대한화장품협회(KCIA) 성분사전 (미리 수집해 `cosmetic_ingredient`에 저장, 없는 성분은 실시간 조회)
 - 생활화학제품 원료: 화학물질정보시스템(NCIS) 검토 중
 
 ## 협업 규칙
